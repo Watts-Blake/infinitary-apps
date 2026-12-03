@@ -799,8 +799,8 @@ export class ScheduleStore {
     }));
   }
 
-  /** Mark carried lines handed to `taskId`, the one task that folds them in while it is open. */
-  handCarriedNotes(scheduleId: string, taskId: string, ids: readonly number[]): void {
+  /** Mark carried lines handed to `taskId`, the one task that folds them in while it is open, or to none. */
+  handCarriedNotes(scheduleId: string, taskId: string | null, ids: readonly number[]): void {
     const hand = this.db.prepare(
       // i18n-exempt: SQL, never shown to a person
       "UPDATE schedule_notes_carried SET handed_to = ? WHERE schedule_id = ? AND id = ?",

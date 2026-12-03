@@ -220,6 +220,62 @@ describe("a rule's notes", () => {
     expect(await f.notes.briefSection(f.run("next"))).toContain(RULE_NOTES_CARRIED_FILE);
   });
 
+  it("hands carried lines to one of two tasks briefed at once", async () => {
+    const f = setup();
+    f.scheduler.saveNotes(f.rule.id, LEARNED, { by: "captain" });
+    const late = f.run("late");
+    const { path } = await f.handed(late);
+    if (!path) throw new Error("no notes file was handed");
+    f.scheduler.saveNotes(f.rule.id, `${LEARNED}\n- A newer line.`, { by: "captain" });
+    await writeFile(path, `${LEARNED}\n- Sessions from the phone sit in their own folder.`);
+    await f.report(late, [path]);
+    const sections = await Promise.all(
+      [f.run("step-1"), f.run("step-2"), f.run("step-3")].map((id) => f.notes.briefSection(id)),
+    );
+    expect(sections.filter((section) => section?.includes(RULE_NOTES_CARRIED_FILE))).toHaveLength(
+      1,
+    );
+  });
+
+  it("carries on the lines a holder folded in when its own report is carried, and clears the set it was handed", async () => {
+    const f = setup();
+    f.scheduler.saveNotes(f.rule.id, LEARNED, { by: "captain" });
+    const late = f.run("late");
+    const { path: latePage } = await f.handed(late);
+    if (!latePage) throw new Error("no notes file was handed");
+    f.scheduler.saveNotes(f.rule.id, `${LEARNED}\n- A newer line.`, { by: "captain" });
+    await writeFile(latePage, `${LEARNED}\n- Sessions from the phone sit in their own folder.`);
+    await f.report(late, [latePage]);
+
+    const holder = f.run("holder");
+    const { path } = await f.handed(holder);
+    if (!path) throw new Error("the holder was handed no notes file");
+    f.scheduler.saveNotes(f.rule.id, `${LEARNED}\n- A newer line.\n- The newest line.`, {
+      by: "captain",
+    });
+    await writeFile(
+      path,
+      `${await readFile(path, "utf8")}\n- Sessions from the phone sit in their own folder.\n- Archived sessions are skipped.`,
+    );
+    await f.report(holder, [path]);
+    expect(
+      f.store
+        .carriedNotes(f.rule.id)
+        .map(({ taskId, text, handedTo }) => ({ taskId, text, handedTo })),
+    ).toEqual([
+      {
+        taskId: "holder",
+        text: "- Sessions from the phone sit in their own folder.\n- Archived sessions are skipped.",
+      },
+    ]);
+    const { section } = await f.handed(f.run("next"));
+    const carried = /(\/\S+automation-notes-carried\.md)/.exec(section)?.[1];
+    if (!carried) throw new Error("the next task was handed no carried lines");
+    expect(await readFile(carried, "utf8")).toBe(
+      "- Sessions from the phone sit in their own folder.\n- Archived sessions are skipped.",
+    );
+  });
+
   it("refuses planted instructions in the lines a late report added", async () => {
     const f = setup();
     f.scheduler.saveNotes(f.rule.id, LEARNED, { by: "captain" });

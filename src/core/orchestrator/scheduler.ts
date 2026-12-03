@@ -1656,7 +1656,7 @@ export class Scheduler {
   carriedNotes(id: string): CarriedNotes[] {
     return this.options.store.carriedNotes(id);
   }
-  handCarriedNotes(id: string, taskId: string, ids: readonly number[]): void {
+  handCarriedNotes(id: string, taskId: string | null, ids: readonly number[]): void {
     this.options.store.handCarriedNotes(id, taskId, ids);
   }
   clearCarriedNotes(id: string, taskId: string): void {
