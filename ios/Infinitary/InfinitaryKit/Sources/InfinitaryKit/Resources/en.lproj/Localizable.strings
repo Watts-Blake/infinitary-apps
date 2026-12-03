@@ -341,6 +341,7 @@
 "automationKeptReproduceStart" = "Automation now starts every bug's reproduce step, with no card - %1$@";
 "automationLooksFailing" = "Every look for new events has failed since %1$@, so nothing new reaches your first mate. It runs again by itself once a look works.";
 "automationLooksFailingAnswer" = "The newest answer: %1$@";
+"automationNotesCarried" = "The notes of the automation \"%1$@\" changed after this task was handed them; the lines it added that the newer notes lack go to the next task serving it";
 "automationPanelEmpty" = "No automations yet";
 "automationPanelKeptHeading" = "Kept running";
 "automationPanelKeptRow" = "%2$@ · %1$@ · Open in Settings";

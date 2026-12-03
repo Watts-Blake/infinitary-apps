@@ -354,6 +354,7 @@ public enum PhoneMessages {
     public static func `automationKeptReproduceStart`(`rule`: String) -> String { PhoneWords.format("automationKeptReproduceStart", [`rule`]) }
     public static func `automationLooksFailing`(`since`: String) -> String { PhoneWords.format("automationLooksFailing", [`since`]) }
     public static func `automationLooksFailingAnswer`(`reason`: String) -> String { PhoneWords.format("automationLooksFailingAnswer", [`reason`]) }
+    public static func `automationNotesCarried`(`rule`: String) -> String { PhoneWords.format("automationNotesCarried", [`rule`]) }
     public static func `automationPanelActiveCount`(`count`: Int) -> String { PhoneWords.format("automationPanelActiveCount", [`count`]) }
     public static func `automationPanelEmpty`() -> String { PhoneWords.format("automationPanelEmpty", []) }
     public static func `automationPanelKeptCount`(`count`: Int) -> String { PhoneWords.format("automationPanelKeptCount", [`count`]) }
@@ -6056,6 +6057,7 @@ extension PhoneWords {
         "automationKeptReproduceStart": ["rule"],
         "automationLooksFailing": ["since"],
         "automationLooksFailingAnswer": ["reason"],
+        "automationNotesCarried": ["rule"],
         "automationPanelActiveCount": ["count"],
         "automationPanelEmpty": [],
         "automationPanelKeptCount": ["count"],

@@ -341,6 +341,7 @@
 "automationKeptReproduceStart" = "L’automatisation démarre désormais l’étape de reproduction de chaque bug, sans carte - %1$@";
 "automationLooksFailing" = "Chaque vérification des nouveaux événements échoue depuis %1$@, donc rien de nouveau n’arrive à votre second. Elle reprend d’elle-même dès qu’une vérification réussit.";
 "automationLooksFailingAnswer" = "La réponse la plus récente : %1$@";
+"automationNotesCarried" = "Les notes de l’automatisation \"%1$@\" ont changé après leur remise à cette tâche ; les lignes qu’elle a ajoutées et qui manquent aux notes plus récentes passent à la prochaine tâche de cette automatisation";
 "automationPanelEmpty" = "Aucune automatisation pour l’instant";
 "automationPanelKeptHeading" = "Toujours en marche";
 "automationPanelKeptRow" = "%2$@ · %1$@ · Ouvrir dans les Réglages";

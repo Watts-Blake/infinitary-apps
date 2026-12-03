@@ -65,7 +65,7 @@ import { RestartWatch } from "./restartWatch";
 import { ReviewReads } from "./reviewReads";
 import { Reviews } from "./reviews";
 import { ownMergeThread, reworkHold } from "./reworkHold";
-import { RuleNotes, type RuleNotesRules } from "./ruleNotes";
+import { type CarriedNotesStore, RuleNotes, type RuleNotesRules } from "./ruleNotes";
 import { type MergeBehind, SettleFacts } from "./settleCardFacts";
 import { createSettleOwners, type SettleOwners } from "./settleOwners";
 import { CrewStarts } from "./starts";
@@ -812,10 +812,11 @@ export class CrewSupervisor {
    * A rule's notes reach the crewmates its runs start once the Scheduler,
    * built after the crew, is bound here (docs/automation.md, "A rule's notes").
    */
-  bindRuleNotes(rules: RuleNotesRules): void {
+  bindRuleNotes(rules: RuleNotesRules, carried: CarriedNotesStore): void {
     this.ruleNotes = new RuleNotes(
       this.options.tasks,
       rules,
+      carried,
       (taskId, path, name, sha256) => this.sessions.deliverHandover(taskId, path, name, sha256),
       this.options.broadcastEvent,
     );

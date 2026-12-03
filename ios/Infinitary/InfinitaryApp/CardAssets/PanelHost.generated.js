@@ -16797,6 +16797,34 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     }
     return `The newest answer: ${reason}`;
   }
+  function automationNotesCarried(input2) {
+    const rule = input2.rule;
+    switch (currentLanguage()) {
+      case "ar":
+        return `تغيّرت ملاحظات الأتمتة "${rule}" بعد أن سُلّمت لهذه المهمة؛ والأسطر التي أضافتها ولا تحويها الملاحظات الأحدث تذهب إلى المهمة التالية التي تخدمها`;
+      case "de":
+        return `Die Notizen der Automatisierung "${rule}" haben sich geändert, nachdem diese Aufgabe sie bekommen hat; die Zeilen, die sie hinzugefügt hat und die den neueren Notizen fehlen, gehen an die nächste Aufgabe dieser Automatisierung`;
+      case "es":
+        return `Las notas de la automatización "${rule}" cambiaron después de entregarse a esta tarea; las líneas que añadió y que faltan en las notas más nuevas pasan a la siguiente tarea de esa automatización`;
+      case "fr":
+        return `Les notes de l’automatisation "${rule}" ont changé après leur remise à cette tâche ; les lignes qu’elle a ajoutées et qui manquent aux notes plus récentes passent à la prochaine tâche de cette automatisation`;
+      case "ja":
+        return `自動化「${rule}」のメモは、このタスクに渡されたあとで変わりました。このタスクが加えた行のうち新しいメモにないものは、この自動化の次のタスクに渡されます`;
+      case "ko":
+        return `자동화 "${rule}"의 메모가 이 작업에 넘어간 뒤에 바뀌었어요. 이 작업이 더한 줄 중 새 메모에 없는 줄은 이 자동화의 다음 작업에 넘어가요`;
+      case "pt-BR":
+        return `As notas da automação "${rule}" mudaram depois de serem entregues a esta tarefa; as linhas que ela acrescentou e que faltam nas notas mais novas vão para a próxima tarefa dessa automação`;
+      case "zh-Hans":
+        return `自动化“${rule}”的笔记在交给这项任务之后有了变化；这项任务新增而较新笔记里没有的行，会交给这个自动化的下一项任务`;
+      case "zh-Hant":
+        return `自動化「${rule}」的筆記在交給這項任務之後有了變化；這項任務新增而較新筆記裡沒有的行，會交給這個自動化的下一項任務`;
+      case "en-XA":
+        return `[Ţĥé ñöţéš öƒ ţĥé áûţöɱáţîöñ "${rule}" çĥáñĝéð áƒţéŕ ţĥîš ţášķ ŵáš ĥáñðéð ţĥéɱ; ţĥé ļîñéš îţ áððéð ţĥáţ ţĥé ñéŵéŕ ñöţéš ļáçķ ĝö ţö ţĥé ñéẋţ ţášķ šéŕṽîñĝ îţ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮The notes of the automation "‬${rule}‮" changed after this task was handed them; the lines it added that the newer notes lack go to the next task serving it‬`;
+    }
+    return `The notes of the automation "${rule}" changed after this task was handed them; the lines it added that the newer notes lack go to the next task serving it`;
+  }
   function automationRunAlsoSkipped(input2) {
     const count = input2.count;
     switch (currentLanguage()) {
@@ -138697,6 +138725,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     automationKeptReproduceStart,
     automationLooksFailing,
     automationLooksFailingAnswer,
+    automationNotesCarried,
     automationRunAlsoSkipped,
     automationRunFound,
     automationRunSkipped,
@@ -143178,6 +143207,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "automationKeptReproduceStart": ["rule"],
     "automationLooksFailing": ["since"],
     "automationLooksFailingAnswer": ["reason"],
+    "automationNotesCarried": ["rule"],
     "automationRunAlsoSkipped": ["count"],
     "automationRunFound": ["words"],
     "automationRunSkipped": ["count", "date"],

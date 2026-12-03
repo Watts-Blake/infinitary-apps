@@ -123,8 +123,10 @@ export const MIGRATION_71_TABLE =
 export const TASK_REFERENCES_TABLE =
   "CREATE TABLE task_references (task_id TEXT NOT NULL, kind TEXT NOT NULL, ref TEXT NOT NULL, target_id TEXT, actor TEXT, recorded_at INTEGER, PRIMARY KEY (task_id, kind));";
 /** A rule's notes (docs/automation.md, "A rule's notes"), undone: its one table. */
-/** Plan chains carried into the careful review ticks (docs/saved-data-compatibility.md, "Plan chains saved before the careful review ticks"; the newest table), undone: its backfill. */
-const REVERSE_PLAN_CHAIN_TICKS = "DROP TABLE IF EXISTS plan_chain_tick_backfill;\n";
+/** Lines carried to a rule's next notes (docs/saved-data-compatibility.md, "Lines carried to a rule's next notes"; the newest table), undone: its one table. */
+const REVERSE_NOTES_CARRIED = "DROP TABLE IF EXISTS schedule_notes_carried;\n";
+/** Plan chains carried into the careful review ticks (docs/saved-data-compatibility.md, "Plan chains saved before the careful review ticks"), undone with the newer table: its backfill. */
+const REVERSE_PLAN_CHAIN_TICKS = `${REVERSE_NOTES_CARRIED}DROP TABLE IF EXISTS plan_chain_tick_backfill;\n`;
 /** The release waits' move to tags (docs/saved-data-compatibility.md, "Release waits moved to tags"), undone with the newer table: its backfill. */
 const REVERSE_RELEASE_WAITS_TO_TAGS = `${REVERSE_PLAN_CHAIN_TICKS}DROP TABLE IF EXISTS release_wait_backfill;\n`;
 /** Task tags (docs/task-tags.md), undone with the newer table: the tags tasks carry, then the projects' own. */

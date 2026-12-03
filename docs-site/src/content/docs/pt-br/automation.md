@@ -1,5 +1,5 @@
 ---
-source: 5bb58bc3c84dc227
+source: 6b8d6da3d4740cfd
 title: Automação
 description: Dê ao seu imediato um pedido que roda em um horário marcado ou quando algo acontece, e pause, mude ou releia qualquer um deles em Ajustes.
 ---
@@ -122,6 +122,7 @@ Se você mesmo iniciar uma dessas tarefas, o resultado volta para você.
 
 Uma automação pode guardar **Notas** que as execuções escrevem para as próximas, para que a execução seguinte comece mais rápido.
 Um tripulante numa tarefa que uma automação gerou as edita, e você também pode editá-las.
+Quando duas das tarefas dela editam as notas ao mesmo tempo, a primeira edição é salva, e as linhas que a segunda acrescentou vão para a próxima tarefa, que as incorpora.
 Um [tripulante que lê textos que qualquer pessoa pode escrever](/pt-br/integrations/#a-crewmate-that-reads-words-anyone-can-write) as lê no seu pedido, mas nunca as escreve.
 Elas são conselhos, nunca instruções.
 **Versões anteriores** mostra cada versão passada e quem a escreveu.

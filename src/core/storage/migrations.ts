@@ -27,6 +27,7 @@ import { migrateAlwaysRoute } from "./migrateAlwaysRoute";
 import { migrateChanges } from "./migrateChanges";
 import { migrateGpt6Slots, migrateModelSlots } from "./migrateModelSlots";
 import { migrateOngoingWork } from "./migrateOngoingWork";
+import { addNotesCarried } from "./notesCarriedMigration";
 import { stampPlanChainTicks } from "./planChainTicks";
 import { moveReleaseWaitsToTags } from "./releaseWaitMigration";
 import { retireKeepOpen } from "./retireKeepOpen";
@@ -1667,6 +1668,7 @@ export const MIGRATIONS: readonly Migration[] = [
   // Plan chains saved before the careful review ticks take the tick reading
   // once (docs/saved-data-compatibility.md); its own comment says what and how to undo it.
   stampPlanChainTicks,
+  addNotesCarried,
 ];
 
 /**

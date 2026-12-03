@@ -518,6 +518,15 @@ function weekdaysText(days: readonly number[]): string {
   return servedList(names);
 }
 
+/** A crewmate's notes refused, with words it acts on, when they hold planted instructions, a credential or a link that sends data out. */
+export function refusePlanted(page: string): void {
+  const threat = scanKnowledgeThreat(page);
+  if (threat)
+    throw new Error(
+      `These notes were refused: they hold text that looks like ${threat.pattern === "credential" ? "a credential" : threat.pattern === "url-exfil" ? "a link that sends data out" : "an instruction to ignore your instructions"}. Remove it and hand the notes back again.`,
+    );
+}
+
 /** Words joined as the first mate reads them: "a", "a and b", "a, b and c". */
 function servedList(items: readonly string[]): string {
   return items.length > 1 ? `${items.slice(0, -1).join(", ")} and ${items.at(-1)}` : items.join("");
@@ -1669,13 +1678,7 @@ export class Scheduler {
     const record = this.require(id);
     const page = text.trim();
     if (page.length > RULE_NOTES_MAX_CHARS) throw new Error(ruleNotesTooLong(page.length));
-    if (source.by === "crewmate") {
-      const threat = scanKnowledgeThreat(page);
-      if (threat)
-        throw new Error(
-          `These notes were refused: they hold text that looks like ${threat.pattern === "credential" ? "a credential" : threat.pattern === "url-exfil" ? "a link that sends data out" : "an instruction to ignore your instructions"}. Remove it and hand the notes back again.`,
-        );
-    }
+    if (source.by === "crewmate") refusePlanted(page);
     const standing = this.options.store.notes(id);
     if (options.expected !== undefined && options.expected !== (standing?.version ?? 0))
       return undefined;

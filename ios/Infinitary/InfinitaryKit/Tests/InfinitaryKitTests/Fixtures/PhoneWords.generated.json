@@ -372,6 +372,7 @@
   {"said":{"m":"automationKeptReproduceStart","a":{"rule":"‹rule›"}},"words":"Automation now starts every bug's reproduce step, with no card - ‹rule›"},
   {"said":{"m":"automationLooksFailing","a":{"since":"‹since›"}},"words":"Every look for new events has failed since ‹since›, so nothing new reaches your first mate. It runs again by itself once a look works."},
   {"said":{"m":"automationLooksFailingAnswer","a":{"reason":"‹reason›"}},"words":"The newest answer: ‹reason›"},
+  {"said":{"m":"automationNotesCarried","a":{"rule":"‹rule›"}},"words":"The notes of the automation \"‹rule›\" changed after this task was handed them; the lines it added that the newer notes lack go to the next task serving it"},
   {"said":{"m":"automationRunAlsoSkipped","a":{"count":"‹count›"}},"words":"‹count› skipped"},
   {"said":{"m":"automationRunFound","a":{"words":"‹words›"}},"words":"Found: ‹words›"},
   {"said":{"m":"automationRunSkipped","a":{"count":0,"date":"‹date›"}},"words":"0 events, ‹date›"},

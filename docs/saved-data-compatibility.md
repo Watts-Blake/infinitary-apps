@@ -782,6 +782,12 @@ It holds the rule's answers as JSON, and a value this build cannot read is treat
 An older build refuses the profile, because its migration history names a migration it does not know ("Before services start").
 A view from before the change reads a rule without the answers and saves without them, which keeps them.
 
+## Lines carried to a rule's next notes
+
+A migration adds the `schedule_notes_carried` table, empty on every install, which keeps lines a crewmate added to a rule's notes after another task saved a newer page (`docs/automation.md`, "A rule's notes").
+An older build refuses the profile, because its migration history names a migration it does not know ("Before services start").
+Dropping the table and removing the migration's history row reverses it; lines still carried then are lost, and the notes themselves stay.
+
 ## Release waits moved to tags
 
 A migration (`releaseWaitMigration.ts`) moves what the retired release check saved onto tag waits (`docs/task-graph.md`, `docs/automation.md`).

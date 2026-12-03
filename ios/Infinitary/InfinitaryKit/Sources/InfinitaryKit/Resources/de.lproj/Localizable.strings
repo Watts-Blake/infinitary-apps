@@ -341,6 +341,7 @@
 "automationKeptReproduceStart" = "Automatisierung startet jetzt den Reproduktionsschritt jedes Fehlers, ohne Karte - %1$@";
 "automationLooksFailing" = "Jede Suche nach neuen Ereignissen schlägt seit %1$@ fehl, daher erreicht deinen ersten Offizier nichts Neues. Sie läuft von selbst wieder, sobald eine Suche gelingt.";
 "automationLooksFailingAnswer" = "Die neueste Antwort: %1$@";
+"automationNotesCarried" = "Die Notizen der Automatisierung \"%1$@\" haben sich geändert, nachdem diese Aufgabe sie bekommen hat; die Zeilen, die sie hinzugefügt hat und die den neueren Notizen fehlen, gehen an die nächste Aufgabe dieser Automatisierung";
 "automationPanelEmpty" = "Noch keine Automatisierungen";
 "automationPanelKeptHeading" = "Läuft weiter";
 "automationPanelKeptRow" = "%2$@ · %1$@ · In den Einstellungen öffnen";

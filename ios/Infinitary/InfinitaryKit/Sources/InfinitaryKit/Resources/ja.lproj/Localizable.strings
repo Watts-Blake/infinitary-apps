@@ -341,6 +341,7 @@
 "automationKeptReproduceStart" = "自動化はこれから、すべてのバグの再現ステップをカードなしで開始します - %1$@";
 "automationLooksFailing" = "%1$@ から新しいイベントの確認がすべて失敗しているため、一等航海士には何も届いていません。確認が成功すると自動的に再開します。";
 "automationLooksFailingAnswer" = "最新の応答: %1$@";
+"automationNotesCarried" = "自動化「%1$@」のメモは、このタスクに渡されたあとで変わりました。このタスクが加えた行のうち新しいメモにないものは、この自動化の次のタスクに渡されます";
 "automationPanelEmpty" = "自動化はまだありません";
 "automationPanelKeptHeading" = "継続中のジョブ";
 "automationPanelKeptRow" = "%2$@ · %1$@ · 設定で開く";

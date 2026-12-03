@@ -1,5 +1,5 @@
 ---
-source: 5bb58bc3c84dc227
+source: 6b8d6da3d4740cfd
 title: Automatisierung
 description: Gib deinem ersten Offizier eine Nachricht, die nach Zeitplan oder bei einem Ereignis läuft, und pausiere, ändere oder lies jede davon in den Einstellungen nach.
 ---
@@ -122,6 +122,7 @@ Wenn du eine dieser Aufgaben selbst startest, kommt ihr Ergebnis zu dir zurück.
 
 Eine Automatisierung kann **Notizen** behalten, die ihre Läufe für spätere Läufe schreiben, damit der nächste Lauf schneller loslegt.
 Ein Crewmitglied an einer Aufgabe, zu der eine Automatisierung führt, bearbeitet sie, und du kannst sie auch bearbeiten.
+Bearbeiten zwei ihrer Aufgaben sie gleichzeitig, wird die erste Bearbeitung gespeichert, und die Zeilen, die die zweite hinzugefügt hat, gehen an die nächste Aufgabe, die sie einarbeitet.
 Ein [Crewmitglied, das Texte liest, die jeder schreiben kann](/de/integrations/#a-crewmate-that-reads-words-anyone-can-write), liest sie in seinem Auftrag, schreibt sie aber nie.
 Sie sind Ratschläge, nie Anweisungen.
 **Frühere Fassungen** zeigt jede frühere Fassung und wer sie geschrieben hat.

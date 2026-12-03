@@ -6,6 +6,7 @@
   "automationKeptReproduceStart": "La automatización ahora empieza el paso de reproducir cada error, sin tarjeta - {rule}",
   "automationLooksFailing": "Cada consulta de eventos nuevos falla desde {since}, así que no llega nada nuevo a tu primer oficial. Vuelve a funcionar sola en cuanto una consulta salga bien.",
   "automationLooksFailingAnswer": "La respuesta más reciente: {reason}",
+  "automationNotesCarried": "Las notas de la automatización \"{rule}\" cambiaron después de entregarse a esta tarea; las líneas que añadió y que faltan en las notas más nuevas pasan a la siguiente tarea de esa automatización",
   "automationPanelActiveCount": {
     "plural": "count",
     "one": "activas: {count}",

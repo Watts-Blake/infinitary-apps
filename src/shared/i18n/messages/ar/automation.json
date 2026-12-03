@@ -6,6 +6,7 @@
   "automationKeptReproduceStart": "الأتمتة تبدأ الآن خطوة إعادة إنتاج كل خطأ، دون بطاقة - {rule}",
   "automationLooksFailing": "فشلت كل محاولة للبحث عن أحداث جديدة منذ {since}، لذا لا يصل أي جديد إلى نائب القبطان. ستعمل من جديد تلقائيًا بمجرد نجاح إحدى المحاولات.",
   "automationLooksFailingAnswer": "أحدث رد: {reason}",
+  "automationNotesCarried": "تغيّرت ملاحظات الأتمتة \"{rule}\" بعد أن سُلّمت لهذه المهمة؛ والأسطر التي أضافتها ولا تحويها الملاحظات الأحدث تذهب إلى المهمة التالية التي تخدمها",
   "automationPanelActiveCount": {
     "plural": "count",
     "zero": "نشطة: {count}",

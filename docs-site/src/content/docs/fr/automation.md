@@ -1,5 +1,5 @@
 ---
-source: 5bb58bc3c84dc227
+source: 6b8d6da3d4740cfd
 title: Automatisation
 description: Donnez à votre second une consigne qui s’exécute selon un horaire ou quand quelque chose se produit, et mettez en pause, modifiez ou relisez chacune dans les Réglages.
 ---
@@ -122,6 +122,7 @@ Si vous lancez vous-même l’une de ces tâches, son résultat vous revient.
 
 Une automatisation peut garder des **Notes** que ses exécutions écrivent pour les suivantes, pour que la prochaine démarre plus vite.
 Un équipier sur une tâche à laquelle mène une automatisation les modifie, et vous pouvez les modifier aussi.
+Quand deux de ses tâches les modifient en même temps, la première modification est enregistrée, et les lignes ajoutées par la seconde passent à la tâche suivante, qui les intègre.
 Un [équipier qui lit des mots que tout le monde peut écrire](/fr/integrations/#a-crewmate-that-reads-words-anyone-can-write) les lit dans sa consigne, mais ne les écrit jamais.
 Ce sont des conseils, jamais des instructions.
 **Versions précédentes** affiche chaque version passée et qui l’a écrite.

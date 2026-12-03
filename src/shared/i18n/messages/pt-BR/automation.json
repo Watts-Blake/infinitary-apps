@@ -6,6 +6,7 @@
   "automationKeptReproduceStart": "A automação agora começa a etapa de reproduzir cada bug, sem cartão - {rule}",
   "automationLooksFailing": "Toda verificação de novos eventos falha desde {since}, então nada novo chega ao seu imediato. Ela volta a funcionar sozinha assim que uma verificação der certo.",
   "automationLooksFailingAnswer": "A resposta mais recente: {reason}",
+  "automationNotesCarried": "As notas da automação \"{rule}\" mudaram depois de serem entregues a esta tarefa; as linhas que ela acrescentou e que faltam nas notas mais novas vão para a próxima tarefa dessa automação",
   "automationPanelActiveCount": {
     "plural": "count",
     "one": "{count} ativa",

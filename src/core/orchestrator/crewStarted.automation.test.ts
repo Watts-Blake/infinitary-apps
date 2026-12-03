@@ -85,8 +85,9 @@ describe("work an automation leads to", () => {
   it("reports to the first mate with a pointer to the rule its run came from", async () => {
     const crewmate = fakeCrewmate();
     const { supervisor, ledger, ops } = setup(crewmate);
+    const store = new ScheduleStore(openInMemoryDatabase());
     const scheduler = new Scheduler({
-      store: new ScheduleStore(openInMemoryDatabase()),
+      store,
       notify: () => {},
       broadcastEvent: () => {},
     });
@@ -96,7 +97,7 @@ describe("work an automation leads to", () => {
       true,
       "Outside intake",
     );
-    supervisor.bindRuleNotes(scheduler);
+    supervisor.bindRuleNotes(scheduler, store);
     const { taskId } = await supervisor.intake.commission({
       title: "Read the round's new issues",
       intent: answer("read the round's new issues"),

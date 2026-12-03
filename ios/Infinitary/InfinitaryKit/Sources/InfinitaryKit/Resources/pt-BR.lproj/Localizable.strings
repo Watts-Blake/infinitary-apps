@@ -341,6 +341,7 @@
 "automationKeptReproduceStart" = "A automação agora começa a etapa de reproduzir cada bug, sem cartão - %1$@";
 "automationLooksFailing" = "Toda verificação de novos eventos falha desde %1$@, então nada novo chega ao seu imediato. Ela volta a funcionar sozinha assim que uma verificação der certo.";
 "automationLooksFailingAnswer" = "A resposta mais recente: %1$@";
+"automationNotesCarried" = "As notas da automação \"%1$@\" mudaram depois de serem entregues a esta tarefa; as linhas que ela acrescentou e que faltam nas notas mais novas vão para a próxima tarefa dessa automação";
 "automationPanelEmpty" = "Nenhuma automação ainda";
 "automationPanelKeptHeading" = "Continua rodando";
 "automationPanelKeptRow" = "%2$@ · %1$@ · Abrir nos Ajustes";
