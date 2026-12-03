@@ -185,6 +185,8 @@ const isolatedUnit = [
   "src/core/standby/peers.test.ts",
   // Its smaller frame must reach the modules that weigh orders, which other files load unmocked.
   "src/core/orchestrator/crewSteer.frameEnvelope.test.ts",
+  // Its utilityQos mock must reach the seat, and the first mate's harness loads the Claude SDK.
+  "src/core/orchestrator/firstmateRunout.test.ts",
 ];
 
 // The in-memory cohorts share one group, so one count: a worker per core but
