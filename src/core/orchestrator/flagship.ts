@@ -539,18 +539,16 @@ export class Flagship {
     if (!account) return undefined;
     const sideOf = (id: string) => this.options.vault.planSideSync?.(id);
     const side = sideOf(accountId);
-    const siblings = this.options.vault
-      .list(account.providerId)
-      .filter(
-        (entry) =>
-          entry.id !== accountId &&
-          this.isEligible(entry.id) &&
-          // A spent allowance holds until a higher reading or its reset,
-          // whatever the reading says meanwhile (`AccountVault.noteReading`):
-          // a move onto it would only move again.
-          this.options.vault.cutOff(entry.id)?.class !== "no_headroom" &&
-          (side === undefined || sideOf(entry.id) === undefined || sideOf(entry.id) === side),
-      );
+    const siblings = this.options.vault.list(account.providerId).filter(
+      (entry) =>
+        entry.id !== accountId &&
+        this.isEligible(entry.id) &&
+        // A spent allowance holds until a higher reading or its reset,
+        // whatever the reading says meanwhile (`AccountVault.noteReading`):
+        // a move onto it would only move again.
+        this.options.vault.cutOff(entry.id)?.class !== "no_headroom" &&
+        (side === undefined || sideOf(entry.id) === undefined || sideOf(entry.id) === side),
+    );
     // The most room, not the first connected: the next run-out, and the
     // move it causes, comes as late as it can.
     let measured: (typeof siblings)[number] | undefined;
