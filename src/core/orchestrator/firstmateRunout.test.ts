@@ -51,8 +51,11 @@ describe("the first mate's move when its account runs out mid-turn", () => {
     await cutOffTurn(seat, { class: "no_headroom", resetsAt: Date.now() + 5 * HOUR });
     await tick();
     expect(t.agent.boundAccount()).toBe("acct_b");
-    expect(notes(t.events)).toContain(
-      "Your first mate moved to Personal 2 - Personal has used up its allowance (resets Fri).",
+    // The note follows the new session's opening, which the fake clock does not drive.
+    await vi.waitFor(() =>
+      expect(notes(t.events)).toContain(
+        "Your first mate moved to Personal 2 - Personal has used up its allowance (resets Fri).",
+      ),
     );
     vi.setSystemTime(Date.now() + 20 * 60_000);
     t.agent.pokeInbox();
