@@ -29,6 +29,9 @@ export type AccountSwitchDeps = {
   providerName(provider: string): string;
 };
 
+/** The task, the account it moves to, and the spent account it leaves when the host moves it by itself. */
+export type SwitchMove = [taskId: string, accountId: string, ranOut?: { fromLabel: string }];
+
 /**
  * Move an idle local task to another account of the provider it runs on,
  * on the same model (docs/claude-client.md, "Moving work between Claude
@@ -41,9 +44,7 @@ export type AccountSwitchDeps = {
  */
 export async function switchTaskAccount(
   deps: AccountSwitchDeps,
-  taskId: string,
-  accountId: string,
-  ranOut?: { fromLabel: string },
+  ...[taskId, accountId, ranOut]: SwitchMove
 ): Promise<{ ok: boolean; said: Said }> {
   const { options, host, moving } = deps;
   const record = options.tasks.get(taskId);

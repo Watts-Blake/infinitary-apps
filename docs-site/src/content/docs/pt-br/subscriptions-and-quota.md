@@ -1,5 +1,5 @@
 ---
-source: 4b4693e0c19eb812
+source: 5054cb36a883c84f
 title: Assinaturas e franquia
 description: Como adicionar suas assinaturas de IA, ver quanto ainda resta da franquia do seu plano e o que sua tripulação faz quando ela acaba.
 ---

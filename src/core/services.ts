@@ -2,7 +2,7 @@ import { join } from "node:path";
 import { emptyTranscript } from "@shared/crewTranscript";
 import { settingFrom } from "@shared/envSettings";
 import { installSshHostName, type KnownForgeHost } from "@shared/forge";
-import { saidLine } from "@shared/i18n/said";
+import { said, saidLine } from "@shared/i18n/said";
 import { speakChoice } from "@shared/i18n/start";
 import { parseOfferingKey } from "@shared/modelSlots";
 import { desktopConventions } from "@shared/platform";
@@ -1417,16 +1417,22 @@ export async function createServices(
     servedModel: (taskId) => router.servedChoice(taskId)?.model,
     switchAccount: (taskId, accountId, ranOut) =>
       supervisor.moves.switchAccount(taskId, accountId, ranOut),
-    couldNotMove: (taskId, error) =>
+    couldNotMove: (taskId, from, error) =>
       broadcastEvent({
         type: "firstmate_note",
-        text: `The task could not move: ${error instanceof Error ? error.message : String(error)}`,
+        ...saidLine(
+          said("crewmateClaudeRunOutMoveFailed", {
+            from,
+            detail: error instanceof Error ? error.message : String(error),
+          }),
+        ),
         taskId,
       }),
     cards: supervisor.cards.hostCards,
     ticker,
   });
   const syncClaudeCards = claudeCards.sync;
+  tasks.onChange(claudeCards.tasksChanged);
   // A cut-off recorded or cleared is heard now, not at the next tick: a
   // held lane goes on the moment its account serves again, and so does a
   // paused seat.

@@ -37399,6 +37399,64 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     }
     return `Pull request`;
   }
+  function crewmateClaudeRanOutMoved(input2) {
+    const account = input2.account;
+    const from = input2.from;
+    switch (currentLanguage()) {
+      case "ar":
+        return `نفد رصيد ${from}، لذا انتقلت هذه المهمة تلقائيًا إلى حساب Claude ${account}؛ وتحتفظ بمحادثتها`;
+      case "de":
+        return `${from} hat kein Kontingent mehr, daher wurde diese Aufgabe von selbst auf das Claude-Konto ${account} verschoben; die Unterhaltung bleibt erhalten`;
+      case "es":
+        return `${from} agotó su asignación, así que esta tarea pasó sola a la cuenta de Claude ${account}; conserva su conversación`;
+      case "fr":
+        return `${from} a épuisé son allocation, donc cette tâche est passée d’elle-même au compte Claude ${account} ; elle garde sa conversation`;
+      case "ja":
+        return `${from} の利用枠を使い切ったため、このタスクは自動で Claude アカウント ${account} に移りました。会話はそのまま続きます`;
+      case "ko":
+        return `${from}의 사용 한도가 바닥나서 이 작업이 Claude 계정 ${account}(으)로 저절로 옮겨졌어요. 대화는 그대로 이어져요`;
+      case "pt-BR":
+        return `${from} esgotou a franquia, então esta tarefa passou sozinha para a conta do Claude ${account}; ela mantém a conversa`;
+      case "zh-Hans":
+        return `${from} 的额度已用完，这项任务已自动移到 Claude 账户 ${account}；它保留原来的对话`;
+      case "zh-Hant":
+        return `${from} 的額度已用完，這項任務已自動移到 Claude 帳號 ${account}；它保留原來的對話`;
+      case "en-XA":
+        return `[${from} ŕáñ öûţ öƒ áļļöŵáñçé, šö ţĥîš ţášķ ɱöṽéð ƀý îţšéļƒ ţö ţĥé Çļáûðé áççöûñţ ${account}; îţ ķééþš îţš çöñṽéŕšáţîöñ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `${from}‮ ran out of allowance, so this task moved by itself to the Claude account ‬${account}‮; it keeps its conversation‬`;
+    }
+    return `${from} ran out of allowance, so this task moved by itself to the Claude account ${account}; it keeps its conversation`;
+  }
+  function crewmateClaudeRunOutMoveFailed(input2) {
+    const detail = input2.detail;
+    const from = input2.from;
+    switch (currentLanguage()) {
+      case "ar":
+        return `تعذّر نقل هذه المهمة من ${from} الذي نفد رصيده: ${detail}`;
+      case "de":
+        return `Diese Aufgabe konnte nicht von ${from} wechseln, dessen Kontingent aufgebraucht ist: ${detail}`;
+      case "es":
+        return `Esta tarea no pudo salir de ${from}, que agotó su asignación: ${detail}`;
+      case "fr":
+        return `Cette tâche n’a pas pu quitter ${from}, qui a épuisé son allocation : ${detail}`;
+      case "ja":
+        return `利用枠を使い切った ${from} からこのタスクを移せませんでした: ${detail}`;
+      case "ko":
+        return `사용 한도가 바닥난 ${from}에서 이 작업을 옮기지 못했어요: ${detail}`;
+      case "pt-BR":
+        return `Esta tarefa não conseguiu sair de ${from}, que esgotou a franquia: ${detail}`;
+      case "zh-Hans":
+        return `这项任务无法从额度已用完的 ${from} 移走：${detail}`;
+      case "zh-Hant":
+        return `這項任務無法從額度已用完的 ${from} 移走：${detail}`;
+      case "en-XA":
+        return `[Ţĥîš ţášķ çöûļð ñöţ ɱöṽé öƒƒ ${from}, ŵĥîçĥ ŕáñ öûţ öƒ áļļöŵáñçé: ${detail} ~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮This task could not move off ‬${from}‮, which ran out of allowance: ‬${detail}`;
+    }
+    return `This task could not move off ${from}, which ran out of allowance: ${detail}`;
+  }
   function crewmateClaudeSwitched(input2) {
     const account = input2.account;
     switch (currentLanguage()) {
@@ -139374,6 +139432,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     crewmateBrief,
     crewmateCard,
     crewmateChange,
+    crewmateClaudeRanOutMoved,
+    crewmateClaudeRunOutMoveFailed,
     crewmateClaudeSwitched,
     crewmateClosed,
     crewmateCompacted,
@@ -143855,6 +143915,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "crewmateBrief": [],
     "crewmateCard": [],
     "crewmateChange": [],
+    "crewmateClaudeRanOutMoved": ["account", "from"],
+    "crewmateClaudeRunOutMoveFailed": ["detail", "from"],
     "crewmateClaudeSwitched": ["account"],
     "crewmateClosed": [],
     "crewmateCompacted": [],

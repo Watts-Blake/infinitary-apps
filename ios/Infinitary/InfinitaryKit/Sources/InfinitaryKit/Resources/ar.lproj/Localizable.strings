@@ -1092,6 +1092,7 @@
 "crewmateCard" = "البطاقة";
 "crewmateChange" = "طلب سحب";
 "crewmateClaudeRanOutMoved" = "نفد رصيد %2$@، لذا انتقلت هذه المهمة تلقائيًا إلى حساب Claude %1$@؛ وتحتفظ بمحادثتها";
+"crewmateClaudeRunOutMoveFailed" = "تعذّر نقل هذه المهمة من %2$@ الذي نفد رصيده: %1$@";
 "crewmateClaudeSwitched" = "نقلت هذه المهمة إلى حساب Claude %1$@؛ وتحتفظ بمحادثتها";
 "crewmateClosed" = "هذه المهمة مغلقة؛ تُقرأ محادثتها كما جرت.";
 "crewmateCompacted" = "اختُصرت محادثته ليتسع لها المجال.";

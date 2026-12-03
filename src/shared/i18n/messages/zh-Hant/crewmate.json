@@ -4,6 +4,7 @@
   "crewmateCard": "卡片",
   "crewmateChange": "Pull request",
   "crewmateClaudeRanOutMoved": "{from} 的額度已用完，這項任務已自動移到 Claude 帳號 {account}；它保留原來的對話",
+  "crewmateClaudeRunOutMoveFailed": "這項任務無法從額度已用完的 {from} 移走：{detail}",
   "crewmateClaudeSwitched": "你已把這項任務移到 Claude 帳號 {account}；它保留原來的對話",
   "crewmateClosed": "這項任務已關閉；對話內容保持當時執行的樣子。",
   "crewmateCompacted": "它的對話已縮短以便容納。",

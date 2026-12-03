@@ -1092,6 +1092,7 @@
 "crewmateCard" = "Tarjeta";
 "crewmateChange" = "Solicitud de incorporación de cambios";
 "crewmateClaudeRanOutMoved" = "%2$@ agotó su asignación, así que esta tarea pasó sola a la cuenta de Claude %1$@; conserva su conversación";
+"crewmateClaudeRunOutMoveFailed" = "Esta tarea no pudo salir de %2$@, que agotó su asignación: %1$@";
 "crewmateClaudeSwitched" = "Moviste esta tarea a la cuenta de Claude %1$@; conserva su conversación";
 "crewmateClosed" = "Esta tarea está cerrada; sus notas se leen tal como ocurrieron.";
 "crewmateCompacted" = "Su conversación se acortó para que cupiera.";

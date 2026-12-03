@@ -1,11 +1,12 @@
 import { type Scenario, spentPlanRefusal } from "../mockProvider";
 
 /**
- * Work waiting on a spent Claude account moves to another one
+ * Work on a spent Claude account moves to another one
  * (docs/claude-client.md, "Moving work between Claude accounts"). The
  * marked crewmate reports once; the captain's next word for it meets a
- * spent plan while `spent.on` holds, the way Anthropic answers a session
- * allowance used up, and is answered with a short report once it does not.
+ * spent plan once `spent.on` is set, the way Anthropic answers a session
+ * allowance used up, and is answered with a short report after that. The
+ * plan is spent for one request only: the account the work moves to serves.
  */
 export const CLAUDE_SWITCH_MARKER = "tally the anchor chain";
 export const CLAUDE_SWITCH_STEER = "and count the shackles too";
@@ -19,7 +20,10 @@ export function claudeSwitch(spent: { on: boolean; resetsAt: number }): Scenario
       if (hasToolResults) return { text: "done" };
       if (!latestUserTail.includes(CLAUDE_SWITCH_STEER))
         return { calls: [{ name: "report", args: { text: CLAUDE_SWITCH_FIRST_REPORT } }] };
-      if (spent.on) return { refusal: spentPlanRefusal(spent.resetsAt) };
+      if (spent.on) {
+        spent.on = false;
+        return { refusal: spentPlanRefusal(spent.resetsAt) };
+      }
       return { calls: [{ name: "report", args: { text: CLAUDE_SWITCH_MOVED_REPORT } }] };
     };
 }

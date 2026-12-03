@@ -3,13 +3,13 @@
 // on an account actually running out", "personal vs work are separate
 // still"): it moves by itself to the same-side account with the most room.
 import type { Said } from "@shared/i18n/said";
-import type { QuotaSnapshotView } from "@shared/quota";
 import { CLAUDE_PROVIDER_ID } from "@shared/providers";
+import type { QuotaSnapshotView } from "@shared/quota";
 import { describe, expect, it } from "vitest";
 import type { AccountVault } from "../pi/accountVault";
 import { AccountSelector } from "../routing/accountRouter";
-import { DecisionStore } from "../storage/decisionStore";
 import { openInMemoryDatabase } from "../storage/db";
+import { DecisionStore } from "../storage/decisionStore";
 import type { TaskRecord } from "../storage/taskRecords";
 import { startClaudeAccountCards } from "./claudeAccountCardsHost";
 
@@ -111,7 +111,7 @@ function world(accounts: Account[], tasks: Task[]) {
       task.accountId = to;
       return { ok: true, said: { m: "crewmateSwitchDone" } };
     },
-    couldNotMove: (_taskId, error) => {
+    couldNotMove: (_taskId, _from, error) => {
       throw error;
     },
     cards: {
@@ -122,7 +122,7 @@ function world(accounts: Account[], tasks: Task[]) {
         cards.delete(id);
       },
     },
-    ticker: { register: () => {} },
+    ticker: { register: () => () => {} },
   });
   return { host, moves, cards };
 }
@@ -185,7 +185,7 @@ describe("crew work on a Claude account that ran out", () => {
     expect(cards.get("card-claude-switch-a")?.body).toContain("Fix the login timeout");
   });
 
-  it("moves a task mid-turn once its turn ends", async () => {
+  it("moves a task mid-turn once its turn ends, as its record changes", async () => {
     const accounts: Account[] = [
       { id: "a", label: "Personal A", side: "personal", percent: 0, spent: true },
       { id: "b", label: "Personal B", side: "personal", percent: 40 },
@@ -198,8 +198,10 @@ describe("crew work on a Claude account that ran out", () => {
     await settle();
     expect(moves).toEqual([]);
     expect(cards.size).toBe(0);
+    // The turn's end writes the task's record, which looks again at once.
     (tasks[0] as Task).busy = false;
-    host.sync();
+    host.tasksChanged();
+    host.tasksChanged();
     await settle();
     expect(moves.map((move) => move.to)).toEqual(["b"]);
   });
@@ -262,7 +264,8 @@ describe("crew moves by themselves, over generated runs", () => {
         for (const account of accounts) {
           if (random.chance(0.3)) account.percent = random.pick(READINGS);
           // A run-out cuts the account off; a reset ends the cut-off.
-          if (random.chance(0.2)) account.spent = true;
+          const runsOut = random.chance(0.2);
+          if (runsOut) account.spent = true;
           else if (account.spent && random.chance(0.2)) account.spent = false;
         }
         for (const task of tasks) task.busy = random.chance(0.3);

@@ -4,6 +4,7 @@
   "crewmateCard": "카드",
   "crewmateChange": "끌어오기 요청",
   "crewmateClaudeRanOutMoved": "{from}의 사용 한도가 바닥나서 이 작업이 Claude 계정 {account}(으)로 저절로 옮겨졌어요. 대화는 그대로 이어져요",
+  "crewmateClaudeRunOutMoveFailed": "사용 한도가 바닥난 {from}에서 이 작업을 옮기지 못했어요: {detail}",
   "crewmateClaudeSwitched": "이 작업을 Claude 계정 {account}(으)로 옮겼어요. 대화는 그대로 이어져요",
   "crewmateClosed": "이 작업은 닫혔어요. 대화는 진행된 그대로 보여요.",
   "crewmateCompacted": "대화가 맞도록 줄어들었어요.",

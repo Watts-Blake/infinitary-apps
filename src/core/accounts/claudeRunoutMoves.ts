@@ -33,7 +33,7 @@ export type ClaudeRunoutMovesOptions = {
     ranOut: { fromLabel: string },
   ) => Promise<{ ok: boolean; said: Said }>;
   /** A move that threw, said on the task like any failed move. */
-  failed: (taskId: string, error: unknown) => void;
+  failed: (taskId: string, fromLabel: string, error: unknown) => void;
 };
 
 export class ClaudeRunoutMoves {
@@ -58,7 +58,7 @@ export class ClaudeRunoutMoves {
         this.inFlight.add(task.id);
         void this.options
           .move(task.id, to, { fromLabel: account.label })
-          .catch((error) => this.options.failed(task.id, error))
+          .catch((error) => this.options.failed(task.id, account.label, error))
           .finally(() => this.inFlight.delete(task.id));
       }
     }

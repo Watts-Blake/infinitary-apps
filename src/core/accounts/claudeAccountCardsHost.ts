@@ -28,11 +28,15 @@ export function startClaudeAccountCards(deps: {
     accountId: string,
     ranOut: { fromLabel: string },
   ) => Promise<{ ok: boolean; said: Said }>;
-  /** A move that threw, said on the task. */
-  couldNotMove: (taskId: string, error: unknown) => void;
+  /** A move that threw, said on the task with the account it could not leave. */
+  couldNotMove: (taskId: string, fromLabel: string, error: unknown) => void;
   cards: ClaudeAccountCardsOptions["cards"];
   ticker: Pick<Ticker, "register">;
-}): { sync: () => void; signInEnded: (accountId: string) => void } {
+}): {
+  sync: () => void;
+  signInEnded: (accountId: string) => void;
+  tasksChanged: () => void;
+} {
   const { vault, tasks, accounts } = deps;
   const startedOn = (accountId: string) =>
     tasks.listActive().filter((record) => record.accountId === accountId && !record.deviceId);
@@ -80,5 +84,22 @@ export function startClaudeAccountCards(deps: {
       claudeCards.sync();
     });
   deps.ticker.register("claude-account-cards", TICK_PERIOD_MS, sync);
-  return { sync, signInEnded: (accountId) => guarded(() => claudeCards.signInEnded(accountId)) };
+  // A task's turn ending is the moment a task left on a spent account can
+  // move, so a change to the task record looks again for moves only, once
+  // per run of changes. It runs after the write that told it: a change
+  // listener must not write tasks itself (`TaskService.onChange`).
+  let looking = false;
+  const tasksChanged = () => {
+    if (looking) return;
+    looking = true;
+    queueMicrotask(() => {
+      looking = false;
+      guarded(() => runOut.sync());
+    });
+  };
+  return {
+    sync,
+    signInEnded: (accountId) => guarded(() => claudeCards.signInEnded(accountId)),
+    tasksChanged,
+  };
 }

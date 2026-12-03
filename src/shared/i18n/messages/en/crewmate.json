@@ -4,6 +4,7 @@
   "crewmateCard": "Card",
   "crewmateChange": "Pull request",
   "crewmateClaudeRanOutMoved": "{from} ran out of allowance, so this task moved by itself to the Claude account {account}; it keeps its conversation",
+  "crewmateClaudeRunOutMoveFailed": "This task could not move off {from}, which ran out of allowance: {detail}",
   "crewmateClaudeSwitched": "You moved this task to the Claude account {account}; it keeps its conversation",
   "crewmateClosed": "This task is closed; its session reads as it ran.",
   "crewmateCompacted": "Its conversation was shortened to fit.",

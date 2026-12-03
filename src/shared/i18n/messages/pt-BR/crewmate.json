@@ -4,6 +4,7 @@
   "crewmateCard": "Cartão",
   "crewmateChange": "Solicitação de pull",
   "crewmateClaudeRanOutMoved": "{from} esgotou a franquia, então esta tarefa passou sozinha para a conta do Claude {account}; ela mantém a conversa",
+  "crewmateClaudeRunOutMoveFailed": "Esta tarefa não conseguiu sair de {from}, que esgotou a franquia: {detail}",
   "crewmateClaudeSwitched": "Você moveu esta tarefa para a conta do Claude {account}; ela mantém a conversa",
   "crewmateClosed": "Esta tarefa foi encerrada; a sessão dela aparece como foi executada.",
   "crewmateCompacted": "A conversa dele foi encurtada para caber.",

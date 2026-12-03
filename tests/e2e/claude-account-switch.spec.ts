@@ -17,18 +17,17 @@ import {
   CLAUDE_SWITCH_STEER,
   claudeSwitch,
 } from "./scenarios/claudeSwitch";
-import { shownCard } from "./stack";
 
 /**
- * Work on a Claude account whose allowance runs out waits on it, and moves
- * only on the captain's click (docs/claude-client.md, "Moving work between
- * Claude accounts"). A crewmate on the first account reports, then the
- * captain's next word for it meets a spent plan; the card offers the other
- * account, and Move reopens the same conversation there. Each account runs
- * in its own folder, so the conversation's transcript is carried into the
- * other account's folder before it resumes, and the word that met the
- * spent plan goes to the other account at once, not at the first one's
- * reset.
+ * Work on a Claude account whose allowance runs out moves by itself to
+ * another Claude account of the same kind, with no card (docs/claude-client.md,
+ * "Moving work between Claude accounts"). A crewmate on the first account
+ * reports, then the captain's next word for it meets a spent plan; once its
+ * turn ends the task reopens the same conversation on the other account.
+ * Each account runs in its own folder, so the conversation's transcript is
+ * carried into the other account's folder before it resumes, and the word
+ * that met the spent plan goes to the other account at once, not at the
+ * first one's reset.
  */
 
 const OTHER: OtherClaude = { id: "acct_claude_work", label: "Work", percentRemaining: 90 };
@@ -50,7 +49,7 @@ function transcripts(folder: string): string[] {
     .map((name) => readFileSync(join(projects, name), "utf8"));
 }
 
-test("work waiting on a spent Claude account moves with its conversation to the other account on the captain's click", async () => {
+test("work on a spent Claude account moves by itself with its conversation to the other account", async () => {
   const spent = { on: false, resetsAt: Date.now() + 2 * 3600 * 1000 };
   launched = await launchClaudeCrew({
     scenarios: [claudeSwitch(spent)],
@@ -82,23 +81,7 @@ test("work waiting on a spent Claude account moves with its conversation to the 
   await input.click();
   await input.fill(`${STEER_PROMPT_MARKER}${TITLE}: ${CLAUDE_SWITCH_STEER}`);
   await input.press("Enter");
-  const card = shownCard(page, m.cardClaudeSwitchTitle({ to: OTHER.label }));
-  await expect(card).toBeVisible({ timeout: 45_000 });
-  // It waits on its own account until the captain moves it.
-  expect(taskRecord(taskId)?.accountId).toBe(CLAUDE_CREW_ACCOUNT);
-  // The card names the work that would move.
-  const offered = await page.evaluate(
-    async (title) =>
-      (await window.infinitary.cards.list()).find((each) => each.title === title)?.body ?? "",
-    m.cardClaudeSwitchTitle({ to: OTHER.label }),
-  );
-  expect(offered).toContain(TITLE);
-
-  spent.on = false;
-  await card.getByRole("button", { name: m.cardClaudeSwitchMove({ to: OTHER.label }) }).click();
-  await expect.poll(() => taskRecord(taskId)?.accountId, { timeout: 30_000 }).toBe(OTHER.id);
-  // Nothing waits on the spent account any more, so its offer is gone.
-  await expect(card).toHaveCount(0);
+  await expect.poll(() => taskRecord(taskId)?.accountId, { timeout: 45_000 }).toBe(OTHER.id);
   // The other account's own folder now holds the conversation so far,
   // the captain's word that met the spent plan included.
   await expect
@@ -113,4 +96,20 @@ test("work waiting on a spent Claude account moves with its conversation to the 
     reportLine(page, key).filter({ hasText: reportSummary(CLAUDE_SWITCH_MOVED_REPORT) }),
   ).toBeVisible({ timeout: 45_000 });
   expect(taskRecord(taskId)?.accountId).toBe(OTHER.id);
+  // The task's timeline says it moved by itself, and no card asked.
+  const timeline = readSavedData(
+    userDataDir,
+    (db) =>
+      db
+        .prepare("SELECT actor, text FROM task_events WHERE task_id = ? ORDER BY at, id")
+        .all(taskId) as { actor: string; text: string }[],
+  );
+  expect(timeline).toContainEqual({
+    actor: "host",
+    text: m.crewmateClaudeRanOutMoved({ from: "Personal", account: OTHER.label }),
+  });
+  const cards = await page.evaluate(async () =>
+    (await window.infinitary.cards.list()).map((card) => card.title),
+  );
+  expect(cards).not.toContain(m.cardClaudeSwitchTitle({ to: OTHER.label }));
 });
