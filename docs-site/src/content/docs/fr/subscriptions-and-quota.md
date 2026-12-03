@@ -33,8 +33,9 @@ Chacun doit être votre propre abonnement Claude, et le même compte Claude ne p
 Un compte Claude ajouté avant cela continue d’utiliser la connexion Claude de votre Terminal jusqu’à ce qu’il se reconnecte ; une carte vous le demande, et la connexion de votre Terminal reste telle quelle.
 Votre propre configuration de Claude Code, comme vos instructions, vos skills et vos plugins, vient toujours de votre dossier Claude Code.
 
-Quand un compte Claude épuise son allocation au milieu d’une tâche, cette tâche attend sa réinitialisation.
-Si un autre compte Claude a de l’allocation, votre second vous propose sur une carte d’y déplacer le travail en attente, et la conversation continue.
+Quand un compte Claude épuise son allocation, les tâches qui l’utilisent passent d’elles-mêmes, entre deux tours, au compte Claude du même type qui a le plus d’allocation, et chaque conversation continue là-bas.
+Votre second fait de même, et Activité le signale à chaque fois ; rien ne revient en arrière quand le premier compte est réinitialisé.
+Si seul un compte Claude de l’autre type a de l’allocation, le travail attend la réinitialisation, et votre second vous propose sur une carte de l’y déplacer.
 Un poste professionnel, comme un forfait Claude Team ou Enterprise, et un forfait personnel restent séparés : votre équipage ne passe jamais de l’un à l’autre de lui-même.
 
 ## Plus d’un abonnement Claude {#more-than-one-claude-subscription}

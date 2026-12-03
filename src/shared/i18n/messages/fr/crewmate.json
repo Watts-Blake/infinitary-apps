@@ -3,6 +3,7 @@
   "crewmateBrief": "La consigne",
   "crewmateCard": "Carte",
   "crewmateChange": "Demande de tirage",
+  "crewmateClaudeRanOutMoved": "{from} a épuisé son allocation, donc cette tâche est passée d’elle-même au compte Claude {account} ; elle garde sa conversation",
   "crewmateClaudeSwitched": "Vous avez déplacé cette tâche vers le compte Claude {account} ; elle garde sa conversation",
   "crewmateClosed": "Cette tâche est terminée ; sa conversation se lit telle qu’elle s’est déroulée.",
   "crewmateCompacted": "Sa conversation a été raccourcie pour tenir.",

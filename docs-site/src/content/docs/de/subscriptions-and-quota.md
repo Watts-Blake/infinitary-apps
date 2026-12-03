@@ -33,8 +33,9 @@ Jedes muss dein eigenes Claude-Abo sein, und dasselbe Claude-Konto lässt sich n
 Ein Claude-Konto, das du vorher hinzugefügt hast, nutzt weiter die Claude-Anmeldung deines Terminals, bis es sich noch einmal anmeldet; eine Karte bittet darum, und die Anmeldung deines Terminals bleibt, wie sie ist.
 Deine eigene Claude-Code-Einrichtung, etwa deine Anweisungen, Skills und Plugins, kommt weiter aus deinem Claude-Code-Ordner.
 
-Ist das Kontingent eines Claude-Kontos mitten in einer Aufgabe aufgebraucht, wartet diese Aufgabe, bis es zurückgesetzt wird.
-Hat ein anderes Claude-Konto Kontingent, bietet dir dein erster Offizier auf einer Karte an, die wartende Arbeit dorthin zu verschieben, und die Unterhaltung geht weiter.
+Ist das Kontingent eines Claude-Kontos aufgebraucht, wechseln die Aufgaben darauf von selbst zwischen zwei Runden zu dem Claude-Konto derselben Art mit dem meisten Kontingent, und jede Unterhaltung geht dort weiter.
+Dein erster Offizier wechselt genauso, und Aktivität sagt es jedes Mal; nichts wechselt zurück, wenn das erste Konto zurückgesetzt wird.
+Hat nur ein Claude-Konto der anderen Art Kontingent, wartet die Arbeit auf das Zurücksetzen, und dein erster Offizier bietet dir auf einer Karte an, sie dorthin zu verschieben.
 Ein beruflicher Platz, etwa ein Claude-Team- oder Enterprise-Tarif, und ein privater Tarif werden getrennt gehalten: Deine Crew wechselt nie von selbst zwischen ihnen.
 
 ## Mehr als ein Claude-Abo {#more-than-one-claude-subscription}

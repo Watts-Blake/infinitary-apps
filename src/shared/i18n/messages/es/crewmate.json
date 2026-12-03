@@ -3,6 +3,7 @@
   "crewmateBrief": "El encargo",
   "crewmateCard": "Tarjeta",
   "crewmateChange": "Solicitud de incorporación de cambios",
+  "crewmateClaudeRanOutMoved": "{from} agotó su asignación, así que esta tarea pasó sola a la cuenta de Claude {account}; conserva su conversación",
   "crewmateClaudeSwitched": "Moviste esta tarea a la cuenta de Claude {account}; conserva su conversación",
   "crewmateClosed": "Esta tarea está cerrada; sus notas se leen tal como ocurrieron.",
   "crewmateCompacted": "Su conversación se acortó para que cupiera.",

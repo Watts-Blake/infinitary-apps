@@ -896,8 +896,8 @@ export function claudeSwitchArg(from: string, to: string): string {
 /**
  * The offer to move work waiting on a spent Claude account to another one
  * with allowance (docs/claude-client.md, "Moving work between Claude
- * accounts"): a running conversation never moves by itself, so the
- * captain's click is the move. `starting` is work not yet started that
+ * accounts"): a running conversation moves by itself only to the same
+ * side, so the captain's click is the move across. `starting` is work not yet started that
  * waits because its project's plan side, last run on `from`, has no room.
  * `across` says the two accounts sit on different sides, work and
  * personal, which the app keeps apart.

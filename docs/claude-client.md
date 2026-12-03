@@ -89,9 +89,12 @@ A task placed there is ranked among that computer's own accounts alone: the pin,
 ### Moving work between Claude accounts
 
 New tasks join the existing account pick by themselves (`docs/quota.md`): the Prefer for crew work pin, the first mate's account last, the allowance band, spend priority, then the least recently used.
-The first mate moves by itself only when its own account cannot serve it or runs on credits: at an idle boundary it moves to another Claude account with room (`FirstmateSeat.admitTurn`, `Flagship.sibling`), never because its account became less preferred.
-A running conversation whose account runs out stays on it and waits for the reset.
-When another Claude account has allowance, the first mate offers the move on a card ("Move waiting Claude work to …?"); the captain's click moves each idle task on the spent account to the other account on the same model (`TaskMoves.switchAccount`), and the conversation continues there: what waited for the spent account's reset goes to the other account at once.
+Only an account that stopped serving moves work by itself; spend priority, the allowance band and the pin never start a move, and nothing moves back when the old account resets.
+The first mate moves by itself when its own account cannot serve it (run out, signed out, refused, client missing) or runs on credits: at an idle boundary it moves to the same-side account of its provider with the most room, then one with no reading, then one serving on credits (`FirstmateSeat.climbLadder`, `Flagship.sibling`), never to one a spent allowance still holds.
+What the cut-off turn read and anything else held for the old account is due at once on the new one (`InboxStore.endOutage`), and the move leaves one feed line.
+Crew work moves by itself only once a spent allowance cut its Claude account off (`no_headroom`): each of this Mac's started tasks still bound to it moves between turns, with its conversation, to the same-side Claude account with the most room that serves its model (`ClaudeRunoutMoves`, `AccountSelector.runOutTarget`, `TaskMoves.switchAccount`), and its timeline and the feed say so; a task mid-turn moves once its turn ends.
+What waited for the spent account's reset goes to the other account at once.
+When only the other side has room, the task waits and the first mate offers the move on a card ("Move waiting Claude work to …?"); the captain's click moves each idle task on the spent account to that account on the same model.
 The same card lists work that waits to start because its project's plan side has no room ("Work and personal plans" below), which the click starts on the other account.
 The conversation's transcript is in the folder it last ran in, so before resuming, at open and at a client attach that finds its account's folder moved, the session copies the copy written last, across every login folder, over the new account's own (`carryTranscript`): copies left in folders the conversation ran in earlier, the Terminal's included, are older and never win; one the client swept from every folder starts fresh.
 

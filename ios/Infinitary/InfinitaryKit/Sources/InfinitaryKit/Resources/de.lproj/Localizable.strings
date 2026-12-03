@@ -1091,6 +1091,7 @@
 "crewmateBrief" = "Der Auftrag";
 "crewmateCard" = "Karte";
 "crewmateChange" = "Pull Request";
+"crewmateClaudeRanOutMoved" = "%2$@ hat kein Kontingent mehr, daher wurde diese Aufgabe von selbst auf das Claude-Konto %1$@ verschoben; die Unterhaltung bleibt erhalten";
 "crewmateClaudeSwitched" = "Du hast diese Aufgabe auf das Claude-Konto %1$@ verschoben; die Unterhaltung bleibt erhalten";
 "crewmateClosed" = "Diese Aufgabe ist geschlossen; die Unterhaltung liest sich, wie sie ablief.";
 "crewmateCompacted" = "Seine Unterhaltung wurde gekürzt, damit sie passt.";

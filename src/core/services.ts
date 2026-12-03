@@ -1407,12 +1407,22 @@ export async function createServices(
       broadcastEvent,
     });
   // The Claude accounts' own cards (docs/claude-client.md): the one sign-in
-  // an account connected before the update is asked for, and the offer to
-  // move work waiting on a spent Claude account to one with allowance.
+  // an account connected before the update is asked for, the move by itself
+  // of work on a Claude account that ran out to a same-side one with room,
+  // and the offer to move work that would cross between work and personal.
   const claudeCards = startClaudeAccountCards({
     vault,
     tasks,
     accounts,
+    servedModel: (taskId) => router.servedChoice(taskId)?.model,
+    switchAccount: (taskId, accountId, ranOut) =>
+      supervisor.moves.switchAccount(taskId, accountId, ranOut),
+    couldNotMove: (taskId, error) =>
+      broadcastEvent({
+        type: "firstmate_note",
+        text: `The task could not move: ${error instanceof Error ? error.message : String(error)}`,
+        taskId,
+      }),
     cards: supervisor.cards.hostCards,
     ticker,
   });

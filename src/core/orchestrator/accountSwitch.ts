@@ -35,12 +35,15 @@ export type AccountSwitchDeps = {
  * accounts"): the captain's click on the switch card. Nothing routes
  * again; the record names the new account, one timeline row says so, and
  * the same conversation reopens there. A crewmate mid-turn is never cut
- * short, so a busy task is refused.
+ * short, so a busy task is refused. `ranOut` names the spent account when
+ * the host moves the task by itself because that account ran out
+ * (`ClaudeRunoutMoves`); otherwise the move is the captain's click.
  */
 export async function switchTaskAccount(
   deps: AccountSwitchDeps,
   taskId: string,
   accountId: string,
+  ranOut?: { fromLabel: string },
 ): Promise<{ ok: boolean; said: Said }> {
   const { options, host, moving } = deps;
   const record = options.tasks.get(taskId);
@@ -63,11 +66,15 @@ export async function switchTaskAccount(
       host.releaseSession(runtime);
       host.forgetRuntime(taskId);
     }
-    const line = saidLine(said("crewmateClaudeSwitched", { account: label }));
+    const line = saidLine(
+      ranOut
+        ? said("crewmateClaudeRanOutMoved", { from: ranOut.fromLabel, account: label })
+        : said("crewmateClaudeSwitched", { account: label }),
+    );
     options.tasks.placement.recordMove(taskId, {
       model: routed.model,
       accountId,
-      actor: "captain",
+      actor: ranOut ? "host" : "captain",
       text: line.text,
       data: {
         moved: { from: record.model, to: offeringKey(routed.model), accountId },

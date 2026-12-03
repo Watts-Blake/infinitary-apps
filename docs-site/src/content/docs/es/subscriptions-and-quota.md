@@ -33,8 +33,9 @@ Cada una debe ser tu propia suscripción de Claude, y no se puede añadir dos ve
 Una cuenta de Claude añadida antes de esto sigue usando el inicio de sesión de Claude de tu Terminal hasta que vuelva a iniciar sesión; una tarjeta te lo pide, y el inicio de sesión de tu Terminal queda como está.
 Tu propia configuración de Claude Code, como tus instrucciones, habilidades y plugins, sigue saliendo de tu carpeta de Claude Code.
 
-Cuando una cuenta de Claude agota su asignación a mitad de una tarea, esa tarea espera a que se restablezca.
-Si otra cuenta de Claude tiene asignación, tu primer oficial te ofrece en una tarjeta mover allí el trabajo en espera, y la conversación continúa.
+Cuando una cuenta de Claude agota su asignación, las tareas que la usan pasan solas, entre turnos, a la cuenta de Claude del mismo tipo con más asignación, y cada conversación continúa allí.
+Tu primer oficial pasa del mismo modo, y Actividad lo indica cada vez; nada vuelve atrás cuando la primera cuenta se restablece.
+Si solo una cuenta de Claude del otro tipo tiene asignación, el trabajo espera a que se restablezca, y tu primer oficial te ofrece en una tarjeta moverlo allí.
 Un puesto de trabajo, como un plan Team o Enterprise de Claude, y un plan personal se mantienen separados: tu tripulación nunca pasa de uno a otro por sí sola.
 
 ## Más de una suscripción de Claude {#more-than-one-claude-subscription}

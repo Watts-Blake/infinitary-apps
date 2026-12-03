@@ -525,10 +525,11 @@ export class Flagship {
 
   /**
    * Ladder rung 1: a sibling account of the same provider worth rebinding
-   * to - measured headroom first; an unknown-quota sibling is still better
+   * to - the most measured headroom first; an unknown-quota sibling is still better
    * than benching the orchestrator; last, a sibling that serves on its
    * credits. `measured` asks only for a sibling with measured headroom: the
-   * one a seat on credits moves to, since credits come last. A sibling
+   * one a seat on credits moves to, since credits come last. A sibling a
+   * spent allowance still holds is never one. A sibling
    * whose plan sits on the other side, work or personal, is never one: the
    * app keeps them apart by itself (docs/claude-client.md, "Work and
    * personal plans").
@@ -544,12 +545,22 @@ export class Flagship {
         (entry) =>
           entry.id !== accountId &&
           this.isEligible(entry.id) &&
+          // A spent allowance holds until a higher reading or its reset,
+          // whatever the reading says meanwhile (`AccountVault.noteReading`):
+          // a move onto it would only move again.
+          this.options.vault.cutOff(entry.id)?.class !== "no_headroom" &&
           (side === undefined || sideOf(entry.id) === undefined || sideOf(entry.id) === side),
       );
-    const measured = siblings.find((entry) => {
+    // The most room, not the first connected: the next run-out, and the
+    // move it causes, comes as late as it can.
+    let measured: (typeof siblings)[number] | undefined;
+    let most = 0;
+    for (const entry of siblings) {
       const headroom = this.headroom(entry.id);
-      return typeof headroom === "number" && headroom > 0;
-    });
+      if (typeof headroom !== "number" || headroom <= most) continue;
+      measured = entry;
+      most = headroom;
+    }
     const chosen =
       only === "measured"
         ? measured

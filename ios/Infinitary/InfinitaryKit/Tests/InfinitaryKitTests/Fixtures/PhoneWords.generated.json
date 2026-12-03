@@ -1145,6 +1145,7 @@
   {"said":{"m":"crewmateBrief"},"words":"The brief"},
   {"said":{"m":"crewmateCard"},"words":"Card"},
   {"said":{"m":"crewmateChange"},"words":"Pull request"},
+  {"said":{"m":"crewmateClaudeRanOutMoved","a":{"account":"‹account›","from":"‹from›"}},"words":"‹from› ran out of allowance, so this task moved by itself to the Claude account ‹account›; it keeps its conversation"},
   {"said":{"m":"crewmateClaudeSwitched","a":{"account":"‹account›"}},"words":"You moved this task to the Claude account ‹account›; it keeps its conversation"},
   {"said":{"m":"crewmateClosed"},"words":"This task is closed; its session reads as it ran."},
   {"said":{"m":"crewmateCompacted"},"words":"Its conversation was shortened to fit."},

@@ -411,7 +411,11 @@ describe("AccountSelector keeps work and personal plans apart", () => {
     ...pool([{ id: "seat" }, { id: "max" }, { id: "pro", lastSelectedAt: 5 }], pinned),
     planSideSync: (accountId: string) => sides[accountId],
   });
-  const selector = (accountPool: AccountPool, flagship: string | null, percents: number[]) =>
+  const selector = (
+    accountPool: AccountPool,
+    flagship: string | null,
+    percents: (number | undefined)[],
+  ) =>
     new AccountSelector({
       pool: accountPool,
       quota: {
@@ -580,6 +584,24 @@ describe("AccountSelector keeps work and personal plans apart", () => {
     records.push({ ...unstarted, id: "task-4" });
     for (const listener of listeners) listener();
     expect(await accounts.selectForSpawn("task-4", "openai-codex")).toBe("seat");
+  });
+
+  // INF-8296's plan: work off an account that ran out goes to the same side's
+  // most room, then an account with no reading, never one still held spent.
+  it("moves work that ran out to the same side's most room, then to an unread account", () => {
+    expect(selector(sided(), null, [95, 0, 40]).runOutTarget("openai-codex", "max")).toBe("pro");
+    expect(selector(sided(), null, [95, 0, undefined]).runOutTarget("openai-codex", "max")).toBe(
+      "pro",
+    );
+    expect(
+      selector(sided(), null, [95, 0, 40]).runOutTarget(
+        "openai-codex",
+        "max",
+        undefined,
+        (id) => id === "pro",
+      ),
+    ).toBeUndefined();
+    expect(selector(sided(), null, [95, 0, 0]).runOutTarget("openai-codex", "max")).toBeUndefined();
   });
 
   it("offers the captain room on either side, never on the account work waits on", () => {

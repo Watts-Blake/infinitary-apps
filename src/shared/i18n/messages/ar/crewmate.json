@@ -3,6 +3,7 @@
   "crewmateBrief": "التكليف",
   "crewmateCard": "البطاقة",
   "crewmateChange": "طلب سحب",
+  "crewmateClaudeRanOutMoved": "نفد رصيد {from}، لذا انتقلت هذه المهمة تلقائيًا إلى حساب Claude {account}؛ وتحتفظ بمحادثتها",
   "crewmateClaudeSwitched": "نقلت هذه المهمة إلى حساب Claude {account}؛ وتحتفظ بمحادثتها",
   "crewmateClosed": "هذه المهمة مغلقة؛ تُقرأ محادثتها كما جرت.",
   "crewmateCompacted": "اختُصرت محادثته ليتسع لها المجال.",

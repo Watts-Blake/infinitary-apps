@@ -33,8 +33,9 @@ Cada uma precisa ser sua própria assinatura do Claude, e a mesma conta do Claud
 Uma conta do Claude adicionada antes disso continua usando o login do Claude do seu Terminal até entrar de novo; um cartão pede esse login, e o login do seu Terminal continua como está.
 Sua própria configuração do Claude Code, como suas instruções, skills e plugins, continua vindo da sua pasta do Claude Code.
 
-Quando uma conta do Claude esgota a franquia no meio de uma tarefa, essa tarefa espera a franquia ser redefinida.
-Se outra conta do Claude tiver franquia, seu imediato oferece em um cartão mover o trabalho em espera para lá, e a conversa continua.
+Quando uma conta do Claude esgota a franquia, as tarefas nela passam sozinhas, entre turnos, para a conta do Claude do mesmo tipo com mais franquia, e cada conversa continua lá.
+Seu imediato passa do mesmo jeito, e Atividade avisa a cada vez; nada volta quando a primeira conta é redefinida.
+Se só uma conta do Claude do outro tipo tiver franquia, o trabalho espera a redefinição, e seu imediato oferece em um cartão mover o trabalho para lá.
 Uma vaga de trabalho, como um plano Claude Team ou Enterprise, e um plano pessoal ficam separados: sua tripulação nunca passa de um para o outro sozinha.
 
 ## Mais de uma assinatura do Claude {#more-than-one-claude-subscription}

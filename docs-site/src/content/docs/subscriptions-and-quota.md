@@ -32,8 +32,9 @@ Each must be your own Claude subscription, and the same Claude account cannot be
 A Claude account added before this keeps using your Terminal's Claude login until it signs in once more; a card asks for that sign-in, and your Terminal's login stays as it is.
 Your own Claude Code setup, such as your instructions, skills and plugins, still comes from your Claude Code folder.
 
-When a Claude account runs out of allowance in the middle of a task, that task waits for the reset.
-If another Claude account has allowance, your first mate offers on a card to move the waiting work there, and the conversation carries on.
+When a Claude account runs out of allowance, the tasks on it move by themselves, between turns, to the Claude account of the same kind with the most allowance left, and each conversation carries on there.
+Your first mate moves the same way, and Activity says so each time; nothing moves back when the first account resets.
+If only a Claude account of the other kind has allowance, the work waits for the reset, and your first mate offers on a card to move it there.
 A work seat, such as a Claude Team or Enterprise plan, and a personal plan are kept apart: your crew never moves between them by itself.
 
 ## More than one Claude subscription

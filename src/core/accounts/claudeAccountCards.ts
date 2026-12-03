@@ -17,9 +17,11 @@ type PlanSide = "work" | "personal";
  *   asks for the one sign-in that moves it into a folder of its own, and
  *   goes once it has moved. Access set up for Claude Code has no sign-in,
  *   so it is never asked.
- * - Work waiting on a Claude account whose allowance ran out mid-task stays
- *   there until the reset; when another Claude account has allowance, one
- *   card offers to move that work, and the captain's click is the move.
+ * - Work on a Claude account whose allowance ran out moves by itself to a
+ *   same-side account with room (`ClaudeRunoutMoves`); work with only the
+ *   other side to go to waits there until the reset, and when another
+ *   Claude account has allowance, one card offers to move it, and the
+ *   captain's click is the move.
  *   Work not yet started that waits because its project's plan side, last
  *   run on the account, has no room is offered on the same card, which
  *   then names the other side's account. It goes when the account serves
@@ -42,7 +44,7 @@ export type ClaudeAccountCardsOptions = {
   onAccess: (accountId: string) => boolean;
   /** Whether a spent allowance cut the account off (`AccountVault.cutOff` `no_headroom`). */
   spent: (accountId: string) => boolean;
-  /** The titles of this Mac's started tasks still bound to the account. */
+  /** The titles of this Mac's started tasks still bound to the account that do not move by themselves. */
   waitingOn: (accountId: string) => string[];
   /**
    * The titles of this Mac's work waiting to start because its project's

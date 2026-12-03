@@ -79,6 +79,49 @@ describe("the Claude switch card's Move", () => {
     expect(cards().find((card) => card.id === "card-claude-switch-acct_max")).toBeUndefined();
   });
 
+  // INF-8296's plan, the captain's answer "First mate and crew": once the
+  // account ran out, the host makes the same move by itself and says why.
+  it("moves a task off a spent account by itself, saying so on its timeline as the host", async () => {
+    const opus = { provider: CLAUDE_PROVIDER_ID, id: "claude-opus-5-5" };
+    const crewmate = fakeCrewmate({ model: opus });
+    const moved = fakeCrewmate({ model: opus });
+    const { supervisor, tasks, sessionSpecs, inbox } = setup(crewmate, {
+      routedModel: opus,
+      crewmates: [moved],
+      accounts: {
+        selectForSpawn: () => "acct_max",
+        reselectForResume: (_taskId, accountId) => ({
+          ...(accountId ? { accountId } : {}),
+          changed: false,
+        }),
+        labelOf: (accountId) => (accountId === "acct_pro" ? "alex+pro@example.com" : undefined),
+      },
+    });
+    const { taskId, started } = await supervisor.intake.commission({
+      title: "Fix the login timeout",
+      intent: intentOf("do something"),
+    });
+    await started;
+    await vi.waitFor(() => expect(crewmate.promptCalls).toHaveLength(1));
+    await endTurn(crewmate, taskId, "Waiting for the allowance.");
+    const held = inbox.enqueue(taskId, "Carry on with the login fix.");
+    inbox.markDelivered([held]);
+    inbox.releaseAfterProviderFailure([held], { notBefore: Date.now() + 2 * 60 * 60 * 1000 });
+    const answer = await supervisor.moves.switchAccount(taskId, "acct_pro", {
+      fromLabel: "alex@example.com",
+    });
+    expect(answer.ok).toBe(true);
+    expect(tasks.get(taskId)?.accountId).toBe("acct_pro");
+    expect(sessionSpecs.at(-1)?.binding).toMatchObject({ accountId: "acct_pro" });
+    await vi.waitFor(() =>
+      expect(moved.promptCalls.join("\n")).toContain("Carry on with the login fix."),
+    );
+    expect(tasks.timeline(taskId).map((event) => [event.actor, event.text])).toContainEqual([
+      "host",
+      m.crewmateClaudeRanOutMoved({ from: "alex@example.com", account: "alex+pro@example.com" }),
+    ]);
+  });
+
   // The captain's keep-apart answer and review finding F4: work not yet
   // started that waits because its project's plan side has no room moves
   // across to the other side's account on the captain's click.

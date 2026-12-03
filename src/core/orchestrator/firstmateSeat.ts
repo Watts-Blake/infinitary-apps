@@ -711,6 +711,9 @@ export class FirstmateSeat {
         label && pause.class !== "unavailable"
           ? flagship.pauseSentence(accountId, pause)
           : "its previous account is no longer available.";
+      // What the cut-off turn read was held for this account's reset or
+      // sign-in; the sibling serves it now (INF-8296).
+      this.options.inbox.endOutage(FIRSTMATE_RECIPIENT);
       return this.rebind(sibling.id, `Your first mate moved to ${sibling.label} - ${why}`);
     }
     // No sibling has room: a saved reset may end the pause, when the account's

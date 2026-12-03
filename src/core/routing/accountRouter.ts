@@ -336,6 +336,45 @@ export class AccountSelector {
   }
 
   /**
+   * The account work on `fromAccountId` moves to by itself once that one
+   * ran out (docs/claude-client.md, "Moving work between Claude accounts"):
+   * one that serves `model` now and sits on the same side, work or
+   * personal - an account whose side is unknown stays eligible. The most
+   * measured room first, so the next run-out comes as late as it can; then
+   * one with no reading; last, one serving on its credits. Spend priority,
+   * bands and the pin never weigh here. `spent` names an account a spent
+   * allowance still holds whatever its reading says, which the pool does
+   * not know (`AccountVault.cutOff`); moving onto it would only move again.
+   * Records nothing.
+   */
+  runOutTarget(
+    piProviderId: string,
+    fromAccountId: string,
+    model?: string,
+    spent: (accountId: string) => boolean = () => false,
+  ): string | undefined {
+    const side = this.options.pool.planSideSync?.(fromAccountId);
+    const candidates = this.candidatesFor(piProviderId, model, undefined).filter(
+      (row) =>
+        row.accountId !== fromAccountId &&
+        row.enabled &&
+        row.connected !== false &&
+        row.withheld === undefined &&
+        !isExhausted(row) &&
+        !spent(row.accountId) &&
+        (side === undefined || row.side === undefined || row.side === side),
+    );
+    const rank = (row: AccountCandidate) =>
+      row.onCredits ? -2 : row.effectivePercentRemaining === undefined ? -1 : 0;
+    const best = candidates.sort(
+      (a, b) =>
+        rank(b) - rank(a) ||
+        (b.effectivePercentRemaining ?? 0) - (a.effectivePercentRemaining ?? 0),
+    )[0];
+    return best?.accountId;
+  }
+
+  /**
    * Whether the account serves `model` now, as a pick reads it: on,
    * connected, withheld by nothing, with allowance left, and listing the
    * model - or listing nothing while no sibling's list names it.

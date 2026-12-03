@@ -1091,6 +1091,7 @@
 "crewmateBrief" = "依頼内容";
 "crewmateCard" = "カード";
 "crewmateChange" = "プルリクエスト";
+"crewmateClaudeRanOutMoved" = "%2$@ の利用枠を使い切ったため、このタスクは自動で Claude アカウント %1$@ に移りました。会話はそのまま続きます";
 "crewmateClaudeSwitched" = "このタスクを Claude アカウント %1$@ に移しました。会話はそのまま続きます";
 "crewmateClosed" = "このタスクは終了しています。会話は実行時のまま表示されます。";
 "crewmateCompacted" = "会話は収まるように短縮されました。";

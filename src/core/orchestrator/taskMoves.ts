@@ -531,13 +531,18 @@ export class TaskMoves {
     }
   }
 
-  switchAccount(taskId: string, accountId: string): ReturnType<typeof switchTaskAccount> {
+  switchAccount(
+    taskId: string,
+    accountId: string,
+    ranOut?: { fromLabel: string },
+  ): ReturnType<typeof switchTaskAccount> {
     const { options, host, moving } = this;
     const effortFor = this.effortFor.bind(this);
     return switchTaskAccount(
       { options, host, moving, effortFor, providerName: this.providerName.bind(this) },
       taskId,
       accountId,
+      ranOut,
     );
   }
 
