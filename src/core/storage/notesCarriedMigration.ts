@@ -4,7 +4,7 @@ import type { AppDatabase } from "./db";
  * Lines a crewmate added to a rule's notes after another task saved a newer
  * page (docs/automation.md, "A rule's notes"), kept for the next task serving
  * the rule to fold in. Empty on every existing install. `ScheduleStore` is
- * the only writer; no published view reads it. Dropping the table reverses it
+ * the only writer, for `Scheduler`; no published view reads it. Dropping the table reverses it
  * (docs/saved-data-compatibility.md, "Lines carried to a rule's next notes").
  */
 export function addNotesCarried(db: AppDatabase): void {

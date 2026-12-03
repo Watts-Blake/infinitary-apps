@@ -97,7 +97,7 @@ export function startHomeAutomation({
   waitThroughAutomation(supervisor.cards.putOffs, scheduler, tasks);
   supervisor.holdRules.bindRules(scheduler);
   // A crewmate a rule's run started is handed the rule's notes as a file (docs/automation.md, "A rule's notes").
-  supervisor.bindRuleNotes(scheduler, scheduleStore);
+  supervisor.bindRuleNotes(scheduler);
   supervisor.cards.runs.bindFiredAt((runId) => scheduleStore.runFiredAt(runId));
   // A drop is looked at once, not at the next minute (docs/integrations.md, "The inbox").
   integrationInbox.wakeThrough({

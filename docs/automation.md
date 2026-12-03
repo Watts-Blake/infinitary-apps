@@ -333,7 +333,9 @@ Any other crewmate's brief hands it the notes as `automation-notes.md` in its ha
 The crewmate edits the file in place and names it in its report's files; the report is kept only once the app has replaced the notes with it.
 The app refuses the report, with words the crewmate acts on and nothing cut, when the page is past the limit, is not text, or holds text that looks like planted instructions, a credential or a link that sends data out.
 When the rule's notes changed since the crewmate was handed them, such as when another task of the same run saved first, the report stands and the newer page stays: the lines the reported page adds to the one it was handed, and the newer page lacks, are kept for the rule in `schedule_notes_carried`, after the same checks, and the task's timeline says so.
-The next crewmate serving the rule, other than an unsafe data reader, is handed them as `automation-notes-carried.md` beside the notes, with a sentence asking it to fold in those that still help and report the notes file; its saved page drops the carried lines it was handed, and lines it never saved go to the task after it.
+The next crewmate serving the rule, other than an unsafe data reader, is handed them as `automation-notes-carried.md` beside the notes, as advice, with a sentence asking it to fold in those that still help and report the notes file.
+They go to one open task at a time, so two tasks briefed before either reports never both fold them; that task's reported page, saved or itself carried, drops the lines it was handed, and once it closes without reporting one, the next brief takes them.
+A report sent again carries nothing twice, and the timeline line is written only when lines were carried.
 A rule deleted since its run started keeps nothing: the report stands, and the task's timeline says the notes were not kept.
 A file named for the notes from a task no automation started is refused too.
 A run the first mate handles alone leaves the notes as they are: the first mate has no tool or sentence for them, and the catalog line `automation-notes` stays with the captain.

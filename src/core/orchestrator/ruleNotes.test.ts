@@ -44,7 +44,6 @@ function setup(clock: { now?: () => number; notify?: (wake: TypedWake) => void }
   const notes = new RuleNotes(
     tasks,
     scheduler,
-    store,
     async (taskId, path, name, sha256) => {
       const file = handoverFileName(name, sha256);
       return { file, path: await deliverHandoverFile(path, handover(taskId), file) };
@@ -110,9 +109,9 @@ describe("a rule's notes", () => {
     expect(f.scheduler.notes(f.rule.id)?.text).toBe(edited);
   });
 
-  // INF-8592 finding 8: one automation's concurrent tasks refused each
-  // other's reports 59 times in a day over the shared page; a report now
-  // stands and the next task serving the rule folds in the lines it added.
+  // INF-8592 finding 8: a report whose page another task of the run saved
+  // over stands, since refusing it cost each concurrent task its report; the
+  // next task serving the rule folds in the lines it added.
   it("keeps a report whose notes changed since it was handed them, and hands its added lines to the next task", async () => {
     const f = setup();
     f.scheduler.saveNotes(f.rule.id, LEARNED, { by: "captain" });
@@ -168,6 +167,57 @@ describe("a rule's notes", () => {
     expect((await f.notes.briefSection(f.run("after"))) ?? "").not.toContain(
       RULE_NOTES_CARRIED_FILE,
     );
+  });
+
+  // INF-8592 finding 8: the carried lines go to "the next task serving the
+  // automation, which folds them into the notes", once.
+  it("hands carried lines to one open task at a time, and a report sent again carries nothing twice", async () => {
+    const f = setup();
+    f.scheduler.saveNotes(f.rule.id, LEARNED, { by: "captain" });
+    const late = f.run("late");
+    const { path: latePage } = await f.handed(late);
+    if (!latePage) throw new Error("no notes file was handed");
+    f.scheduler.saveNotes(f.rule.id, `${LEARNED}\n- A newer line.`, { by: "captain" });
+    await writeFile(latePage, `${LEARNED}\n- Sessions from the phone sit in their own folder.`);
+    await f.report(late, [latePage]);
+    await f.report(late, [latePage]);
+    expect(f.store.carriedNotes(f.rule.id).map((set) => set.text)).toEqual([
+      "- Sessions from the phone sit in their own folder.",
+    ]);
+    expect(
+      f.tasks.timeline(late).filter((entry) => entry.text.includes("go to the next task")),
+    ).toHaveLength(1);
+
+    const first = f.run("first");
+    const second = f.run("second");
+    const one = await f.handed(first);
+    const two = await f.handed(second);
+    expect(one.section).toContain(RULE_NOTES_CARRIED_FILE);
+    expect(two.section).not.toContain(RULE_NOTES_CARRIED_FILE);
+    if (!one.path) throw new Error("the first task was handed no notes file");
+    await writeFile(
+      one.path,
+      `${await readFile(one.path, "utf8")}\n- Sessions from the phone sit in their own folder.`,
+    );
+    await f.report(first, [one.path]);
+    expect(f.store.carriedNotes(f.rule.id)).toEqual([]);
+    expect(await f.notes.briefSection(f.run("third"))).not.toContain(RULE_NOTES_CARRIED_FILE);
+  });
+
+  it("hands carried lines on once the task they were handed to closes without reporting its page", async () => {
+    const f = setup();
+    f.scheduler.saveNotes(f.rule.id, LEARNED, { by: "captain" });
+    const late = f.run("late");
+    const { path } = await f.handed(late);
+    if (!path) throw new Error("no notes file was handed");
+    f.scheduler.saveNotes(f.rule.id, `${LEARNED}\n- A newer line.`, { by: "captain" });
+    await writeFile(path, `${LEARNED}\n- Sessions from the phone sit in their own folder.`);
+    await f.report(late, [path]);
+    const quiet = f.run("quiet");
+    expect(await f.notes.briefSection(quiet)).toContain(RULE_NOTES_CARRIED_FILE);
+    expect(await f.notes.briefSection(f.run("waiting"))).not.toContain(RULE_NOTES_CARRIED_FILE);
+    f.tasks.close(quiet, { status: "done", reason: "answered", actor: "host" });
+    expect(await f.notes.briefSection(f.run("next"))).toContain(RULE_NOTES_CARRIED_FILE);
   });
 
   it("refuses planted instructions in the lines a late report added", async () => {

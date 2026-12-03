@@ -99,7 +99,14 @@ export type RuleNotesVersion = {
 };
 
 /** Lines a task added to a rule's notes that a newer page left out (`ScheduleStore.carryNotes`). */
-export type CarriedNotes = { id: number; taskId: string; text: string; at: number };
+export type CarriedNotes = {
+  id: number;
+  taskId: string;
+  text: string;
+  at: number;
+  /** The task last handed them, while it is still the one to fold them in. */
+  handedTo?: string;
+};
 
 /**
  * Where a delivery stands, as recorded: `waiting` until a turn handles it
@@ -760,7 +767,7 @@ export class ScheduleStore {
   }
 
   /** Keep lines a task added to a rule's notes that a newer page left out, for the next task to fold in. */
-  carryNotes(scheduleId: string, carried: { taskId: string; text: string; at: number }): void {
+  carryNotes(scheduleId: string, carried: Omit<CarriedNotes, "id" | "handedTo">): void {
     this.db
       .prepare(
         // i18n-exempt: SQL, never shown to a person
@@ -774,13 +781,25 @@ export class ScheduleStore {
     const rows = this.db
       .prepare(
         // i18n-exempt: SQL, never shown to a person
-        "SELECT id, task_id, text, at FROM schedule_notes_carried WHERE schedule_id = ? ORDER BY id",
+        "SELECT id, task_id, text, at, handed_to FROM schedule_notes_carried WHERE schedule_id = ? ORDER BY id",
       )
-      .all(scheduleId) as { id: number; task_id: string; text: string; at: number }[];
-    return rows.map((row) => ({ id: row.id, taskId: row.task_id, text: row.text, at: row.at }));
+      .all(scheduleId) as {
+      id: number;
+      task_id: string;
+      text: string;
+      at: number;
+      handed_to: string | null;
+    }[];
+    return rows.map((row) => ({
+      id: row.id,
+      taskId: row.task_id,
+      text: row.text,
+      at: row.at,
+      ...(row.handed_to !== null ? { handedTo: row.handed_to } : {}),
+    }));
   }
 
-  /** Mark carried lines handed to `taskId`: the newest task handed them is the one whose saved page clears them. */
+  /** Mark carried lines handed to `taskId`, the one task that folds them in while it is open. */
   handCarriedNotes(scheduleId: string, taskId: string, ids: readonly number[]): void {
     const hand = this.db.prepare(
       // i18n-exempt: SQL, never shown to a person
@@ -791,7 +810,7 @@ export class ScheduleStore {
     })();
   }
 
-  /** Drop the carried lines last handed to `taskId`, once its page is saved. */
+  /** Drop the carried lines handed to `taskId`, once it reported its page. */
   clearCarriedNotes(scheduleId: string, taskId: string): void {
     this.db
       // i18n-exempt: SQL, never shown to a person
