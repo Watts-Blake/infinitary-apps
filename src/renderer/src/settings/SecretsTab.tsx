@@ -29,7 +29,7 @@ import {
 } from "react";
 import { openIntegrations, openUsageConnection } from "../app/shellCommands";
 import { useShellStore } from "../app/store";
-import { Badge, Button, Input, SecretField } from "../design";
+import { Badge, Button, GroupedPills, Input, SecretField } from "../design";
 import { thisDesktop } from "../design/core/desktop";
 import { isView } from "../devices/viewWords";
 import { SecretQuestion } from "./SecretQuestion";
@@ -815,6 +815,7 @@ function OwnSecret({
       : null;
   return (
     <>
+      <ProgramAccess entry={entry} asking={asking} canWrite={canWrite} at={at} />
       {question ? (
         <SecretQuestion question={question} answering={busy} onAnswer={asking.answer} />
       ) : (
@@ -850,6 +851,61 @@ function OwnSecret({
       )}
       {rules.length > 0 && <Decisions rules={rules} at={at} asking={asking} />}
     </>
+  );
+}
+
+/**
+ * Program access (docs/secrets.md, "Program access"): how a program's use of
+ * this secret is approved. Picking another choice asks on the row; the saved
+ * choice stays drawn until Change access is confirmed.
+ */
+function ProgramAccess({
+  entry,
+  asking,
+  canWrite,
+  at,
+}: {
+  entry: Entry;
+  asking: Asking;
+  canWrite: boolean;
+  at: string;
+}) {
+  const { view, busy } = asking;
+  const there = useThere();
+  if (entry.access === undefined) return null;
+  const computer = there ?? m.placeThisComputer();
+  const question =
+    view.question?.about.kind === "access" && view.question.about.ref === entry.ref
+      ? view.question
+      : null;
+  const note = onlyThere(there);
+  return (
+    <div className="fm-secrets-access" data-secret-access={entry.ref}>
+      <GroupedPills
+        name={m.settingsSecretsAccessLabel()}
+        htmlName={`secret-access-${entry.ref}`}
+        value={entry.access}
+        disabled={busy || !canWrite || note !== undefined || question !== null}
+        options={[
+          { value: "current", label: m.settingsSecretsAccessCurrent() },
+          { value: "ask", label: m.settingsSecretsAccessAsk() },
+          { value: "any", label: m.settingsSecretsAccessAny({ computer }) },
+        ]}
+        onChange={(mode) =>
+          asking.ask(
+            { kind: "set-access", ref: entry.ref, revision: entry.revision, mode },
+            `access:${entry.ref}`,
+            at,
+          )
+        }
+      />
+      <span data-secret-asks={`access:${entry.ref}`} hidden />
+      {note && <p className="fm-secrets-kept-note">{note}</p>}
+      {entry.access === "any" && (
+        <p className="fm-secrets-kept-note">{m.settingsSecretsAccessAnyNote({ computer })}</p>
+      )}
+      {question && <SecretQuestion question={question} answering={busy} onAnswer={asking.answer} />}
+    </div>
   );
 }
 
@@ -1384,6 +1440,7 @@ function History({ asking, refresh }: { asking: Asking; refresh: () => Promise<v
               {item.signIn ? ` · ${SECRETS_WORDS.yourSignIn}` : ""}
               {item.given ? ` · ${m.settingsSecretsAddedWithProgram()}` : ""}
               {item.forTask ? ` · ${m.settingsSecretsAllowedForItsTask()}` : ""}
+              {item.anyProgram ? ` · ${m.settingsSecretsAllowedByProgramAccess()}` : ""}
               {item.brought ? ` · ${m.settingsSecretsBroughtFrom({ tool: item.brought })}` : ""}
               {item.reconciled && !item.recoveredFrom
                 ? ` · ${SECRETS_RECOVERY_WORDS.reconciledAfterRestart}`

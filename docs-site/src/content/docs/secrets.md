@@ -116,6 +116,20 @@ Each decision you saved with **Always allow** is listed as one sentence.
 You save a decision only on a request's card.
 Here you can **Remove** one: your computer asks you to confirm, and the crew asks you again before its next use.
 
+## Program access
+
+Each secret you added has a **Program access** choice on its row in Settings → Secrets:
+
+- **Use current approvals** changes nothing: each run asks, unless you saved **Always allow** for it.
+- **Ask every time** makes every use ask, and a card then offers only **Only this time** and **Not now**.
+  No saved decision, task allowance or short read applies to it.
+- **Allow any program on this computer** lets any program Infinitary starts on this computer use the secret from any task, with no card, until you choose another setting.
+
+Choosing another setting asks you to confirm on your computer, and you can change it only in Infinitary's window on that computer.
+A **Never** or **Ask** decision you saved still wins, and a run that uses several secrets must pass for each.
+It never covers another computer, a copy you make or something a program does with the secret, and a program that receives a secret can send it on.
+Replacing, forgetting or restoring a secret ends its setting, and a run it allowed shows in Use history as **Allowed by its program access**.
+
 ## Approve from your phone
 
 You can allow a use from your iPhone or iPad while you are away from your computer.

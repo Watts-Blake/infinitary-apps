@@ -27,7 +27,21 @@ export type Rule = {
   operation?: string;
   /** The run in words, as its approval card named it (`runWords`); the page shows it, and it is never parsed. */
   note?: string;
+  /**
+   * An Ask every time chosen as a secret's Program access (docs/secrets.md,
+   * "Program access"). It is an ordinary Ask with no operation, so a build
+   * that predates the setting still asks; only Settings lists it, as the
+   * setting, and no approval card's Always allow drops it.
+   */
+  setting?: true;
 };
+
+/**
+ * Allow any program on this computer, for one secret record: the revision is
+ * the sealed record's, so a replaced or recreated secret matches no grant and
+ * needs no authority write to lose it.
+ */
+export type AnyProgramGrant = { secret: string; revision: string };
 
 /**
  * A device enrolled to approve from elsewhere (docs/secrets.md, "Remote
@@ -56,9 +70,16 @@ export type Authority = {
   revision: number;
   rules: Rule[];
   devices: ApprovalDevice[];
+  /** Absent when no secret allows any program, so records without one keep their bytes. */
+  any?: AnyProgramGrant[];
 };
 
-export type Evaluation = { effect: RuleEffect; matched: string[] };
+export type Evaluation = {
+  effect: RuleEffect;
+  matched: string[];
+  /** With an `allow`: the secrets it met only through Allow any program, never a saved Allow. */
+  any?: string[];
+};
 
 type Head = { revision: number; digest: string };
 type Stored = { authority: Authority; mac: string };
@@ -151,12 +172,18 @@ export class ProtectedAuthority {
   }
 
   /** What the captain approves before a save: the digest of the next revision. */
-  proposal(next: Pick<Authority, "rules" | "devices">): { authority: Authority; digest: string } {
+  proposal(next: Pick<Authority, "rules" | "devices" | "any">): {
+    authority: Authority;
+    digest: string;
+  } {
+    // Every change but Program access leaves the grants as they are.
+    const any = next.any ?? this.current.any;
     const authority: Authority = {
       home: this.current.home,
       revision: this.current.revision + 1,
       rules: next.rules,
       devices: next.devices,
+      ...(any?.length ? { any } : {}),
     };
     return { authority, digest: sha256(canonical(authority)) };
   }
@@ -206,10 +233,23 @@ export class ProtectedAuthority {
   /**
    * Never precedes Ask, then Allow; every required secret must pass; no match
    * asks. A run may answer to more than one key (`PreparedRecipient.operations`):
-   * a rule naming any of them meets it.
+   * a rule naming any of them meets it. `revisions` is each secret's current
+   * record revision, given only for a program run on this computer, the one
+   * delivery Allow any program covers.
    */
-  evaluate(secrets: string[], operation: string | readonly string[]): Evaluation {
-    return evaluateRules(this.current.rules, secrets, operation);
+  evaluate(
+    secrets: string[],
+    operation: string | readonly string[],
+    revisions?: ReadonlyMap<string, string>,
+  ): Evaluation {
+    return evaluateRules(this.current.rules, secrets, operation, anyOf(this.current, revisions));
+  }
+
+  /** Whether Ask every time is set for any of these secrets. */
+  asksEveryTime(secrets: readonly string[]): boolean {
+    return this.current.rules.some(
+      (rule) => rule.setting === true && secrets.includes(rule.secret),
+    );
   }
 
   private async write(authority: Authority): Promise<"stored" | "locked" | "unavailable"> {
@@ -246,14 +286,47 @@ export class ProtectedAuthority {
   }
 }
 
+/** A secret's Program access as saved; a grant for another record of it reads as current approvals. */
+export function accessOf(
+  authority: Authority,
+  secret: string,
+  revision: string,
+): "current" | "ask" | "any" {
+  if (authority.rules.some((rule) => rule.setting === true && rule.secret === secret)) return "ask";
+  return authority.any?.some((grant) => grant.secret === secret && grant.revision === revision)
+    ? "any"
+    : "current";
+}
+
+/** The grants whose secret is still the sealed record they were given for. */
+export function liveGrants(
+  grants: readonly AnyProgramGrant[],
+  entries: readonly { ref: string; revision: string }[],
+): AnyProgramGrant[] {
+  return grants.filter((grant) =>
+    entries.some((entry) => entry.ref === grant.secret && entry.revision === grant.revision),
+  );
+}
+
+/** The secrets whose granted record is the one in `revisions`. */
+function anyOf(authority: Authority, revisions?: ReadonlyMap<string, string>): ReadonlySet<string> {
+  return new Set(
+    (authority.any ?? [])
+      .filter((grant) => revisions?.get(grant.secret) === grant.revision)
+      .map((grant) => grant.secret),
+  );
+}
+
 /** Metadata-only rehearsal and the live check share this one evaluation. */
 export function evaluateRules(
   rules: Rule[],
   secrets: string[],
   operation: string | readonly string[],
+  any: ReadonlySet<string> = new Set(),
 ): Evaluation {
   const keys: readonly string[] = typeof operation === "string" ? [operation] : operation;
   const matched: string[] = [];
+  const granted: string[] = [];
   const effects = secrets.map((secret) => {
     const applies = rules.filter(
       (rule) =>
@@ -266,6 +339,10 @@ export function evaluateRules(
         return effect;
       }
     }
+    if (any.has(secret)) {
+      granted.push(secret);
+      return "allow" as const;
+    }
     return "ask" as const;
   });
   const effect: RuleEffect =
@@ -276,7 +353,11 @@ export function evaluateRules(
         : effects.every((one) => one === "allow")
           ? "allow"
           : "ask";
-  return { effect, matched: [...new Set(matched)] };
+  return {
+    effect,
+    matched: [...new Set(matched)],
+    ...(effect === "allow" && granted.length > 0 ? { any: [...new Set(granted)] } : {}),
+  };
 }
 
 function validAuthority(authority: Authority): boolean {
@@ -297,9 +378,12 @@ function validAuthority(authority: Authority): boolean {
         validRef(rule.secret) &&
         (rule.operation === undefined || /^[0-9a-f]{64}$/.test(rule.operation)) &&
         (rule.effect !== "allow" || rule.operation !== undefined) &&
-        (rule.note === undefined || typeof rule.note === "string")
+        (rule.note === undefined || typeof rule.note === "string") &&
+        (rule.setting === undefined ||
+          (rule.setting === true && rule.effect === "ask" && rule.operation === undefined))
       );
     }) &&
+    validGrants(authority.any) &&
     Array.isArray(authority.devices) &&
     authority.devices.every((device) => {
       const fresh = typeof device.device === "string" && !devices.has(device.device);
@@ -315,6 +399,20 @@ function validAuthority(authority: Authority): boolean {
         (device.paired === undefined ||
           (typeof device.paired === "string" && device.paired.length > 0))
       );
+    })
+  );
+}
+
+function validGrants(grants: Authority["any"]): boolean {
+  if (grants === undefined) return true;
+  const seen = new Set<string>();
+  return (
+    Array.isArray(grants) &&
+    grants.length > 0 &&
+    grants.every((grant) => {
+      const fresh = validRef(grant.secret) && !seen.has(grant.secret);
+      seen.add(grant.secret);
+      return fresh && /^[0-9a-f]{64}$/.test(grant.revision);
     })
   );
 }

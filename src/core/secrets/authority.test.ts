@@ -3,7 +3,7 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { disposableCustody } from "../../../tests/helpers/disposableCustody";
 import { scratchDir } from "../../../tests/helpers/scratchDirs";
-import { evaluateRules, ProtectedAuthority, type Rule } from "./authority";
+import { accessOf, evaluateRules, liveGrants, ProtectedAuthority, type Rule } from "./authority";
 import { RootKeys, sha256 } from "./custody";
 
 // Intent: INF-1085's saved settings (new policy Ask; Never overrides Ask, then
@@ -148,5 +148,99 @@ describe("protected authority record", () => {
     custody.state = "open";
     expect((await loaded(load)).authority.revision).toBe(1);
     expect(existsSync(join(dir, "authority.next.json"))).toBe(false);
+  });
+});
+
+// Intent: the captain's ask for a per-secret setting that makes the app always
+// ask or always allow (INA-3's plan, "Program access"): Never and an explicit
+// Ask still win, every secret in a run must pass, and a grant names one record.
+describe("program access", () => {
+  const RECORD = "a".repeat(64);
+  const REPLACED = "b".repeat(64);
+  const grant = { secret: "staging-deploy", revision: RECORD };
+  const revisions = new Map([
+    ["staging-deploy", RECORD],
+    ["staging-db", RECORD],
+  ]);
+
+  async function opened(rules: Rule[], any = [grant]) {
+    const authority = await loaded((await owner(scratchDir("secrets-authority-"))).load);
+    expect(await authority.save(authority.proposal({ rules, devices: [], any }).authority)).toBe(
+      "stored",
+    );
+    return authority;
+  }
+
+  it("allows a run no rule meets only for the record the grant names", async () => {
+    const authority = await opened([]);
+    expect(authority.evaluate(["staging-deploy"], DEPLOY, revisions)).toEqual({
+      effect: "allow",
+      matched: [],
+      any: ["staging-deploy"],
+    });
+    expect(authority.evaluate(["staging-deploy"], DEPLOY).effect).toBe("ask");
+    const replaced = new Map([["staging-deploy", REPLACED]]);
+    expect(authority.evaluate(["staging-deploy"], DEPLOY, replaced).effect).toBe("ask");
+  });
+
+  it("keeps Never and an explicit Ask ahead of the grant, and needs every secret to pass", async () => {
+    const authority = await opened([
+      { id: "never-prod", effect: "never", secret: "staging-deploy", operation: MIGRATE },
+      { id: "ask-deploy", effect: "ask", secret: "staging-deploy", operation: DEPLOY },
+    ]);
+    expect(authority.evaluate(["staging-deploy"], MIGRATE, revisions).effect).toBe("never");
+    expect(authority.evaluate(["staging-deploy"], DEPLOY, revisions).effect).toBe("ask");
+    const other = sha256("operation: another run");
+    expect(authority.evaluate(["staging-deploy"], other, revisions).effect).toBe("allow");
+    // staging-db has no grant, so the run asks even though staging-deploy is allowed.
+    expect(authority.evaluate(["staging-deploy", "staging-db"], other, revisions).effect).toBe(
+      "ask",
+    );
+  });
+
+  it("keeps a grant and a setting-marked Ask across a reload, and a later save keeps the grant", async () => {
+    const dir = scratchDir("secrets-authority-");
+    const { load } = await owner(dir);
+    const authority = await loaded(load);
+    const ask: Rule = { id: "ask-db", effect: "ask", secret: "staging-db", setting: true };
+    await authority.save(authority.proposal({ rules: [ask], devices: [], any: [grant] }).authority);
+    const next = authority.proposal({ rules: [ask], devices: [] }).authority;
+    expect(next.any).toEqual([grant]);
+    await authority.save(next);
+    const again = await loaded(load);
+    expect(again.authority.any).toEqual([grant]);
+    expect(accessOf(again.authority, "staging-db", RECORD)).toBe("ask");
+    expect(accessOf(again.authority, "staging-deploy", RECORD)).toBe("any");
+    expect(accessOf(again.authority, "staging-deploy", REPLACED)).toBe("current");
+    expect(again.asksEveryTime(["staging-db"])).toBe(true);
+    expect(again.asksEveryTime(["staging-deploy"])).toBe(false);
+  });
+
+  it("refuses a grant that is malformed or repeated and a setting that is not a plain Ask", async () => {
+    const authority = await loaded((await owner(scratchDir("secrets-authority-"))).load);
+    const save = (rules: Rule[], any: { secret: string; revision: string }[]) =>
+      authority.save(authority.proposal({ rules, devices: [], any }).authority);
+    expect(await save([], [{ secret: "staging-deploy", revision: "short" }])).toBe("invalid");
+    expect(await save([], [grant, grant])).toBe("invalid");
+    expect(await save([{ ...allowDeploy, setting: true }], [])).toBe("invalid");
+    expect(
+      await save(
+        [{ id: "ask-op", effect: "ask", secret: "staging-db", operation: DEPLOY, setting: true }],
+        [],
+      ),
+    ).toBe("invalid");
+  });
+
+  it("drops a grant whose secret was replaced or forgotten", () => {
+    const entries = [
+      { ref: "staging-deploy", revision: REPLACED },
+      { ref: "staging-db", revision: RECORD },
+    ];
+    expect(
+      liveGrants(
+        [grant, { secret: "staging-db", revision: RECORD }, { secret: "gone", revision: RECORD }],
+        entries,
+      ),
+    ).toEqual([{ secret: "staging-db", revision: RECORD }]);
   });
 });

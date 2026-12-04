@@ -1,5 +1,5 @@
 ---
-source: d1606a057a235d76
+source: bf47a7930d48a300
 title: Geheimnisse
 description: Bewahre die Passwörter und Schlüssel auf, die deine Crew braucht, erlaube jede Nutzung auf einer Karte und sieh, was sie genutzt hat.
 ---
@@ -116,6 +116,20 @@ Jede Entscheidung, die du mit **Immer erlauben** gespeichert hast, steht dort al
 
 Du speicherst eine Entscheidung nur auf der Karte einer Anfrage.
 Hier kannst du eine **entfernen**: Dein Computer bittet dich um eine Bestätigung, und die Crew fragt dich vor der nächsten Nutzung erneut.
+
+## Programmzugriff {#program-access}
+
+Jedes Geheimnis, das du hinzugefügt hast, hat in Einstellungen → Geheimnisse in seiner Zeile die Wahl **Programmzugriff**:
+
+- **Aktuelle Freigaben nutzen** ändert nichts: Jeder Lauf fragt, außer du hast dafür **Immer erlauben** gespeichert.
+- **Jedes Mal fragen** lässt jede Nutzung fragen, und eine Karte bietet dann nur **Nur dieses Mal** und **Nicht jetzt** an.
+  Keine gespeicherte Entscheidung, keine Aufgabenfreigabe und kein kurzes Lesen gilt dafür.
+- **Jedes Programm auf diesem Computer erlauben** lässt jedes Programm, das Infinitary auf diesem Computer startet, das Geheimnis aus jeder Aufgabe ohne Karte nutzen, bis du eine andere Wahl triffst.
+
+Eine andere Wahl bittet dich, auf deinem Computer zu bestätigen, und du kannst sie nur in Infinitarys Fenster auf diesem Computer ändern.
+Eine gespeicherte Entscheidung **Nie** oder **Fragen** gilt weiterhin vorrangig, und ein Lauf mit mehreren Geheimnissen muss für jedes bestehen.
+Die Wahl deckt nie einen anderen Computer, eine Kopie, die du anfertigst, oder das, was ein Programm mit dem Geheimnis tut, und ein Programm, das ein Geheimnis erhält, kann es weitergeben.
+Ersetzen, Vergessen oder Wiederherstellen eines Geheimnisses beendet die Wahl, und ein dadurch erlaubter Lauf steht im Nutzungsverlauf als **Durch den Programmzugriff erlaubt**.
 
 ## Vom Telefon aus freigeben {#approve-from-your-phone}
 

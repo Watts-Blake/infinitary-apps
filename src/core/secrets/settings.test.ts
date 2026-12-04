@@ -3,6 +3,7 @@ import { realpathSync } from "node:fs";
 import { cp, readdir, readFile, realpath, rm, writeFile } from "node:fs/promises";
 import { basename, join } from "node:path";
 import type { Card } from "@shared/cards";
+import * as m from "@shared/i18n/messages.generated";
 import { secretName } from "@shared/secretNames";
 import {
   decisionWords,
@@ -457,6 +458,7 @@ describe("trusted Secrets settings", () => {
         revision: expect.any(String),
         updatedAt: 1000,
         environment: INPUT.environment,
+        access: "current",
         lastRequest: null,
       },
     ]);
@@ -1103,6 +1105,161 @@ describe("trusted Secrets settings", () => {
     return { run, cwd };
   }
   const STAGING = SECRET_APPROVAL_CARD_WORDS.titleProgram(["Website deployment"], SH);
+
+  // Intent: the captain's ask for "a setting per secret that makes the app always
+  // ask or always need approval" (INA-3's approved plan, "Program access").
+  describe("Program access", () => {
+    const setAccess = async (f: ReturnType<typeof fixture>, mode: "current" | "ask" | "any") => {
+      const entry = (await f.settings.view()).entries.find((one) => one.ref === "website-staging");
+      if (!entry) throw new Error("No secret row.");
+      const asked = (
+        await f.settings.action({
+          kind: "set-access",
+          ref: entry.ref,
+          revision: entry.revision,
+          mode,
+        })
+      ).question;
+      expect(asked?.about).toEqual({ kind: "access", ref: entry.ref });
+      return f.answer(m.settingsSecretsAccessConfirm(), asked);
+    };
+    const accessOfRow = async (f: ReturnType<typeof fixture>) =>
+      (await f.settings.view()).entries.find((one) => one.ref === "website-staging")?.access;
+
+    it("starts every secret on Use current approvals and changes it only after the row's question is confirmed", async () => {
+      const f = fixture();
+      await deployRun(f);
+      expect(await accessOfRow(f)).toBe("current");
+      const entry = (await f.settings.view()).entries[0];
+      if (!entry) throw new Error("No secret row.");
+      const asked = (
+        await f.settings.action({
+          kind: "set-access",
+          ref: entry.ref,
+          revision: entry.revision,
+          mode: "any",
+        })
+      ).question;
+      expect(await accessOfRow(f)).toBe("current");
+      expect(f.confirms()).toBe(0);
+      const kept = await f.answer(m.settingsSecretsAccessKeep(), asked);
+      expect(kept.entries[0]?.access).toBe("current");
+      expect(f.confirms()).toBe(0);
+      const saved = await setAccess(f, "any");
+      expect(saved.entries[0]?.access).toBe("any");
+      expect(saved.message).toBe(m.settingsSecretsAccessSaved());
+      expect(f.confirms()).toBe(1);
+      expect((await f.settings.view()).rules).toEqual([]);
+    });
+
+    it("Allow any program runs a program from any task with no card, and journals it as program access", async () => {
+      const f = fixture();
+      const { run } = await deployRun(f);
+      await setAccess(f, "any");
+      const cards = f.cards.length;
+      const confirms = f.confirms();
+      const first = await run("any-1", ["--staging"]);
+      expect(first.state).not.toBe("waiting");
+      await vi.waitFor(async () =>
+        expect(
+          (await f.settings.view()).history.find((item) => item.request === first.request)?.state,
+        ).toBe("completed"),
+      );
+      const other = await f.settings.commandFor({ task: "planning-task" }).inject({
+        id: "any-2",
+        reason: "Deploy again",
+        cwd: await realpath(f.dir),
+        argv: ["/bin/sh", join(await realpath(f.dir), "deploy.sh"), "--production"],
+        env: { DEPLOY_TOKEN: "website-staging" },
+      });
+      expect(other.state).not.toBe("waiting");
+      expect(f.cards).toHaveLength(cards);
+      expect(f.confirms()).toBe(confirms);
+      const used = (await f.settings.view()).history.find((item) => item.request === first.request);
+      expect(used).toMatchObject({ anyProgram: true });
+      expect(used?.approval).toBeUndefined();
+    });
+
+    it("Ask every time offers only this run and a refusal, and Always allow cannot be reached", async () => {
+      const f = fixture();
+      const { run } = await deployRun(f);
+      await setAccess(f, "ask");
+      expect((await run("ask-1")).state).toBe("waiting");
+      const card = f.cards.at(-1);
+      expect(card?.actions.map((action) => action.label)).toEqual([
+        SECRETS_WORDS.once,
+        SECRETS_WORDS.deny,
+      ]);
+      expect((await f.settings.view()).rules).toEqual([]);
+      await f.click(SECRETS_WORDS.once);
+      expect((await run("ask-2")).state).toBe("waiting");
+      expect(f.cards.at(-1)?.actions).toHaveLength(2);
+    });
+
+    it("a replaced secret loses Allow any program and asks again", async () => {
+      const f = fixture();
+      const { run } = await deployRun(f);
+      await setAccess(f, "any");
+      const row = (await f.settings.view()).entries[0];
+      if (!row) throw new Error("No secret row.");
+      await f.settings.put({
+        ref: "website-staging",
+        label: "Website deployment",
+        environment: "Staging",
+        value: "replacement-value",
+        expectedVersion: row.version,
+        expectedRevision: row.revision,
+      });
+      expect(await accessOfRow(f)).toBe("current");
+      expect((await run("replaced-1")).state).toBe("waiting");
+    });
+
+    it("saves nothing when the secret or the saved decisions changed while the question was open", async () => {
+      const f = fixture();
+      await deployRun(f);
+      const row = (await f.settings.view()).entries[0];
+      if (!row) throw new Error("No secret row.");
+      const asked = (
+        await f.settings.action({
+          kind: "set-access",
+          ref: row.ref,
+          revision: row.revision,
+          mode: "any",
+        })
+      ).question;
+      await f.settings.put({
+        ref: row.ref,
+        label: row.label,
+        environment: "Staging",
+        value: "changed-meanwhile",
+        expectedVersion: row.version,
+        expectedRevision: row.revision,
+      });
+      const after = await f.answer(m.settingsSecretsAccessConfirm(), asked);
+      expect(after.entries[0]?.access).toBe("current");
+      expect(after.message).toBe(m.settingsSecretsAccessUnchanged());
+      const stale = await f.settings.action({
+        kind: "set-access",
+        ref: row.ref,
+        revision: row.revision,
+        mode: "ask",
+      });
+      expect(stale.message).toBe(SECRETS_WORDS.stale);
+      expect(stale.question ?? null).toBeNull();
+    });
+
+    it("keeps a saved Ask for the run ahead of Allow any program", async () => {
+      const f = fixture();
+      const { run } = await deployRun(f);
+      await run("rule-1", ["--staging"]);
+      await f.click(SECRETS_WORDS.always);
+      await vi.waitFor(async () => expect((await f.settings.view()).rules).toHaveLength(1));
+      await setAccess(f, "any");
+      // The saved Allow still covers its run, and Settings keeps listing it.
+      expect((await f.settings.view()).rules).toHaveLength(1);
+      expect((await run("rule-2", ["--staging"])).state).not.toBe("waiting");
+    });
+  });
 
   it("Always allow runs the shown use now and saves it, under one confirmation", async () => {
     const f = fixture();
