@@ -1,4 +1,4 @@
-import { existsSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
+import { readFileSync, realpathSync, writeFileSync } from "node:fs";
 import { basename, join } from "node:path";
 import { expect, test } from "@playwright/test";
 import * as m from "../../src/shared/i18n/messages.generated";
@@ -37,18 +37,21 @@ test("Program access on a secret's row asks every time, allows any program, and 
   const launched = await launchSecrets();
   const { app, page } = launched;
   const section = settingsSection(page, "secrets");
-  const run = (id: string) =>
+  const run = (id: string, task = "", flag = "--staging") =>
     app.evaluate(
-      async (_electron, use) =>
+      async (_electron, { task, use }) =>
         (globalThis as SecretsJourneyGlobal).secretsJourney.core.services.secrets
-          .commandFor({ task: "" })
+          .commandFor({ task })
           .inject(use),
       {
-        id,
-        reason: "Deploy the website to staging and check it",
-        env: { DEPLOY_TOKEN: entry.ref },
-        argv: ["/bin/sh", script, "--staging"],
-        cwd,
+        task,
+        use: {
+          id,
+          reason: "Deploy the website to staging and check it",
+          env: { DEPLOY_TOKEN: entry.ref },
+          argv: ["/bin/sh", script, flag],
+          cwd,
+        },
       },
     );
   const state = (request: string) =>
@@ -71,7 +74,7 @@ test("Program access on a secret's row asks every time, allows any program, and 
   const pick = async (label: string) => {
     await focusOn(choice(label));
     await pressKey(choice(label), "Space");
-    const row = section.getByRole("listitem").filter({ hasText: entry.label });
+    const row = section.locator(`[data-secret-row="${entry.ref}"]`);
     const keep = row.getByRole("button", { name: m.settingsSecretsAccessKeep(), exact: true });
     await expect(keep).toBeFocused();
     await pressKey(keep, "Tab");
@@ -92,9 +95,26 @@ test("Program access on a secret's row asks every time, allows any program, and 
       });
     }, entry);
     await runFromSearch(app, page, "settings.secrets");
-    const row = section.getByRole("listitem").filter({ hasText: entry.label });
+    const row = section.locator(`[data-secret-row="${entry.ref}"]`);
     await pressKey(row.locator("summary"), "Enter");
     await expect(choice(current)).toBeChecked();
+
+    // A saved Always allow for this exact run exists before Ask every time is chosen.
+    const saved = await run("access-saved");
+    expect(saved.state).toBe("waiting");
+    const savedReview = section.getByRole("button", { name: SECRETS_WORDS.waiting, exact: true });
+    await focusOn(savedReview);
+    await pressKey(savedReview, "Enter");
+    await expect(shownCard(page, title)).toBeVisible();
+    await runFromSearch(app, page, "focus.card-actions");
+    await pressKey(
+      shownCard(page, title).getByRole("button", { name: SECRETS_WORDS.always, exact: true }),
+      "Enter",
+    );
+    await expect.poll(() => state(saved.request)).toBe("completed");
+    expect(readFileSync(marker, "utf8")).toBe("ran\n");
+    await runFromSearch(app, page, "settings.secrets");
+    if (!(await choice(ask).isVisible())) await pressKey(row.locator("summary"), "Enter");
 
     await pick(ask);
     const first = await run("access-1");
@@ -116,7 +136,7 @@ test("Program access on a secret's row asks every time, allows any program, and 
     await runFromSearch(app, page, "focus.card-actions");
     await pressKey(offered.getByRole("button", { name: SECRETS_WORDS.deny, exact: true }), "Enter");
     await expect.poll(() => state(first.request)).toBe("denied");
-    expect(existsSync(marker)).toBe(false);
+    expect(readFileSync(marker, "utf8")).toBe("ran\n");
 
     // Answering the card leaves Settings; the row comes back as it was opened.
     await runFromSearch(app, page, "settings.secrets");
@@ -126,18 +146,23 @@ test("Program access on a secret's row asks every time, allows any program, and 
       row.getByText(m.settingsSecretsAccessAnyNote({ computer: m.placeThisComputer() })),
     ).toBeVisible();
     await regionShot(row, test.info().outputPath("program-access-any.png"));
-    const second = await run("access-2");
+    const approvalOf = (request: string) =>
+      app.evaluate(async (_electron, request) => {
+        const view = await (
+          globalThis as SecretsJourneyGlobal
+        ).secretsJourney.core.services.secrets.view();
+        const used = view.history.find((item) => item.request === request);
+        return { anyProgram: used?.anyProgram, approval: used?.approval };
+      }, request);
+    // Two distinct tasks running programs no saved decision covers both run under the one grant.
+    const second = await run("access-2", "deploy-task", "--other-run");
     await expect.poll(() => state(second.request)).toBe("completed");
+    const other = await run("access-2b", "planning-task", "--another-run");
+    await expect.poll(() => state(other.request)).toBe("completed");
     await expect(shownCard(page, title)).toHaveCount(0);
-    expect(readFileSync(marker, "utf8")).toBe("ran\n");
-    const approval = await app.evaluate(async (_electron, request) => {
-      const view = await (
-        globalThis as SecretsJourneyGlobal
-      ).secretsJourney.core.services.secrets.view();
-      const used = view.history.find((item) => item.request === request);
-      return { anyProgram: used?.anyProgram, approval: used?.approval };
-    }, second.request);
-    expect(approval).toEqual({ anyProgram: true });
+    expect(readFileSync(marker, "utf8")).toBe("ran\nran\nran\n");
+    expect(await approvalOf(second.request)).toEqual({ anyProgram: true });
+    expect(await approvalOf(other.request)).toEqual({ anyProgram: true });
 
     // End program access revokes the standing grant from the keyboard, and focus stays on the row's choice.
     const end = row.getByRole("button", { name: m.settingsSecretsAccessEnd(), exact: true });
@@ -172,7 +197,7 @@ test("Program access on a secret's row asks every time, allows any program, and 
     await expect(section.getByRole("status")).toHaveText(m.settingsSecretsAccessSaved());
     await expect(choice(current)).toBeChecked();
     await expect(choice(current)).toBeFocused();
-    expect((await run("access-ended")).state).toBe("waiting");
+    expect((await run("access-ended", "", "--after-end")).state).toBe("waiting");
     await pick(any);
 
     // Replacing the secret ends the grant: the same run asks again.
@@ -188,9 +213,9 @@ test("Program access on a secret's row asks every time, allows any program, and 
       });
     }, entry);
     await expect(choice(current)).toBeChecked();
-    const third = await run("access-3");
+    const third = await run("access-3", "", "--after-replace");
     expect(third.state).toBe("waiting");
-    expect(readFileSync(marker, "utf8")).toBe("ran\n");
+    expect(readFileSync(marker, "utf8")).toBe("ran\nran\nran\n");
   } finally {
     await launched.close();
   }

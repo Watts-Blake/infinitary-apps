@@ -188,14 +188,27 @@ describe("program access", () => {
       { id: "never-prod", effect: "never", secret: "staging-deploy", operation: MIGRATE },
       { id: "ask-deploy", effect: "ask", secret: "staging-deploy", operation: DEPLOY },
     ]);
-    expect(authority.evaluate(["staging-deploy"], MIGRATE, revisions).effect).toBe("never");
-    expect(authority.evaluate(["staging-deploy"], DEPLOY, revisions).effect).toBe("ask");
+    // Never is a refusal with nothing to approve; Ask offers an approval and delivers nothing yet.
+    expect(authority.evaluate(["staging-deploy"], MIGRATE, revisions)).toEqual({
+      effect: "never",
+      matched: ["never-prod"],
+    });
+    expect(authority.evaluate(["staging-deploy"], DEPLOY, revisions)).toEqual({
+      effect: "ask",
+      matched: ["ask-deploy"],
+    });
     const other = sha256("operation: another run");
     expect(authority.evaluate(["staging-deploy"], other, revisions).effect).toBe("allow");
     // staging-db has no grant, so the run asks even though staging-deploy is allowed.
-    expect(authority.evaluate(["staging-deploy", "staging-db"], other, revisions).effect).toBe(
-      "ask",
-    );
+    expect(authority.evaluate(["staging-deploy", "staging-db"], other, revisions)).toEqual({
+      effect: "ask",
+      matched: [],
+    });
+    // A Never on one secret outranks a grant on another and an ungranted third.
+    const mixed = await opened([{ id: "never-db", effect: "never", secret: "staging-db" }]);
+    expect(
+      mixed.evaluate(["staging-deploy", "staging-db", "staging-web"], other, revisions),
+    ).toEqual({ effect: "never", matched: ["never-db"] });
   });
 
   it("covers a computer that runs work only where the grant names it, all or listed", async () => {

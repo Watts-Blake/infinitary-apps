@@ -28,15 +28,19 @@ function home() {
   const dir = scratchDir("secrets-access-computers-");
   const cards: Raised[] = [];
   const computers = [BUILD_MAC, STUDIO_MAC];
+  const owners: ProtectedSecrets[] = [];
   const settings = new SecretsSettings({
-    open: (initialize) =>
-      ProtectedSecrets.open({
+    open: async (initialize) => {
+      const owner = await ProtectedSecrets.open({
         dir,
         custody,
         initialize,
         environment: () => ({}),
         authentication: { available: async () => true, confirm: async () => true },
-      }),
+      });
+      owners.push(owner);
+      return owner;
+    },
     raise: (card) => {
       cards.push(card);
     },
@@ -45,7 +49,7 @@ function home() {
     taskTitle: () => "Deploy the site",
     workComputers: () => computers,
   });
-  return { settings, cards, computers };
+  return { settings, cards, computers, owners };
 }
 
 /** A computer that runs work, reaching the home only through its two work requests. */
@@ -72,12 +76,12 @@ async function program() {
   const script = join(cwd, "deploy.sh");
   await writeFile(script, `printf '%s\\n' "$DEPLOY_TOKEN" >> '${out}'\n`);
   return {
-    use: (id: string) => ({
+    use: (id: string, env: Record<string, string> = { DEPLOY_TOKEN: "deploy-token" }) => ({
       id,
       reason: "Deploy the site",
       cwd,
       argv: ["/bin/sh", script],
-      env: { DEPLOY_TOKEN: "deploy-token" },
+      env,
     }),
     lines: async () => (await readFile(out, "utf8").catch(() => "")).split("\n").filter(Boolean),
   };
@@ -206,5 +210,45 @@ describe("Allow any program on computers that run work", () => {
       m.settingsSecretsAccessLineAnyAll({ computer: m.placeThisComputer() }),
     );
     expect((await h.settings.view()).entries[0]?.access).toBe("current");
+  });
+
+  // Intent: the captain's follow-up (INA-4 review round 5): a run needs every
+  // secret to pass, and a saved Never must read as a refusal while a secret
+  // with no grant reads as a prompt, on the work computer as on this one.
+  it("refuses a Never secret outright and only asks for an ungranted one, on a work computer", async () => {
+    const h = await setup();
+    await h.choose("all");
+    for (const ref of ["other-token", "blocked-token"])
+      await h.settings.put({
+        ref,
+        label: ref,
+        value: "another-value",
+        expectedVersion: 0,
+        expectedRevision: null,
+        environment: "Production",
+      });
+    const owner = h.owners.at(-1);
+    const proposal = owner?.proposeAuthority({
+      rules: [{ id: "never-blocked", effect: "never", secret: "blocked-token" }],
+      devices: owner.authority()?.devices ?? [],
+      ...(owner.authority()?.any ? { any: owner.authority()?.any } : {}),
+    });
+    if (!owner || !proposal) throw new Error("No authority.");
+    const proof = await owner.confirmAuthority(proposal.digest, Date.now() + 300_000, "Save rule");
+    expect(await owner.saveAuthority(proposal.authority, proof)).toBe("stored");
+    const cards = h.cards.length;
+
+    const refused = await workComputer(h.settings, BUILD_MAC).inject(
+      h.run.use("never-run", { DEPLOY_TOKEN: "deploy-token", BLOCKED: "blocked-token" }),
+    );
+    expect(refused.state).toBe("denied");
+    expect(h.cards).toHaveLength(cards);
+
+    const asked = await workComputer(h.settings, BUILD_MAC).inject(
+      h.run.use("ask-run", { DEPLOY_TOKEN: "deploy-token", OTHER: "other-token" }),
+    );
+    expect(asked.state).toBe("waiting");
+    expect(h.cards).toHaveLength(cards + 1);
+    expect(await h.run.lines()).toEqual([]);
   });
 });
