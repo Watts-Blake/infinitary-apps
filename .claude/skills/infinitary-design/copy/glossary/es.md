@@ -19,11 +19,14 @@ A count in a message without a plural form sits after a colon ("nuevos: 3", "eli
 | add | agregar | Chosen over "añadir" for consistency with "computadora". |
 | agent plugins | plugins de agente | Only the plugins turned on in the person's coding agent; a panel stays "panel". |
 | AI-powered agent (what Google's Gmail and Calendar servers serve) | agente con IA | "agentes de IA" for AI agents in general. |
+| All computers (Program access scope) | Todos los equipos | Every computer that runs work, including those added later. |
+| Allow any program (per-secret Program access choice) | Permitir cualquier programa | A program started by Infinitary may use this secret without asking on the chosen computers. |
 | Allow for this task (secrets approval button) | Permitir para esta tarea | Lets the same program use the secret again within one task. |
 | allowance reader (a command that reads an allowance Infinitary cannot) | lector de asignación | The row's menu item and its tag's short form follow it. |
 | Always allow (secrets approval button) | Permitir siempre | Saves one exact run for any task. |
 | Appearance | Apariencia | |
 | Approves secret uses (switch) | Aprueba usos de secretos | The computer's Settings → Devices should show the same words. |
+| Ask every time (Program access choice) | Preguntar siempre | Makes each program use of this secret ask. |
 | automation | automatización | The Settings section and each scheduled prompt in it; feminine ("creada por tu primer oficial"). |
 | backlog | pendientes | |
 | batch (your approved changes, combined) | lote | As in "la comprobación del lote"; masculine. |
@@ -64,6 +67,7 @@ A count in a message without a plural form sits after a colon ("nuevos: 3", "eli
 | draft (a pull request) | borrador | As in GitHub's Spanish docs. |
 | drop (a task) | abandonar | "Abandonada", kept apart from "descartar". |
 | End access (on a secret's row) | Terminar acceso | Ends what Allow for this task allowed. |
+| End program access (on a secret's row) | Terminar acceso de programas | Ends the per-secret Allow any program setting after confirmation. |
 | escalate (never said) | un modelo más potente | |
 | exclusive full screen (a game's display mode) | pantalla completa exclusiva | As games name it in their display settings. |
 | extra usage (Claude's credits past the allowance) | uso adicional | |
@@ -131,6 +135,7 @@ A count in a message without a plural form sits after a colon ("nuevos: 3", "eli
 | Premium / Hard / Normal / Simple (a task's level), Difficulty | Premium / Difícil / Normal / Simple, Dificultad | How hard the task is, never a reasoning word. |
 | preset (keyboard) | preajuste | |
 | press (a button or key) | presionar | Chosen over "pulsar" as the more widely shared word; "pulsa Z" kept in one tight hint. |
+| Program access (per-secret setting) | Acceso de programas | How programs may use this secret. |
 | project | proyecto | |
 | prompt (an automation's) | indicación | What the first mate is told on a schedule, as in "Indicación de la tarea"; never "prompt". |
 | provider | proveedor | |
@@ -193,6 +198,7 @@ A count in a message without a plural form sits after a colon ("nuevos: 3", "eli
 | unsafe data reader | lector de datos no seguros | A crewmate that reads words anyone can write. |
 | Usage | Uso | |
 | Use on (an account's setting) | Usar en | Which projects an account may serve; «Todos los proyectos» or «Proyectos elegidos». |
+| Use current approvals (Program access choice) | Usar las aprobaciones actuales | Keeps this secret under the existing approval rules. |
 | Use this client for an AI-powered agent (Google Cloud's checkbox) | «Use this client for an AI-powered agent» | Google's console shows its own translation, which the app cannot check, so the label stays English in quotes. |
 | user (another user account on this computer) | usuario | "as {user}" is "como {user}"; "Se ejecuta como {user}" for running as that user. |
 | waiting on others (sub-line under Working) | esperando a otros | |

@@ -19,12 +19,15 @@ A number placeholder sits directly against its counter with no space (「{count}
 | address (of a computer) | アドレス | A computer's SSH address, and a browser page's address. |
 | agent plugins | エージェントプラグイン | Only the plugins turned on in the person's coding agent; a panel stays パネル. |
 | AI-powered agent (what Google's Gmail and Calendar servers serve) | AI エージェント | Plain loanword, with a half-width space after AI. |
+| All computers (Program access scope) | すべてのコンピュータ | Every computer that runs work, including those added later. |
+| Allow any program (per-secret Program access choice) | どのプログラムも許可 | A program started by Infinitary may use this secret without asking on the chosen computers. |
 | Allow for this task (secrets approval button) | このタスクで許可 | Lets the same program use the secret again within one task. |
 | allowance reader (a command that reads an allowance Infinitary cannot) | 利用枠リーダー | The row's menu item and its tag's short form follow it. |
 | Always allow (secrets approval button) | 常に許可 | Saves one exact run for any task. |
 | Always use | 常に使う | The setting that sends all crew work to one model; quoted as 「常に使う」 in sentences. |
 | Appearance | 外観 | macOS Japanese. |
 | Approves secret uses (switch) | シークレットの使用を承認 | The computer's Settings → Devices should show the same words. |
+| Ask every time (Program access choice) | 毎回確認する | Makes each program use of this secret ask. |
 | Asks first | 先に確認 | Merge setting. |
 | Automation | 自動化 | Settings section name. |
 | backlog | バックログ | Common in Japanese project tools. |
@@ -75,6 +78,7 @@ A number placeholder sits directly against its counter with no space (「{count}
 | drop (a task) | 取りやめ | Softer than 中止 and distinct from 破棄. |
 | Dynamic routing | 動的な振り分け | Plain words for sending work to a level and then to the model with the most allowance left; ルーティング would be jargon. |
 | End access (on a secret's row) | アクセスを終了 | Ends what Allow for this task allowed. |
+| End program access (on a secret's row) | プログラムのアクセスを終了 | Ends the per-secret Allow any program setting after confirmation. |
 | estimate / estimated (cost) | 推定 | As in 推定値 and 推定（米ドル）; the command search keeps 見積もり as a search word. |
 | evidence / source | 根拠 / 出典 | A finding's support and what it cites. |
 | exclusive full screen (a game's display mode) | 排他的フルスクリーン | As games name it in their display settings. |
@@ -144,6 +148,7 @@ A number placeholder sits directly against its counter with no space (「{count}
 | PR #N | PR #N | Kept as the identifier, in mono. |
 | Premium / Hard / Normal / Simple (a task's level), Difficulty | プレミアム / 難しい / 普通 / 簡単, 難易度 | How hard the task is, never a reasoning word. |
 | private network | プライベートネットワーク | A network that joins computers wherever they are. |
+| Program access (per-secret setting) | プログラムのアクセス | How programs may use this secret. |
 | project | プロジェクト | Standard. |
 | provider | プロバイダー | Long-vowel mark per current Microsoft and Apple style. |
 | pull request | プルリクエスト | GitHub's own Japanese interface says プルリクエスト. |
@@ -207,6 +212,7 @@ A number placeholder sits directly against its counter with no space (「{count}
 | unsafe data reader | 安全でないデータの読み手 | A crewmate that reads words anyone can write. |
 | Usage | 使用量 | Settings section name. |
 | Use on (an account's setting) | 使用先 | Which projects an account may serve; すべてのプロジェクト or 選んだプロジェクト. |
+| Use current approvals (Program access choice) | 現在の承認を使う | Keeps this secret under the existing approval rules. |
 | Use this client for an AI-powered agent (Google Cloud's checkbox) | 「Use this client for an AI-powered agent」 | Google's console shows its own translation, which the app cannot check, so the label stays English in quotes. |
 | user (another user account on this computer) | ユーザー | "as {user}" is 「{user} として」, as in 「別のユーザーとして実行」. |
 | version (for a SHA) | バージョン | Never ハッシュ or SHA in a sentence. |

@@ -17,12 +17,15 @@ The plural forms are "one", "many" and "other"; "many" repeats the "other" wordi
 | account | conta | |
 | agent plugins | plugins de agente | Only the plugins turned on in the person's coding agent; a panel stays "painel". |
 | AI-powered agent (what Google's Gmail and Calendar servers serve) | agente com IA | "agentes de IA" for AI agents in general. |
+| All computers (Program access scope) | Todos os computadores | Every computer that runs work, including those added later. |
+| Allow any program (per-secret Program access choice) | Permitir qualquer programa | A program started by Infinitary may use this secret without asking on the chosen computers. |
 | Allow for this task (secrets approval button) | Permitir nesta tarefa | Lets the same program use the secret again within one task. |
 | allowance reader (a command that reads an allowance Infinitary cannot) | leitor de franquia | The row's menu item and its tag's short form follow it. |
 | Always allow (secrets approval button) | Sempre permitir | Saves one exact run for any task. |
 | app | app | Short and common in Brazil; "o app". |
 | Appearance | Aparência | |
 | Approves secret uses (switch) | Aprova usos de segredos | The computer's Settings → Devices should show the same words. |
+| Ask every time (Program access choice) | Perguntar sempre | Makes each program use of this secret ask. |
 | automation | automação | The Settings section and each scheduled prompt in it; feminine ("criada pelo seu imediato"). |
 | backlog | backlog | Common in Brazilian software teams. |
 | batch | lote | "solicitação de pull em lote", "verificação em lote". |
@@ -67,6 +70,7 @@ The plural forms are "one", "many" and "other"; "many" repeats the "other" wordi
 | draft | rascunho | As in GitHub's Portuguese docs. |
 | drop (a task) | abandonar | "Abandonada", as the board's lines say. |
 | End access (on a secret's row) | Encerrar acesso | Ends what Allow for this task allowed. |
+| End program access (on a secret's row) | Encerrar acesso de programas | Ends the per-secret Allow any program setting after confirmation. |
 | exclusive full screen (a game's display mode) | tela cheia exclusiva | As games name it in their display settings. |
 | extra usage (Claude's credits past the allowance) | uso extra | |
 | feed / activity | Atividade | |
@@ -129,6 +133,7 @@ The plural forms are "one", "many" and "other"; "many" repeats the "other" wordi
 | Premium / Hard / Normal / Simple (a task's level), Difficulty | Premium / Difícil / Normal / Simples, Dificuldade | How hard the task is, never a reasoning word. |
 | preset (keyboard) | predefinição | As in Apple's Brazilian Portuguese. |
 | private sites; signed-in sites | sites privados; sites com login | Settings → Secrets and the browser page use the same words. |
+| Program access (per-secret setting) | Acesso de programas | How programs may use this secret. |
 | project | projeto | |
 | prompt (an automation's) | pedido | What the first mate is told on a schedule, as in "Pedido da tarefa". |
 | provider | provedor | |
@@ -196,6 +201,7 @@ The plural forms are "one", "many" and "other"; "many" repeats the "other" wordi
 | unsafe data reader | leitor de dados não seguros | A crewmate that reads words anyone can write. |
 | Usage (Settings section) | Uso | The section's name only; never for the allowance. |
 | Use on (an account's setting) | Usar em | Which projects an account may serve; “Todos os projetos” or “Projetos escolhidos”. |
+| Use current approvals (Program access choice) | Usar as aprovações atuais | Keeps this secret under the existing approval rules. |
 | Use this client for an AI-powered agent (Google Cloud's checkbox) | “Use this client for an AI-powered agent” | Google's console shows its own translation, which the app cannot check, so the label stays English in quotes. |
 | user (another user account on this computer) | usuário | "as {user}" is "como {user}", as in "Rodando como outro usuário". |
 | waiting on others (sub-line under Working) | aguardando outras pessoas | |

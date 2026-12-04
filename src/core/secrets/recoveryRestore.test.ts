@@ -1,12 +1,13 @@
 import { generateKeyPairSync } from "node:crypto";
-import { readFile, rm, stat, writeFile } from "node:fs/promises";
+import { readFile, realpath, rm, stat, writeFile } from "node:fs/promises";
 import { join } from "node:path";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { disposableCustody } from "../../../tests/helpers/disposableCustody";
 import { scratchDir } from "../../../tests/helpers/scratchDirs";
 import type { SecretBroker } from "./brokers";
 import { type CustodyWrite, canonical, sha256 } from "./custody";
 import { ProtectedSecrets } from "./protected";
+import { prepareRecipient } from "./recipient";
 import type { RecoveryFiles } from "./recoveryArchive";
 import { secretHistoryFiles } from "./recoveryHome";
 import { SECRET_REQUEST_LIFETIME_MS, SecretRequests } from "./requests";
@@ -22,7 +23,8 @@ function deferred<T>() {
   });
   return { promise, resolve };
 }
-async function fixture() {
+/** `programs`: three discoverable secrets, so a program may name them, backed up with the rest. */
+async function fixture(programs = false) {
   const dir = scratchDir("secrets-restore-");
   const custody = disposableCustody();
   let confirmed = true;
@@ -64,7 +66,13 @@ async function fixture() {
     },
   };
   const owner = await ProtectedSecrets.open(options);
-  await owner.putSecret("calendar", "Calendar", Buffer.from(TOKEN));
+  await owner.putSecret("calendar", "Calendar", Buffer.from(TOKEN), { discoverable: programs });
+  if (programs) {
+    await owner.putSecret("ledger", "Ledger", Buffer.from(`${TOKEN}-ledger`), {
+      discoverable: true,
+    });
+    await owner.putSecret("notes", "Notes", Buffer.from(`${TOKEN}-notes`), { discoverable: true });
+  }
   const requests = new SecretRequests(owner);
   const input = (id: string) => ({
     id,
@@ -176,7 +184,7 @@ describe("protected recovery restore", () => {
   });
 
   it("restores the credential with fresh authority, keeps local history and labels archive history without replay", async () => {
-    const f = await fixture();
+    const f = await fixture(true);
     const original = (await f.owner.metadata())[0];
     if (!original) throw new Error("No original entry.");
     const home = f.owner.authority()?.home;
@@ -184,8 +192,12 @@ describe("protected recovery restore", () => {
     const later = await f.read("after-backup");
     const waiting = await f.requests.broker(f.input("waiting-at-restore"));
     const { publicKey } = generateKeyPairSync("ec", { namedCurve: "prime256v1" });
+    const live = (await f.owner.metadata())[0];
+    if (!live) throw new Error("No live entry.");
     const proposal = f.owner.proposeAuthority({
-      rules: [{ id: "old-rule", secret: "calendar", effect: "ask" }],
+      // Another secret's rule, so nothing outranks the calendar's grant.
+      rules: [{ id: "old-rule", secret: "notes", effect: "ask", setting: true }],
+      any: [{ secret: "calendar", revision: live.revision, computers: "all" }],
       devices: [
         {
           device: "fixture-device",
@@ -202,6 +214,10 @@ describe("protected recovery restore", () => {
       "Save fixture authority",
     );
     expect(await f.owner.saveAuthority(proposal.authority, proof)).toBe("stored");
+    // The grant is live for the record the backup is about to replace.
+    expect(f.owner.authority()?.any).toEqual([
+      { secret: "calendar", revision: live.revision, computers: "all" },
+    ]);
     const beforeHistory = await readFile(join(f.dir, "history.jsonl"));
     expect(await f.owner.restoreRecovery(f.files, () => f.requests.pauseForRecovery())).toBe(
       "restored",
@@ -212,6 +228,7 @@ describe("protected recovery restore", () => {
     expect(await restored.status()).toBe("available");
     expect(restored.authority()?.home).not.toBe(home);
     expect(restored.authority()?.rules).toEqual([]);
+    expect(restored.authority()?.any).toBeUndefined();
     expect(restored.authority()?.devices).toEqual([]);
     expect((await restored.metadata())[0]?.revision).not.toBe(original.revision);
     expect(
@@ -231,8 +248,10 @@ describe("protected recovery restore", () => {
     expect(requests.receipts().every((receipt) => !receipt.request.startsWith("recovered:"))).toBe(
       true,
     );
+    const delivered = f.received.length;
     const receipt = await requests.broker(f.input("read-restored"));
     expect(receipt.state).toBe("waiting");
+    expect(f.received).toHaveLength(delivered);
     expect((await f.approve(restored, requests, receipt.request))?.state).toBe("completed");
     restored.takeBrokerResult(receipt.request);
     expect(f.received.at(-1)).toBe(TOKEN);
@@ -245,6 +264,111 @@ describe("protected recovery restore", () => {
     expect(await secretHistoryFiles(f.dir)).toEqual([]);
     expect((await restored.metadata())[0]?.label).toBe("Calendar");
   });
+
+  // Intent: INA-3's approved plan, "clear broad access on ... restore": a
+  // program that ran under Allow any program before a restore asks after it.
+  // Each scope of Allow any program is proved alone, beside a setting-marked Ask
+  // on another secret the backup holds. The local scope runs a real program
+  // before the restore; the every-computer and chosen-computer scopes hand the
+  // values to a recording callback standing in for the other computer's
+  // recipient. After the restore each waits and receives nothing. A combined run
+  // could wait because one grant was missing while another survived.
+  const BUILD = "work-mac-1";
+  it.each([
+    { scope: "this computer only", ref: "notes", env: "NOTE", there: false },
+    { scope: "every computer", ref: "calendar", env: "CAL", there: true },
+    { scope: "a chosen computer", ref: "ledger", env: "LED", there: true },
+  ])(
+    "a program that ran under Allow any program for $scope waits after a restore and receives nothing",
+    async ({ ref, env, there, scope }) => {
+      const f = await fixture(true);
+      const entries = await f.owner.metadata();
+      const revision = entries.find((one) => one.ref === ref)?.revision;
+      if (!revision) throw new Error(`No ${ref}.`);
+      // The Ask is on another secret the backup holds, so it outranks nothing here.
+      const asked = ref === "calendar" ? "ledger" : "calendar";
+      const grant =
+        scope === "every computer"
+          ? { secret: ref, revision, computers: "all" as const }
+          : scope === "a chosen computer"
+            ? { secret: ref, revision, computers: [BUILD] }
+            : { secret: ref, revision };
+      const proposal = f.owner.proposeAuthority({
+        rules: [{ id: "ask-setting", secret: asked, effect: "ask", setting: true }],
+        any: [grant],
+        devices: [],
+      });
+      if (!proposal) throw new Error("No authority proposal.");
+      const proof = await f.owner.confirmAuthority(
+        proposal.digest,
+        Date.now() + SECRET_REQUEST_LIFETIME_MS,
+        "Save fixture grant",
+      );
+      expect(await f.owner.saveAuthority(proposal.authority, proof)).toBe("stored");
+      expect(f.owner.authority()?.any).toEqual([grant]);
+      expect(f.owner.authority()?.rules).toEqual([
+        { id: "ask-setting", secret: asked, effect: "ask", setting: true },
+      ]);
+
+      const cwd = await realpath(scratchDir("secrets-restore-task-"));
+      const marker = join(cwd, "ran.txt");
+      const script = join(cwd, "run.sh");
+      await writeFile(script, `printf '%s\\n' "$${env}" >> '${marker}'\n`);
+      const ran = async () =>
+        (await readFile(marker, "utf8").catch(() => "")).split("\n").filter(Boolean);
+      const handed: string[] = [];
+      const asker = { task: "deploy-task" };
+      const run = async (secrets: SecretRequests, id: string) => {
+        if (!there)
+          return secrets.inject(
+            {
+              id,
+              reason: "Read the planning notes",
+              cwd,
+              argv: ["/bin/sh", script],
+              env: { [env]: ref },
+            },
+            asker,
+          );
+        const prepared = await prepareRecipient(
+          { argv: ["/bin/sh", script], cwd, env: { [env]: ref } },
+          join(cwd, `run-${id}`),
+          "/usr/bin:/bin",
+        );
+        if ("refused" in prepared) throw new Error(`Refused ${prepared.refused}.`);
+        return secrets.injectElsewhere(
+          id,
+          {
+            id,
+            reason: "Read the planning notes",
+            facts: prepared.facts,
+            computer: { id: BUILD, label: "Build Mac" },
+            hand: async (_request: string, values: Record<string, Buffer>) => {
+              handed.push(String(values[env]));
+              return { exitCode: 0 };
+            },
+          },
+          asker,
+        );
+      };
+
+      const before = await run(f.requests, "before");
+      expect(before.state).not.toBe("waiting");
+      await vi.waitFor(() => expect(f.requests.status(before.request)?.state).toBe("completed"));
+      if (!there) await vi.waitFor(async () => expect(await ran()).toHaveLength(1));
+      else expect(handed).toHaveLength(1);
+
+      expect(await f.owner.restoreRecovery(f.files, () => f.requests.pauseForRecovery())).toBe(
+        "restored",
+      );
+      const restored = await ProtectedSecrets.open(f.options);
+      expect(restored.authority()?.any).toBeUndefined();
+      expect(restored.authority()?.rules).toEqual([]);
+      expect((await run(new SecretRequests(restored), "after")).state).toBe("waiting");
+      expect(await ran()).toHaveLength(there ? 0 : 1);
+      expect(handed).toHaveLength(there ? 1 : 0);
+    },
+  );
 
   it("refuses bad authentication tags before native confirmation or any store change", async () => {
     const f = await fixture();

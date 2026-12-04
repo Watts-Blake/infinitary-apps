@@ -212,6 +212,40 @@ describe("protected brokered delivery", () => {
     expect(f.backend.history()[0]).toMatchObject({ state: "completed", approval: "local" });
   });
 
+  // Intent: INA-3's approved plan: Ask every time is never covered by a short read.
+  it("offers no short read under Ask every time, and saving it ends one already open", async () => {
+    const f = await fixture();
+    const open = await f.requests.broker(f.request("opened"));
+    await f.approve(open, true);
+    expect(f.backend.readPermissions()).toHaveLength(1);
+    const proposal = f.backend.proposeAuthority({
+      rules: [{ id: "ask-setting", effect: "ask", secret: "google-access", setting: true }],
+      devices: [],
+    });
+    if (!proposal) throw new Error("No policy proposal.");
+    const proof = await f.backend.confirmAuthority(
+      proposal.digest,
+      f.options.now() + SECRET_REQUEST_LIFETIME_MS,
+      "Ask every time",
+    );
+    expect(await f.backend.saveAuthority(proposal.authority, proof)).toBe("stored");
+    expect(f.backend.readPermissions()).toEqual([]);
+    const again = await f.requests.broker(f.request("under-ask"));
+    expect(again.state).toBe("waiting");
+    expect(f.backend.describeBrokered(again.request)?.shortReadEligible).toBe(false);
+    const pending = f.requests.pending(again.request);
+    if (!pending) throw new Error("Request is not waiting.");
+    expect(
+      await f.backend.confirmShortRead(
+        again.request,
+        pending.digest,
+        pending.expires,
+        "Short read",
+      ),
+    ).toBeUndefined();
+    expect(f.received).toHaveLength(1);
+  });
+
   it("caps racing exact reads at the chosen count, then asks again without carrying authority to another operation", async () => {
     const f = await fixture();
     const first = await f.requests.broker(f.request("first"));

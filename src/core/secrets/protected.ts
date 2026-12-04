@@ -10,7 +10,12 @@ import {
   RemoteApprovals,
   type RemoteDecision,
 } from "./approvals";
-import { type Authority, type Evaluation, ProtectedAuthority } from "./authority";
+import {
+  type Authority,
+  type Evaluation,
+  ProtectedAuthority,
+  programAccessChanged,
+} from "./authority";
 import type { SourceOutput } from "./bringOutput";
 import {
   type BrokeredUse,
@@ -406,6 +411,7 @@ export class ProtectedSecrets implements SecretsBackend {
     const saved = ready.authority.evaluate(
       entries.map((entry) => entry.ref),
       recipient.operations,
+      revisionsOf(entries),
     );
     if (saved.effect !== "ask" || saved.matched.length > 0) return undefined;
     const program = recipient.facts.interpreter ?? recipient.facts.executable;
@@ -480,7 +486,13 @@ export class ProtectedSecrets implements SecretsBackend {
   ): Promise<Prepared> {
     const refs = entries.map((entry) => entry.ref);
     const authority = ready.authority.authority;
-    const saved = ready.authority.evaluate(refs, recipient.operations);
+    // Allow any program covers a program run, here or on a computer its grant
+    // names (docs/secrets.md, "Program access"), and never a bring.
+    const revisions = freshOnly ? undefined : revisionsOf(entries);
+    const saved = ready.authority.evaluate(refs, recipient.operations, revisions, computer?.id);
+    // Sampled beside the decision, with no await between, so a change during preparation is seen.
+    const writes = () => refs.map((ref) => this.secretWrites.get(ref) ?? 0).join();
+    const written = writes();
     // Only a run here that no saved decision covers can be allowed for its task.
     const forTask =
       asker && !computer && !freshOnly && saved.effect === "ask" && saved.matched.length === 0
@@ -521,8 +533,9 @@ export class ProtectedSecrets implements SecretsBackend {
         rule: evaluation.effect,
         ...(computer ? { computer: computer.label } : {}),
         ...(covered ? { forTask: true as const } : {}),
+        ...(evaluation.any ? { anyProgram: true as const } : {}),
       });
-      if (evaluation.effect === "allow" && !covered)
+      if (evaluation.effect === "allow" && !covered && !evaluation.any)
         await ready.journal.append({ kind: "approved", request, method: "rule" });
     } catch {
       // A use the journal cannot hold is never offered.
@@ -557,14 +570,13 @@ export class ProtectedSecrets implements SecretsBackend {
     // start-over retires this owner. A run under a task allowance stops if that
     // allowance ended before it started.
     const decided = canonical(saved);
-    const writes = () => refs.map((ref) => this.secretWrites.get(ref) ?? 0).join();
-    const written = writes();
     const authorized = () =>
       !this.recovering &&
       !this.retired &&
       this.ready === ready &&
       writes() === written &&
-      canonical(ready.authority.evaluate(refs, recipient.operations)) === decided &&
+      canonical(ready.authority.evaluate(refs, recipient.operations, revisions, computer?.id)) ===
+        decided &&
       (!covered || this.taskUses.has(covered.id));
     const current = async (): Promise<boolean> => {
       if (!(await this.custodyCurrent()) || !authorized()) return false;
@@ -1114,9 +1126,14 @@ export class ProtectedSecrets implements SecretsBackend {
     return this.ready?.authority.authority;
   }
 
+  /** Whether Ask every time is set for any of these secrets: no saved or task allowance applies, and Always allow is not offered. */
+  asksEveryTime(refs: readonly string[]): boolean {
+    return this.ready?.authority.asksEveryTime(refs) ?? false;
+  }
+
   /** The next revision and the digest the captain approves before it is saved. */
   proposeAuthority(
-    next: Pick<Authority, "rules" | "devices">,
+    next: Pick<Authority, "rules" | "devices" | "any">,
   ): { authority: Authority; digest: string } | undefined {
     return this.ready?.authority.proposal(next);
   }
@@ -1143,20 +1160,42 @@ export class ProtectedSecrets implements SecretsBackend {
     };
   }
 
-  async saveAuthority(authority: Authority, proof: unknown) {
-    return this.writeAuthority(authority, ({ local }) =>
-      local.consume(proof, "authority", sha256(canonical(authority))),
+  /**
+   * `bound` names secret records the question was asked about: a secret replaced
+   * or forgotten during the confirmation refuses the save.
+   */
+  async saveAuthority(
+    authority: Authority,
+    proof: unknown,
+    bound: readonly { ref: string; revision: string }[] = [],
+  ) {
+    return this.writeAuthority(
+      authority,
+      ({ local }) => local.consume(proof, "authority", sha256(canonical(authority))),
+      bound,
     );
   }
 
-  private async writeAuthority(authority: Authority, authorize: (ready: Ready) => boolean) {
+  private async writeAuthority(
+    authority: Authority,
+    authorize: (ready: Ready) => boolean,
+    bound: readonly { ref: string; revision: string }[] = [],
+  ) {
     return this.change(async () => {
       const ready = this.ready;
       if (!ready || !(await this.custodyCurrent())) return "unavailable";
+      for (const { ref, revision } of bound)
+        if ((await ready.vault.entry(ref))?.revision !== revision) return "refused";
       if (!authorize(ready)) return "refused";
       try {
+        const before = structuredClone(ready.authority.authority);
         const saved = await ready.authority.save(authority);
-        if (saved === "stored") this.endReadAccess();
+        if (saved === "stored") {
+          // A prepared use compares its decision, which reads the same after a change away and back.
+          for (const ref of programAccessChanged(before, authority))
+            this.secretWrites.set(ref, (this.secretWrites.get(ref) ?? 0) + 1);
+          this.endReadAccess();
+        }
         return saved;
       } catch (error) {
         // The native head may have moved; reopening must reconcile the pending record.
@@ -1199,7 +1238,11 @@ export class ProtectedSecrets implements SecretsBackend {
       if ("refused" in recipient) return { problem: recipient.refused };
       const { facts } = recipient;
       const refs = entries.map((entry) => entry.ref);
-      const decision = ready.authority.evaluate(refs, recipient.operations).effect;
+      const decision = ready.authority.evaluate(
+        refs,
+        recipient.operations,
+        revisionsOf(entries),
+      ).effect;
       const held = decision !== "ask" || this.allowanceFor(ready, asker, entries, recipient);
       if (!held && (await secretAllowsWhere(this)) === "nowhere")
         return { problem: "confirmation" };
@@ -1234,9 +1277,20 @@ export class ProtectedSecrets implements SecretsBackend {
     });
     if (!input) return { problem: "unavailable" };
     const refs = [...new Set(Object.values(input.env))].sort();
-    for (const ref of refs)
-      if (!(await ready.vault.entry(ref))?.discoverable) return { problem: "secret" };
-    return { decision: ready.authority.evaluate(refs, elsewhereOperation(computer, facts)).effect };
+    const revisions = new Map<string, string>();
+    for (const ref of refs) {
+      const entry = await ready.vault.entry(ref);
+      if (!entry?.discoverable) return { problem: "secret" };
+      revisions.set(ref, entry.revision);
+    }
+    return {
+      decision: ready.authority.evaluate(
+        refs,
+        elsewhereOperation(computer, facts),
+        revisions,
+        computer,
+      ).effect,
+    };
   }
 
   /**
@@ -1403,11 +1457,9 @@ export class ProtectedSecrets implements SecretsBackend {
       createdAt: this.now(),
       sourceHome: ready.authority.authority.home,
       values: [],
-      // A build that predates runs elsewhere, brings or copies reads an
-      // archive strictly, so the computer a use ran on, the tool a bring read
-      // and the mark of a copy stay with this home's own history.
+      // Older readers validate archive history strictly, so keep newer use metadata out.
       history: structuredClone(ready.journal.history()).map(
-        ({ computer: _, brought: __, copied: ___, ...item }) => item,
+        ({ computer: _, brought: __, copied: ___, anyProgram: ____, ...item }) => item,
       ),
     };
     try {
@@ -1733,6 +1785,11 @@ export class ProtectedSecrets implements SecretsBackend {
       return false;
     }
   }
+}
+
+/** Each secret's sealed record, so an Allow any program grant names one record and not a reference. */
+function revisionsOf(entries: readonly VaultEntry[]): Map<string, string> {
+  return new Map(entries.map((entry) => [entry.ref, entry.revision]));
 }
 
 function preparedSecret({ ref, label, version, environment }: VaultEntry): PreparedSecret {

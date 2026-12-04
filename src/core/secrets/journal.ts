@@ -62,6 +62,13 @@ export type JournalEntry =
        * predates it reads a use with no approval.
        */
       forTask?: true;
+      /**
+       * The secrets' Program access allowed any program on this computer
+       * (docs/secrets.md, "Program access"), so no approval line follows. It
+       * rides the request, as `forTask` does, so a build that predates it
+       * reads a use with no approval.
+       */
+      anyProgram?: true;
     }
   | { kind: "approved"; request: string; method: ApprovalMethod; device?: string }
   /** Written and synced before the recipient starts; the effect may follow. */
@@ -82,6 +89,8 @@ export type HistoryItem = {
   state: UseState;
   exitCode?: number;
   approval?: Exclude<ApprovalMethod, "sign-in">;
+  /** Program access allowed any program (docs/secrets.md, "Program access"); no one approved this run. */
+  anyProgram?: true;
   /** An app sign-in covered it (docs/secrets.md, "App sign-ins"); no one approved it. */
   signIn?: true;
   /** The person gave its keys with the program (docs/secrets.md, "Programs that keep running"); no one approved it. */
@@ -244,6 +253,7 @@ export class UseJournal {
           ...(entry.brought ? { brought: entry.brought } : {}),
           ...(entry.copied ? { copied: true as const } : {}),
           ...(entry.forTask ? { forTask: true as const } : {}),
+          ...(entry.anyProgram ? { anyProgram: true as const } : {}),
         });
         continue;
       }

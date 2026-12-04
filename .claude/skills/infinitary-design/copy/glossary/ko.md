@@ -18,12 +18,15 @@ Particles after a filled value are avoided by word order, or written in the pair
 | action (an integration action) | 동작 | Kept apart from 작업 (task) |
 | agent plugins | 에이전트 플러그인 | Only the plugins turned on in the person's coding agent; a panel stays 패널. |
 | AI-powered agent (what Google's Gmail and Calendar servers serve) | AI 기반 에이전트 | "AI 에이전트" for AI agents in general. |
+| All computers (Program access scope) | 모든 컴퓨터 | Every computer that runs work, including those added later. |
+| Allow any program (per-secret Program access choice) | 모든 프로그램 허용 | A program started by Infinitary may use this secret without asking on the chosen computers. |
 | Allow for this task (secrets approval button) | 이 작업에 허용 | Lets the same program use the secret again within one task. |
 | allowance reader (a command that reads an allowance Infinitary cannot) | 한도 리더 | The row's menu item and its tag's short form follow it. |
 | Always allow (secrets approval button) | 항상 허용 | Saves one exact run for any task. |
 | Always use | 항상 사용 | The model setting that skips levels |
 | Appearance | 모양 | As macOS's Korean System Settings names it |
 | Approves secret uses (switch) | 비밀 정보 사용 승인 | The computer's Settings → Devices should show the same words. |
+| Ask every time (Program access choice) | 매번 묻기 | Makes each program use of this secret ask. |
 | Automation | 자동화 | |
 | autonomy | (not used) | 알아서 병합 / 먼저 물어봄 instead |
 | backlog | 백로그 | |
@@ -69,6 +72,7 @@ Particles after a filled value are avoided by word order, or written in the pair
 | drop (a task) | 중단 | As the feed already says 중단됨 |
 | Dynamic routing | 동적 배분 | Sending work by level, then by allowance left |
 | End access (on a secret's row) | 접근 끝내기 | Ends what Allow for this task allowed. |
+| End program access (on a secret's row) | 프로그램 접근 끝내기 | Ends the per-secret Allow any program setting after confirmation. |
 | evidence | 근거 | "Differing evidence" is 엇갈리는 근거 |
 | exclusive full screen (a game's display mode) | 독점 전체 화면 | As games name it in their display settings. |
 | extra usage (Claude's credits past the allowance) | 추가 사용량 | |
@@ -136,6 +140,7 @@ Particles after a filled value are avoided by word order, or written in the pair
 | PR #N | PR #N | Kept as written, in mono |
 | Premium / Hard / Normal / Simple (a task's level), Difficulty | 프리미엄 / 어려움 / 보통 / 간단, 난이도 | How hard the task is, never a reasoning word. |
 | preset | 프리셋 | |
+| Program access (per-secret setting) | 프로그램 접근 | How programs may use this secret. |
 | project | 프로젝트 | |
 | prompt (a task's) | 요청 | "Task prompt" is 작업 요청 |
 | prompt (an automation's words) | 메시지 | What the first mate gets; "Prompt as sent" is 보낸 그대로의 메시지 |
@@ -202,6 +207,7 @@ Particles after a filled value are avoided by word order, or written in the pair
 | unsafe data reader | 안전하지 않은 데이터 읽기 작업 | A crewmate that reads words anyone can write. |
 | Usage | 사용량 | |
 | Use on (an account's setting) | 사용 범위 | Which projects an account may serve; 모든 프로젝트 or 선택한 프로젝트. |
+| Use current approvals (Program access choice) | 현재 승인 사용 | Keeps this secret under the existing approval rules. |
 | Use this client for an AI-powered agent (Google Cloud's checkbox) | “Use this client for an AI-powered agent” | Google's console shows its own translation, which the app cannot check, so the label stays English in quotes. |
 | user (another user account on this computer) | 사용자 | "as {user}" is "{user}(으)로", as in "다른 사용자로 실행" |
 | version | 버전 | Replaces SHA and hash |

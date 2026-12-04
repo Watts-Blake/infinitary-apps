@@ -56,7 +56,15 @@ import { approvalCode, approvalKey, type ChallengeNonce, type RemoteDecision } f
 import { type HiddenEntryInput, SecretAppServices } from "./appServices";
 import type { SecretAskAnswer, SecretAskEnded, SecretAskInput } from "./asks";
 import { SecretAsks } from "./askToKeep";
-import type { ApprovalDevice, Authority, Rule } from "./authority";
+import {
+  type AnyProgramGrant,
+  type ApprovalDevice,
+  type Authority,
+  accessOf,
+  computersOf,
+  liveGrants,
+  type Rule,
+} from "./authority";
 import type { BrokeredUse, SecretBroker } from "./brokers";
 import { copyView, type SecretClipboard } from "./clipboard";
 import { SecretUsesElsewhere } from "./elsewhere";
@@ -69,6 +77,7 @@ import {
   SIGNED_SECRET_REMOVALS,
 } from "./fromAWindow";
 import type { HistoryItem } from "./journal";
+import { offerProgramAccess } from "./programAccess";
 import type { ProtectedSecrets, ProtectedSecretsOptions, RecoveryRestore } from "./protected";
 import { receiptView } from "./receiptView";
 import type { RecoveryFiles } from "./recoveryArchive";
@@ -135,6 +144,8 @@ export type SecretsSettingsOptions = {
   changedElsewhere?: (change: SecretChangeElsewhere) => void;
   /** This computer's name, which a refusal sent to another window names; absent, its role. */
   homeName?: () => string | undefined;
+  /** The computers that run work, which a secret's Allow any program can also cover (docs/secrets.md, "Program access"). */
+  workComputers?: () => { id: string; label: string }[];
   approvingMac?: (paired: string) => boolean;
   now?: ProtectedSecretsOptions["now"];
 };
@@ -422,6 +433,14 @@ export class SecretsSettings {
           revision,
           updatedAt,
           environment: environment ?? "",
+          ...(discoverable && authority
+            ? {
+                access: accessOf(authority, ref, revision),
+                ...(computersOf(authority, ref, revision)
+                  ? { computers: computersOf(authority, ref, revision) }
+                  : {}),
+              }
+            : {}),
           ...this.lastUse(history.filter((item) => item.secrets.includes(ref)).at(-1)),
           ...(discoverable
             ? {}
@@ -435,10 +454,11 @@ export class SecretsSettings {
               }),
         }),
       ),
+      ...(this.options.workComputers ? { workComputers: this.options.workComputers() } : {}),
       uses: owner.requests
         .receipts()
         .map((receipt) => receiptView(owner, receipt, historyByRequest)),
-      rules: withoutKept(authority?.rules ?? [], metadata),
+      rules: withoutKept(authority?.rules ?? [], metadata).filter((rule) => !rule.setting),
       history,
       historyBytes: await owner.protected.storageUse(),
       reads: owner.protected.readPermissions(),
@@ -862,15 +882,19 @@ export class SecretsSettings {
           },
         );
         break;
+      case "set-access":
+        await this.offerAccess(owner, action);
+        break;
       case "save-rules": {
         const authority = owner.protected.authority();
         if (!authority) break;
         const entries = await owner.protected.metadata();
         await this.offerDecisions(
           owner,
-          withoutKept(authority.rules, entries),
+          withoutKept(authority.rules, entries).filter((rule) => !rule.setting),
           structuredClone(action.rules),
           entries,
+          authority,
         );
         break;
       }
@@ -1223,12 +1247,18 @@ export class SecretsSettings {
     devices: ApprovalDevice[],
     reason: string,
     revision?: number,
+    any?: AnyProgramGrant[],
+    bound?: readonly { ref: string; revision: string }[],
   ): Promise<boolean> {
     const current = owner.protected.authority();
     if (!current || (revision !== undefined && current.revision !== revision)) return false;
+    const entries = await owner.protected.metadata();
+    if (owner.protected.authority()?.revision !== current.revision) return false;
     const proposal = owner.protected.proposeAuthority({
-      rules: withoutKept(rules, await owner.protected.metadata()),
+      rules: withoutKept(rules, entries),
       devices,
+      // A grant for a secret replaced or forgotten since is dropped with this save.
+      any: liveGrants(any ?? current.any ?? [], entries),
     });
     if (!proposal) return false;
     const proof = await owner.protected.confirmAuthority(
@@ -1236,7 +1266,8 @@ export class SecretsSettings {
       this.now() + SECRET_REQUEST_LIFETIME_MS,
       reason,
     );
-    return !!proof && (await owner.protected.saveAuthority(proposal.authority, proof)) === "stored";
+    if (!proof) return false;
+    return (await owner.protected.saveAuthority(proposal.authority, proof, bound)) === "stored";
   }
 
   async rehearse(input: SecretRehearsalInput): Promise<SecretRehearsal> {
@@ -1289,6 +1320,8 @@ export class SecretsSettings {
     // use as eligible: a task's ask, on this computer, under no saved rule.
     const forTask = owner.protected.describe(request)?.forTask !== undefined;
     const where = await secretAllowsWhere(owner.protected);
+    // Ask every time offers only this run, never a lasting answer (docs/secrets.md, "Program access").
+    const everyTime = owner.protected.asksEveryTime(use.secrets.map((secret) => secret.ref));
     const actions = answersForUse({
       owner,
       request,
@@ -1300,7 +1333,7 @@ export class SecretsSettings {
         this.message = message;
       },
       reoffer: (message) => this.offerUse(owner, request, message),
-      offers: { where, short: use.shortReadEligible, forTask },
+      offers: { where, short: use.shortReadEligible, forTask, everyTime },
     });
     const card = this.useCards.shown(request, revises);
     this.offer(
@@ -1308,7 +1341,7 @@ export class SecretsSettings {
       ask.run.kind === "program"
         ? words.titleProgram(names, secretProgramName(ask.run.program))
         : words.title(named, ask.task),
-      secretApprovalBody(use, ask, identities, notice, forTask, where),
+      secretApprovalBody(use, ask, identities, notice, forTask, where, everyTime),
       actions,
       this.requesters.first(request),
       card,
@@ -1357,11 +1390,25 @@ export class SecretsSettings {
     if (ended) this.options.changed();
   }
 
+  private offerAccess(owner: Owner, action: Extract<SecretAction, { kind: "set-access" }>) {
+    return offerProgramAccess(owner, action, {
+      computers: () => this.options.workComputers?.() ?? [],
+      say: (message) => {
+        this.message = message;
+      },
+      ask: (ref, title, lines, confirm, keep) =>
+        this.askInPlace(`access-${ref}`, { kind: "access", ref }, title, lines, { confirm, keep }),
+      save: (rules, devices, reason, revision, any, bound) =>
+        this.saveAuthority(owner, rules, devices, reason, revision, any, bound),
+    });
+  }
+
   private async offerDecisions(
     owner: Owner,
     current: readonly Rule[],
     next: Rule[],
     entries: readonly { ref: string; label: string; environment?: string }[],
+    authority: Authority,
   ): Promise<void> {
     const words = SAVED_DECISION_WORDS;
     const named = identitiesOf(entries);
@@ -1373,16 +1420,15 @@ export class SecretsSettings {
       a.note === b.note;
     const removed = current.filter((rule) => !next.some((one) => same(one, rule)));
     const kept = next.every((rule) => current.some((one) => same(one, rule)));
-    const authority = owner.protected.authority();
     const [rule] = removed;
-    if (!kept || removed.length !== 1 || !rule || !authority) {
+    if (!kept || removed.length !== 1 || !rule) {
       this.message = words.onlyRemove;
       return;
     }
     await this.offerRemoval(owner, authority, removeRule(rule, nameOf(named, rule.secret)), () =>
       this.saveAuthority(
         owner,
-        next,
+        [...next, ...authority.rules.filter((one) => one.setting)],
         authority.devices,
         "Confirm the exact change to your saved Secrets decisions shown in Infinitary.",
         authority.revision,

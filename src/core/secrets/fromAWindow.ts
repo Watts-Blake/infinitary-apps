@@ -37,7 +37,8 @@ export function fromAnotherWindow(): boolean {
  * What only the first mate's own window does (INF-7970's approved plan, part
  * 1): Unlock shows the system's dialog on that computer's screen, Copy value
  * writes that computer's clipboard, backup, restore and Start over replace the
- * whole store under its own confirmation, and a phone's switch can add authority.
+ * whole store under its own confirmation, Program access widens or narrows what
+ * programs there may receive, and a phone's switch can add authority.
  */
 export const ONLY_IN_ITS_OWN_WINDOW: ReadonlySet<SecretAction["kind"]> = new Set<
   SecretAction["kind"]
@@ -48,6 +49,7 @@ export const ONLY_IN_ITS_OWN_WINDOW: ReadonlySet<SecretAction["kind"]> = new Set
   "backup-recovery",
   "restore-recovery",
   "start-over",
+  "set-access",
   "ask-phone",
   "cancel-phone",
 ]);

@@ -19,6 +19,8 @@ Words the person meets on GitHub follow what Taiwan's developers and Microsoft's
 | address (of a computer) | 位址 | A computer's SSH address; a browser page's address is 網址. |
 | agent plugins | 代理程式外掛 | Only the plugins turned on in the person's coding agent; a panel stays 面板, never 外掛. |
 | AI-powered agent (what Google's Gmail and Calendar servers serve) | AI 代理程式 | The same 代理程式 as agent plugins. |
+| All computers (Program access scope) | 所有電腦 | Every computer that runs work, including those added later. |
+| Allow any program (per-secret Program access choice) | 允許任何程式 | A program started by Infinitary may use this secret without asking on the chosen computers. |
 | Allow for this task (secrets approval button) | 在此任務中允許 | Lets the same program use the secret again within one task. |
 | allowance left | 剩餘 {percent}% | The meter's own short form. |
 | allowance reader (a command that reads an allowance Infinitary cannot) | 額度讀取器 | The row's menu item and its tag's short form follow it. |
@@ -26,6 +28,7 @@ Words the person meets on GitHub follow what Taiwan's developers and Microsoft's
 | Always use | 一律使用 | The setting that sends all crew work to one model; quoted as「一律使用」in sentences. |
 | Appearance | 外觀 | Standard. |
 | Approves secret uses (switch) | 核准使用機密 | The computer's Settings → Devices should show the same words. |
+| Ask every time (Program access choice) | 每次都詢問 | Makes each program use of this secret ask. |
 | Asks first | 先問過你 | Warmer than 先詢問 and still short. |
 | Automation | 自動化 | Standard. |
 | backlog | 待辦清單 | Standard. |
@@ -66,6 +69,7 @@ Words the person meets on GitHub follow what Taiwan's developers and Microsoft's
 | drop (a task) | 放棄 | Kept apart from 捨棄 so both words stay distinct. |
 | Dynamic routing | 動態分配 | Plain words for sending work to a level and then to the model with the most allowance left. |
 | End access (on a secret's row) | 結束存取 | Ends what Allow for this task allowed. |
+| End program access (on a secret's row) | 結束程式存取 | Ends the per-secret Allow any program setting after confirmation. |
 | escalation (never said) | 更強的模型 | Never 升級處理. |
 | estimate / estimated (cost) | 估計 | As in 估計美元. |
 | evidence / source | 證據 / 來源 | A finding's support and what it cites. |
@@ -137,6 +141,7 @@ Words the person meets on GitHub follow what Taiwan's developers and Microsoft's
 | preset (keyboard) | 配置 | Avoids 預設, which already means Default. |
 | private network | 私人網路 | A network that joins computers wherever they are. |
 | program (a set of task parts) | 程序 | Kept apart from 程式, which means the app. |
+| Program access (per-secret setting) | 程式存取 | How programs may use this secret. |
 | project | 專案 | Taiwan's word; 項目 is the mainland form and is avoided. |
 | provider | 供應商 | Allowed name on the bill. |
 | pull request | pull request | Kept in English as GitHub shows it in Taiwan; Microsoft's 提取要求 is avoided as unfamiliar. |
@@ -211,6 +216,7 @@ Words the person meets on GitHub follow what Taiwan's developers and Microsoft's
 | Usage | 用量 | Standard. |
 | usage record (on the Usage page) | 紀錄 | Counter 筆, as in 12 筆紀錄. |
 | Use on (an account's setting) | 用於 | Which projects an account may serve; 所有專案 or 選定的專案. |
+| Use current approvals (Program access choice) | 使用目前的核准 | Keeps this secret under the existing approval rules. |
 | Use this client for an AI-powered agent (Google Cloud's checkbox) | 「Use this client for an AI-powered agent」 | Google's console shows its own translation, which the app cannot check, so the label stays English in quotes. |
 | user (another user account on this computer) | 使用者 | "as {user}" is 以 {user} 身分, as in 以另一位使用者身分執行. |
 | waiting on others (sub-line under Working) | 等待他人 | |
