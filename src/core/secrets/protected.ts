@@ -10,7 +10,12 @@ import {
   RemoteApprovals,
   type RemoteDecision,
 } from "./approvals";
-import { type Authority, type Evaluation, ProtectedAuthority } from "./authority";
+import {
+  type Authority,
+  type Evaluation,
+  ProtectedAuthority,
+  programAccessChanged,
+} from "./authority";
 import type { SourceOutput } from "./bringOutput";
 import {
   type BrokeredUse,
@@ -1154,20 +1159,42 @@ export class ProtectedSecrets implements SecretsBackend {
     };
   }
 
-  async saveAuthority(authority: Authority, proof: unknown) {
-    return this.writeAuthority(authority, ({ local }) =>
-      local.consume(proof, "authority", sha256(canonical(authority))),
+  /**
+   * `bound` names secret records the question was asked about: a secret replaced
+   * or forgotten during the confirmation refuses the save.
+   */
+  async saveAuthority(
+    authority: Authority,
+    proof: unknown,
+    bound: readonly { ref: string; revision: string }[] = [],
+  ) {
+    return this.writeAuthority(
+      authority,
+      ({ local }) => local.consume(proof, "authority", sha256(canonical(authority))),
+      bound,
     );
   }
 
-  private async writeAuthority(authority: Authority, authorize: (ready: Ready) => boolean) {
+  private async writeAuthority(
+    authority: Authority,
+    authorize: (ready: Ready) => boolean,
+    bound: readonly { ref: string; revision: string }[] = [],
+  ) {
     return this.change(async () => {
       const ready = this.ready;
       if (!ready || !(await this.custodyCurrent())) return "unavailable";
+      for (const { ref, revision } of bound)
+        if ((await ready.vault.entry(ref))?.revision !== revision) return "refused";
       if (!authorize(ready)) return "refused";
       try {
+        const before = structuredClone(ready.authority.authority);
         const saved = await ready.authority.save(authority);
-        if (saved === "stored") this.endReadAccess();
+        if (saved === "stored") {
+          // A prepared use compares its decision, which reads the same after a change away and back.
+          for (const ref of programAccessChanged(before, authority))
+            this.secretWrites.set(ref, (this.secretWrites.get(ref) ?? 0) + 1);
+          this.endReadAccess();
+        }
         return saved;
       } catch (error) {
         // The native head may have moved; reopening must reconcile the pending record.

@@ -1248,10 +1248,12 @@ export class SecretsSettings {
     reason: string,
     revision?: number,
     any?: AnyProgramGrant[],
+    bound?: readonly { ref: string; revision: string }[],
   ): Promise<boolean> {
     const current = owner.protected.authority();
     if (!current || (revision !== undefined && current.revision !== revision)) return false;
     const entries = await owner.protected.metadata();
+    if (owner.protected.authority()?.revision !== current.revision) return false;
     const proposal = owner.protected.proposeAuthority({
       rules: withoutKept(rules, entries),
       devices,
@@ -1264,7 +1266,8 @@ export class SecretsSettings {
       this.now() + SECRET_REQUEST_LIFETIME_MS,
       reason,
     );
-    return !!proof && (await owner.protected.saveAuthority(proposal.authority, proof)) === "stored";
+    if (!proof) return false;
+    return (await owner.protected.saveAuthority(proposal.authority, proof, bound)) === "stored";
   }
 
   async rehearse(input: SecretRehearsalInput): Promise<SecretRehearsal> {
@@ -1395,8 +1398,8 @@ export class SecretsSettings {
       },
       ask: (ref, title, lines, confirm, keep) =>
         this.askInPlace(`access-${ref}`, { kind: "access", ref }, title, lines, { confirm, keep }),
-      save: (rules, devices, reason, revision, any) =>
-        this.saveAuthority(owner, rules, devices, reason, revision, any),
+      save: (rules, devices, reason, revision, any, bound) =>
+        this.saveAuthority(owner, rules, devices, reason, revision, any, bound),
     });
   }
 

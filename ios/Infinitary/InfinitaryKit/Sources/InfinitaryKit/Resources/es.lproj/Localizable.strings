@@ -4627,9 +4627,10 @@
 "settingsSecretsAccessLineAny" = "Cualquier programa que Infinitary ejecute en %1$@, desde cualquier tarea, recibirá este secreto sin preguntarte. Un No permitir o Preguntar guardado sigue teniendo prioridad.";
 "settingsSecretsAccessLineAnyAll" = "Cualquier programa que Infinitary ejecute en %1$@ y en todos los equipos que ejecutan trabajo, incluidos los que se añadan después, desde cualquier tarea, recibirá este secreto sin preguntarte. Un No permitir o Preguntar guardado sigue teniendo prioridad.";
 "settingsSecretsAccessLineAnyChosen" = "Cualquier programa que Infinitary ejecute en %1$@ y en los equipos que ejecutan trabajo que elegiste, desde cualquier tarea, recibirá este secreto sin preguntarte. Un No permitir o Preguntar guardado sigue teniendo prioridad.";
-"settingsSecretsAccessLineAsk" = "Cada uso te pregunta y solo se ofrece Solo esta vez o Ahora no. Los permisos guardados y los de tarea no se aplican.";
-"settingsSecretsAccessLineCurrent" = "Cada uso te pregunta, salvo que hayas guardado Permitir siempre para esa ejecución exacta.";
+"settingsSecretsAccessLineAsk" = "Cada uso te pregunta y solo se ofrece Solo esta vez o Ahora no. Los permisos guardados, los de tarea y las lecturas breves no se aplican, y un No permitir guardado sigue rechazando.";
+"settingsSecretsAccessLineCurrent" = "Cada uso te pregunta, salvo que hayas guardado Permitir siempre para esa ejecución exacta, la hayas permitido para una tarea o hayas permitido una lectura breve.";
 "settingsSecretsAccessReason" = "Confirma el acceso de programas para %2$@ en %1$@.";
+"settingsSecretsAccessReasonOn" = "Confirma el acceso de programas para %3$@ en %1$@ y en %2$@.";
 "settingsSecretsAccessSaved" = "Acceso de programas guardado.";
 "settingsSecretsAccessTitle" = "¿Cambiar el acceso de programas para %1$@?";
 "settingsSecretsAccessUnchanged" = "El acceso de programas no cambió. Falló la confirmación, o el secreto o tus decisiones guardadas cambiaron mientras decidías.";

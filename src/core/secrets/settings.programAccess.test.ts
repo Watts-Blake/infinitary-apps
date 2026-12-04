@@ -220,15 +220,69 @@ describe("Program access", () => {
     expect(stale.question ?? null).toBeNull();
   });
 
-  it("keeps a saved Ask for the run ahead of Allow any program", async () => {
+  it("saves nothing when another saved decision changed while the question was open", async () => {
+    const f = fixture();
+    const { run } = await deployRun(f);
+    const row = (await f.settings.view()).entries[0];
+    if (!row) throw new Error("No secret row.");
+    const asked = (
+      await f.settings.action({
+        kind: "set-access",
+        ref: row.ref,
+        revision: row.revision,
+        mode: "any",
+      })
+    ).question;
+    expect((await run("meanwhile-1", ["--staging"])).state).toBe("waiting");
+    await f.click(SECRETS_WORDS.always);
+    await vi.waitFor(async () => expect((await f.settings.view()).rules).toHaveLength(1));
+    const after = await f.answer(m.settingsSecretsAccessConfirm(), asked);
+    expect(after.entries[0]?.access).toBe("current");
+    expect(after.message).toBe(m.settingsSecretsAccessUnchanged());
+  });
+
+  it("lets a saved Allow for a run stand beside Allow any program, and records it as a saved decision", async () => {
     const f = fixture();
     const { run } = await deployRun(f);
     await run("rule-1", ["--staging"]);
     await f.click(SECRETS_WORDS.always);
     await vi.waitFor(async () => expect((await f.settings.view()).rules).toHaveLength(1));
     await setAccess(f, "any");
-    // The saved Allow still covers its run, and Settings keeps listing it.
     expect((await f.settings.view()).rules).toHaveLength(1);
-    expect((await run("rule-2", ["--staging"])).state).not.toBe("waiting");
+    const again = await run("rule-2", ["--staging"]);
+    expect(again.state).not.toBe("waiting");
+    await vi.waitFor(async () =>
+      expect(
+        (await f.settings.view()).history.find((item) => item.request === again.request)?.state,
+      ).toBe("completed"),
+    );
+    const used = (await f.settings.view()).history.find((item) => item.request === again.request);
+    expect(used).toMatchObject({ approval: "rule" });
+    expect(used?.anyProgram).toBeUndefined();
+  });
+
+  it("End access on a standing grant, once confirmed, makes the next use ask again", async () => {
+    const f = fixture();
+    const { run } = await deployRun(f);
+    await setAccess(f, "any");
+    expect((await run("end-1", ["--staging"])).state).not.toBe("waiting");
+    await setAccess(f, "current");
+    expect(await accessOfRow(f)).toBe("current");
+    expect((await run("end-2", ["--staging"])).state).toBe("waiting");
+  });
+
+  it("a use waiting under Use current approvals stays refused after Allow any program was turned on and off", async () => {
+    const f = fixture();
+    const { run } = await deployRun(f);
+    const waiting = await run("revive-1", ["--staging"]);
+    expect(waiting.state).toBe("waiting");
+    await setAccess(f, "any");
+    await setAccess(f, "current");
+    await f.click(SECRETS_WORDS.once);
+    await vi.waitFor(async () =>
+      expect(
+        (await f.settings.view()).history.find((item) => item.request === waiting.request)?.state,
+      ).toBe("invalidated"),
+    );
   });
 });

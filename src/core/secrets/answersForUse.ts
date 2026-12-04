@@ -89,8 +89,11 @@ export function answersForUse(context: {
         note: runWords(ask.run),
       })),
     ];
+    const kept = await owner.protected.metadata();
+    // The rules above were built from this revision; a newer one must not take them.
+    if (owner.protected.authority()?.revision !== authority.revision) return;
     const proposal = owner.protected.proposeAuthority({
-      rules: withoutKept(rules, await owner.protected.metadata()),
+      rules: withoutKept(rules, kept),
       devices: authority.devices,
     });
     if (!proposal) return;

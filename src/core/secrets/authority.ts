@@ -321,6 +321,27 @@ export function liveGrants(
   );
 }
 
+/**
+ * The secrets whose Program access differs between two authorities: their
+ * setting-marked Ask rules and their grants. A prepared use of one of them
+ * must not survive a change away and back, whose decision reads the same.
+ */
+export function programAccessChanged(before: Authority, after: Authority): Set<string> {
+  const marks = (authority: Authority) =>
+    new Map<string, string>([
+      ...authority.rules
+        .filter((rule) => rule.setting === true)
+        .map((rule) => [canonical(rule), rule.secret] as [string, string]),
+      ...(authority.any ?? []).map((grant) => [canonical(grant), grant.secret] as [string, string]),
+    ]);
+  const was = marks(before);
+  const now = marks(after);
+  const changed = new Set<string>();
+  for (const [mark, secret] of was) if (!now.has(mark)) changed.add(secret);
+  for (const [mark, secret] of now) if (!was.has(mark)) changed.add(secret);
+  return changed;
+}
+
 /** The computers that run work a secret's grant also covers, as saved; none for another record of it. */
 export function computersOf(
   authority: Authority,

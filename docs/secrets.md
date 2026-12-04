@@ -484,6 +484,8 @@ A run on a computer that runs work keeps its computer-bound key (`elsewhereOpera
 Each secret the person added has a Program access setting on its row in Settings → Secrets, a keyboard-reachable choice of three (`ProgramAccess` in `SecretsTab.tsx`): Use current approvals, Ask every time and Allow any program on this computer.
 Use current approvals is the default and changes nothing described above.
 Picking another choice asks on the row, names the secret and the computer, and saves under this computer's own fresh confirmation, as removing a decision does (`offerAccess` in `settings.ts`); the question binds the secret's sealed record and the authority revision it was asked at, so a replaced secret or any other saved change since saves nothing.
+Use current approvals still lets a task allowance or a short read stand where no saved rule meets the use.
+The companion phone offers approvals and does not show the Program access row.
 The change is made only in the first mate's own window (`set-access` in `ONLY_IN_ITS_OWN_WINDOW`); another Mac's window and the phone show the choice and send nothing.
 
 Ask every time saves an Ask rule for the secret with no operation and `setting: true`.
@@ -504,7 +506,10 @@ The grant is checked again at each of the use's checks, with the saved decisions
 A run it allows starts with no card, no confirmation and no approval line; its journal request carries `anyProgram`, history says Allowed by its program access, and a build that predates the field reads a use with no approval.
 
 A grant names a record, so replacing a secret, forgetting it, restoring Secrets or starting over leaves it matching nothing, and the next authority save drops it (`liveGrants`).
-End access on a row ends that row's task allowances and short reads, which live in memory; it does not end a standing grant, because ending authority saved on disk is a save that needs this computer's confirmation, so a grant ends only by choosing another Program access on the same row.
+End access on a row ends that row's task allowances and short reads, which live in memory, at once.
+A row under Allow any program on this computer has its own End access beside the choice; it asks and saves as choosing Use current approvals does, because ending authority saved on disk needs this computer's confirmation, and it makes no temporary access wait.
+Every save of Program access also advances the secret's write count, so a use prepared before a change away and back asks again.
+Replacing a secret ends its grant, and its Ask every time rule stays saved until the person changes it.
 A use that meets Ask every time is never covered by a task allowance or a short read, since each needs a use no saved rule meets.
 A restore starts from an empty authority, so every secret reads Use current approvals afterward.
 Move from another tool brings in new secrets, which start at Use current approvals.

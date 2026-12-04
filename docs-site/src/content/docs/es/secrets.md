@@ -1,5 +1,5 @@
 ---
-source: 488ae2e79e642018
+source: f37c5ac4782b9c53
 title: Secretos
 description: Guarda las contraseñas y claves que necesita tu tripulación, permite cada uso en una tarjeta y mira qué las usó.
 ---
@@ -131,7 +131,10 @@ Una decisión guardada **Nunca** o **Preguntar** sigue teniendo prioridad, y una
 Cubre solo este ordenador, salvo que elijas también equipos que ejecutan trabajo.
 Bajo la opción, **También en equipos que ejecutan trabajo** ofrece **Todos los equipos**, incluidos los que añadas después, y cada equipo que ejecuta trabajo; un programa allí puede conservar y enviar el secreto.
 Nunca cubre una copia que hagas ni lo que un programa haga con el secreto, y un programa que recibe un secreto puede enviarlo a otro sitio.
-Reemplazar, olvidar o restaurar un secreto termina su opción, y una ejecución que permitió aparece en el historial de uso como **Permitido por su acceso de programas**.
+Reemplazar un secreto termina **Permitir cualquier programa** para él, pero **Preguntar siempre** sigue guardado; olvidarlo o restaurarlo termina cualquiera de las dos.
+**Terminar acceso** en la fila también termina **Permitir cualquier programa**, después de que confirmes en tu ordenador.
+Una ejecución que permitió aparece en el historial de uso como **Permitido por su acceso de programas**.
+Tu teléfono ofrece aprobaciones y no muestra la opción de acceso de programas.
 
 ## Aprobar desde tu teléfono {#approve-from-your-phone}
 

@@ -113315,56 +113315,56 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
   function settingsSecretsAccessLineAsk() {
     switch (currentLanguage()) {
       case "ar":
-        return `كل استخدام يسألك، ولا يُعرض إلا «هذه المرة فقط» أو «ليس الآن». لا تسري الأذونات المحفوظة ولا أذونات المهام.`;
+        return `كل استخدام يسألك، ولا يُعرض إلا «هذه المرة فقط» أو «ليس الآن». لا تسري الأذونات المحفوظة ولا أذونات المهام ولا القراءات القصيرة، ويظل «أبدًا» المحفوظ يرفض.`;
       case "de":
-        return `Jede Nutzung fragt dich, und nur „Nur dieses Mal“ oder „Nicht jetzt“ stehen zur Wahl. Gespeicherte und Aufgabenfreigaben gelten nicht.`;
+        return `Jede Nutzung fragt dich, und nur „Nur dieses Mal“ oder „Nicht jetzt“ stehen zur Wahl. Gespeicherte Freigaben, Aufgabenfreigaben und kurze Lesezugriffe gelten nicht, und ein gespeichertes „Nie“ lehnt weiterhin ab.`;
       case "es":
-        return `Cada uso te pregunta y solo se ofrece Solo esta vez o Ahora no. Los permisos guardados y los de tarea no se aplican.`;
+        return `Cada uso te pregunta y solo se ofrece Solo esta vez o Ahora no. Los permisos guardados, los de tarea y las lecturas breves no se aplican, y un No permitir guardado sigue rechazando.`;
       case "fr":
-        return `Chaque utilisation vous demande, et seuls Seulement cette fois ou Pas maintenant sont proposés. Les autorisations enregistrées et celles d’une tâche ne s’appliquent pas.`;
+        return `Chaque utilisation vous demande, et seuls Seulement cette fois ou Pas maintenant sont proposés. Les autorisations enregistrées, celles d’une tâche et les lectures brèves ne s’appliquent pas, et un Jamais enregistré refuse toujours.`;
       case "ja":
-        return `使用のたびに確認し、「今回のみ」か「今はしない」だけが表示されます。保存した許可やタスクの許可は適用されません。`;
+        return `使用のたびに確認し、「今回のみ」か「今はしない」だけが表示されます。保存した許可、タスクの許可、短い読み取りは適用されず、保存済みの「拒否」は引き続き拒否します。`;
       case "ko":
-        return `사용할 때마다 묻고, 이번만 또는 나중에만 제공됩니다. 저장된 허용과 작업 허용은 적용되지 않습니다.`;
+        return `사용할 때마다 묻고, 이번만 또는 나중에만 제공됩니다. 저장된 허용, 작업 허용, 짧은 읽기는 적용되지 않으며 저장된 거부는 계속 거부합니다.`;
       case "pt-BR":
-        return `Cada uso pergunta a você, e só Só desta vez ou Agora não são oferecidos. Permissões salvas e de tarefa não se aplicam.`;
+        return `Cada uso pergunta a você, e só Só desta vez ou Agora não são oferecidos. Permissões salvas, de tarefa e leituras curtas não se aplicam, e um Nunca salvo continua recusando.`;
       case "zh-Hans":
-        return `每次使用都会询问你，只提供“仅此一次”或“暂不”。已保存的允许和任务允许不适用。`;
+        return `每次使用都会询问你，只提供“仅此一次”或“暂不”。已保存的允许、任务允许和短读取都不适用，已保存的“从不”仍会拒绝。`;
       case "zh-Hant":
-        return `每次使用都會詢問你，只提供「僅此一次」或「暫時不要」。已儲存的允許與任務允許不適用。`;
+        return `每次使用都會詢問你，只提供「僅此一次」或「暫時不要」。已儲存的允許、任務允許與短讀取都不適用，已儲存的「永不」仍會拒絕。`;
       case "en-XA":
-        return `[Éṽéŕý ûšé ášķš ýöû, áñð öñļý Öñļý ţĥîš ţîɱé öŕ Ñöţ ñöŵ îš öƒƒéŕéð. Šáṽéð áñð ţášķ áļļöŵáñçéš ðö ñöţ áþþļý. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+        return `[Éṽéŕý ûšé ášķš ýöû, áñð öñļý Öñļý ţĥîš ţîɱé öŕ Ñöţ ñöŵ îš öƒƒéŕéð. Šáṽéð áļļöŵáñçéš, ţášķ áļļöŵáñçéš áñð šĥöŕţ ŕéáðš ðö ñöţ áþþļý, áñð á šáṽéð Ñéṽéŕ šţîļļ ŕéƒûšéš. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
       case "ar-XB":
-        return `‮Every use asks you, and only Only this time or Not now is offered. Saved and task allowances do not apply.‬`;
+        return `‮Every use asks you, and only Only this time or Not now is offered. Saved allowances, task allowances and short reads do not apply, and a saved Never still refuses.‬`;
     }
-    return `Every use asks you, and only Only this time or Not now is offered. Saved and task allowances do not apply.`;
+    return `Every use asks you, and only Only this time or Not now is offered. Saved allowances, task allowances and short reads do not apply, and a saved Never still refuses.`;
   }
   function settingsSecretsAccessLineCurrent() {
     switch (currentLanguage()) {
       case "ar":
-        return `كل استخدام يسألك، إلا إذا حفظت «السماح دائمًا» لهذا التشغيل نفسه.`;
+        return `كل استخدام يسألك، إلا إذا حفظت «السماح دائمًا» لهذا التشغيل نفسه أو سمحت به لمهمة أو سمحت بقراءة قصيرة.`;
       case "de":
-        return `Jede Nutzung fragt dich, außer du hast für genau diesen Lauf „Immer erlauben“ gespeichert.`;
+        return `Jede Nutzung fragt dich, außer du hast für genau diesen Lauf „Immer erlauben“ gespeichert, ihn für eine Aufgabe erlaubt oder ein kurzes Lesen erlaubt.`;
       case "es":
-        return `Cada uso te pregunta, salvo que hayas guardado Permitir siempre para esa ejecución exacta.`;
+        return `Cada uso te pregunta, salvo que hayas guardado Permitir siempre para esa ejecución exacta, la hayas permitido para una tarea o hayas permitido una lectura breve.`;
       case "fr":
-        return `Chaque utilisation vous demande, sauf si vous avez enregistré Toujours autoriser pour cette exécution exacte.`;
+        return `Chaque utilisation vous demande, sauf si vous avez enregistré Toujours autoriser pour cette exécution exacte, l’avez autorisée pour une tâche ou avez autorisé une lecture brève.`;
       case "ja":
-        return `使用のたびに確認します。その実行そのものに「常に許可」を保存している場合を除きます。`;
+        return `使用のたびに確認します。その実行そのものに「常に許可」を保存した場合、タスクに許可した場合、短い読み取りを許可した場合を除きます。`;
       case "ko":
-        return `사용할 때마다 묻습니다. 그 실행 그대로에 항상 허용을 저장한 경우는 예외입니다.`;
+        return `사용할 때마다 묻습니다. 그 실행 그대로에 항상 허용을 저장했거나, 작업에 허용했거나, 짧은 읽기를 허용한 경우는 예외입니다.`;
       case "pt-BR":
-        return `Cada uso pergunta a você, a menos que você tenha salvado Permitir sempre para essa execução exata.`;
+        return `Cada uso pergunta a você, a menos que você tenha salvado Permitir sempre para essa execução exata, permitido para uma tarefa ou permitido uma leitura curta.`;
       case "zh-Hans":
-        return `每次使用都会询问你，除非你已为这次完全相同的运行保存了“始终允许”。`;
+        return `每次使用都会询问你，除非你已为这次完全相同的运行保存了“始终允许”、已为某个任务允许，或已允许一次短读取。`;
       case "zh-Hant":
-        return `每次使用都會詢問你，除非你已為這次完全相同的執行儲存了「一律允許」。`;
+        return `每次使用都會詢問你，除非你已為這次完全相同的執行儲存了「一律允許」、已為某個任務允許，或已允許一次短讀取。`;
       case "en-XA":
-        return `[Éáçĥ ûšé ášķš ýöû, ûñļéšš ýöû šáṽéð Åļŵáýš áļļöŵ ƒöŕ ţĥáţ éẋáçţ ŕûñ. ~~~~~~~~~~~~~~~~~~~~~~~]`;
+        return `[Éáçĥ ûšé ášķš ýöû, ûñļéšš ýöû šáṽéð Åļŵáýš áļļöŵ ƒöŕ ţĥáţ éẋáçţ ŕûñ, áļļöŵéð îţ ƒöŕ á ţášķ öŕ áļļöŵéð á šĥöŕţ ŕéáð. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
       case "ar-XB":
-        return `‮Each use asks you, unless you saved Always allow for that exact run.‬`;
+        return `‮Each use asks you, unless you saved Always allow for that exact run, allowed it for a task or allowed a short read.‬`;
     }
-    return `Each use asks you, unless you saved Always allow for that exact run.`;
+    return `Each use asks you, unless you saved Always allow for that exact run, allowed it for a task or allowed a short read.`;
   }
   function settingsSecretsAccessReason(input2) {
     const computer = input2.computer;
@@ -113394,6 +113394,36 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `‮Confirm program access for ‬${name}‮ on ‬${computer}‮.‬`;
     }
     return `Confirm program access for ${name} on ${computer}.`;
+  }
+  function settingsSecretsAccessReasonOn(input2) {
+    const computer = input2.computer;
+    const computers = input2.computers;
+    const name = input2.name;
+    switch (currentLanguage()) {
+      case "ar":
+        return `أكّد وصول البرامج إلى ${name} على ${computer} وعلى ${computers}.`;
+      case "de":
+        return `Bestätige den Programmzugriff für ${name} auf ${computer} und ${computers}.`;
+      case "es":
+        return `Confirma el acceso de programas para ${name} en ${computer} y en ${computers}.`;
+      case "fr":
+        return `Confirmez l’accès des programmes pour ${name} sur ${computer} et sur ${computers}.`;
+      case "ja":
+        return `${name} のプログラムアクセスを ${computer} と ${computers} で確認してください。`;
+      case "ko":
+        return `${computer}와 ${computers}에서 ${name}의 프로그램 접근을 확인하세요.`;
+      case "pt-BR":
+        return `Confirme o acesso de programas para ${name} em ${computer} e em ${computers}.`;
+      case "zh-Hans":
+        return `请确认 ${name} 在 ${computer} 和 ${computers} 上的程序访问。`;
+      case "zh-Hant":
+        return `請確認 ${name} 在 ${computer} 和 ${computers} 上的程式存取。`;
+      case "en-XA":
+        return `[Çöñƒîŕɱ þŕöĝŕáɱ áççéšš ƒöŕ ${name} öñ ${computer} áñð ${computers}. ~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Confirm program access for ‬${name}‮ on ‬${computer}‮ and ‬${computers}‮.‬`;
+    }
+    return `Confirm program access for ${name} on ${computer} and ${computers}.`;
   }
   function settingsSecretsAccessSaved() {
     switch (currentLanguage()) {
@@ -145364,6 +145394,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     settingsSecretsAccessLineAsk,
     settingsSecretsAccessLineCurrent,
     settingsSecretsAccessReason,
+    settingsSecretsAccessReasonOn,
     settingsSecretsAccessSaved,
     settingsSecretsAccessTitle,
     settingsSecretsAccessUnchanged,
@@ -149956,6 +149987,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "settingsSecretsAccessLineAsk": [],
     "settingsSecretsAccessLineCurrent": [],
     "settingsSecretsAccessReason": ["computer", "name"],
+    "settingsSecretsAccessReasonOn": ["computer", "computers", "name"],
     "settingsSecretsAccessSaved": [],
     "settingsSecretsAccessTitle": ["name"],
     "settingsSecretsAccessUnchanged": [],

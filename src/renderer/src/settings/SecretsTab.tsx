@@ -242,9 +242,7 @@ function SecretsPage() {
           root.current?.querySelector<HTMLElement>("[data-secret-add]")
       : () =>
           (asks
-            ? root.current?.querySelector<HTMLElement>(
-                `[data-secret-asks="${CSS.escape(asks)}"] button`,
-              )
+            ? focusIn(root.current?.querySelector(`[data-secret-asks="${CSS.escape(asks)}"]`))
             : null) ?? root.current?.querySelector<HTMLElement>("[data-secrets-heading]");
     void act({ kind: "answer", pass });
   };
@@ -854,14 +852,24 @@ function OwnSecret({
   );
 }
 
+/** Where focus returns inside a row's asking area: its button, else the checked choice, else the first choice. */
+function focusIn(area: Element | null | undefined): HTMLElement | null {
+  return (
+    area?.querySelector<HTMLElement>("button") ??
+    area?.querySelector<HTMLElement>("input:checked") ??
+    area?.querySelector<HTMLElement>("input") ??
+    null
+  );
+}
+
+/** The pill that stands for every computer that runs work, which no device id can be. */
+const ALL_COMPUTERS = "*";
+
 /**
  * Program access (docs/secrets.md, "Program access"): how a program's use of
  * this secret is approved. Picking another choice asks on the row; the saved
  * choice stays drawn until Change access is confirmed.
  */
-/** The pill that stands for every computer that runs work, which no device id can be. */
-const ALL_COMPUTERS = "*";
-
 function ProgramAccess({
   entry,
   asking,
@@ -886,31 +894,51 @@ function ProgramAccess({
   const shown = entry.computers === "all" ? [ALL_COMPUTERS] : (entry.computers ?? []);
   return (
     <div className="fm-secrets-access" data-secret-access={entry.ref}>
-      <GroupedPills
-        name={m.settingsSecretsAccessLabel()}
-        htmlName={`secret-access-${entry.ref}`}
-        value={entry.access}
-        disabled={busy || !canWrite || note !== undefined || question !== null}
-        options={[
-          { value: "current", label: m.settingsSecretsAccessCurrent() },
-          { value: "ask", label: m.settingsSecretsAccessAsk() },
-          { value: "any", label: m.settingsSecretsAccessAny({ computer }) },
-        ]}
-        onChange={(mode) =>
-          asking.ask(
-            { kind: "set-access", ref: entry.ref, revision: entry.revision, mode },
-            `access:${entry.ref}`,
-            at,
-          )
-        }
-      />
-      <span data-secret-asks={`access:${entry.ref}`} hidden />
+      <div data-secret-asks={`access:${entry.ref}`}>
+        <GroupedPills
+          name={m.settingsSecretsAccessLabel()}
+          htmlName={`secret-access-${entry.ref}`}
+          value={entry.access}
+          disabled={busy || !canWrite || note !== undefined || question !== null}
+          options={[
+            { value: "current", label: m.settingsSecretsAccessCurrent() },
+            { value: "ask", label: m.settingsSecretsAccessAsk() },
+            { value: "any", label: m.settingsSecretsAccessAny({ computer }) },
+          ]}
+          onChange={(mode) =>
+            asking.ask(
+              { kind: "set-access", ref: entry.ref, revision: entry.revision, mode },
+              `access:${entry.ref}`,
+              at,
+            )
+          }
+        />
+      </div>
       {note && <p className="fm-secrets-kept-note">{note}</p>}
       {entry.access === "any" && (
         <p className="fm-secrets-kept-note">{m.settingsSecretsAccessAnyNote({ computer })}</p>
       )}
-      {entry.access === "any" && work.length > 0 && (
-        <div data-secret-computers={entry.ref}>
+      {entry.access === "any" && (
+        <div className="fm-secrets-actions">
+          <span data-secret-asks={`end-access:${entry.ref}`}>
+            <Button
+              variant="secondary"
+              off={busy || !canWrite || note !== undefined || question !== null}
+              onClick={() =>
+                asking.ask(
+                  { kind: "set-access", ref: entry.ref, revision: entry.revision, mode: "current" },
+                  `end-access:${entry.ref}`,
+                  at,
+                )
+              }
+            >
+              {SECRETS_WORDS.end}
+            </Button>
+          </span>
+        </div>
+      )}
+      {entry.access === "any" && (work.length > 0 || entry.computers !== undefined) && (
+        <div data-secret-computers={entry.ref} data-secret-asks={`computers:${entry.ref}`}>
           {/* The group names itself to a screen reader; this line is the same words for the eye. */}
           <p className="fm-secrets-kept-note" aria-hidden="true">
             {m.settingsSecretsAccessComputers()}
@@ -936,7 +964,7 @@ function ProgramAccess({
                   mode: "any",
                   ...(computers ? { computers } : {}),
                 },
-                `access:${entry.ref}`,
+                `computers:${entry.ref}`,
                 at,
               );
             }}

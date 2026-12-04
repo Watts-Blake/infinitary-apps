@@ -4627,9 +4627,10 @@
 "settingsSecretsAccessLineAny" = "Infinitary が %1$@ で実行するどのプログラムも、どのタスクからでも、確認なしでこのシークレットを受け取ります。保存済みの「拒否」や「確認」が引き続き優先されます。";
 "settingsSecretsAccessLineAnyAll" = "Infinitary が %1$@ と、後から追加されたものを含む作業を実行するすべてのコンピュータで実行するどのプログラムも、どのタスクからでも、確認なしでこのシークレットを受け取ります。保存済みの「拒否」や「確認」が引き続き優先されます。";
 "settingsSecretsAccessLineAnyChosen" = "Infinitary が %1$@ と、選んだ作業を実行するコンピュータで実行するどのプログラムも、どのタスクからでも、確認なしでこのシークレットを受け取ります。保存済みの「拒否」や「確認」が引き続き優先されます。";
-"settingsSecretsAccessLineAsk" = "使用のたびに確認し、「今回のみ」か「今はしない」だけが表示されます。保存した許可やタスクの許可は適用されません。";
-"settingsSecretsAccessLineCurrent" = "使用のたびに確認します。その実行そのものに「常に許可」を保存している場合を除きます。";
+"settingsSecretsAccessLineAsk" = "使用のたびに確認し、「今回のみ」か「今はしない」だけが表示されます。保存した許可、タスクの許可、短い読み取りは適用されず、保存済みの「拒否」は引き続き拒否します。";
+"settingsSecretsAccessLineCurrent" = "使用のたびに確認します。その実行そのものに「常に許可」を保存した場合、タスクに許可した場合、短い読み取りを許可した場合を除きます。";
 "settingsSecretsAccessReason" = "%1$@ での %2$@ のプログラムのアクセスを確認してください。";
+"settingsSecretsAccessReasonOn" = "%3$@ のプログラムアクセスを %1$@ と %2$@ で確認してください。";
 "settingsSecretsAccessSaved" = "プログラムのアクセスを保存しました。";
 "settingsSecretsAccessTitle" = "%1$@ のプログラムのアクセスを変更しますか？";
 "settingsSecretsAccessUnchanged" = "プログラムのアクセスは変更されませんでした。確認に失敗したか、決める間にシークレットや保存済みの判断が変わりました。";

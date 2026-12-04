@@ -30,6 +30,7 @@ export type ProgramAccessHost = {
     reason: string,
     revision: number,
     any: AnyProgramGrant[],
+    bound: { ref: string; revision: string }[],
   ) => Promise<boolean>;
 };
 
@@ -66,15 +67,32 @@ export async function offerProgramAccess(
     return;
   const computer = m.placeThisComputer();
   const name = secretName(identitiesOf(entries), entry.ref);
+  // The proposed destinations, named as the native prompt and the row's question both say them.
+  const labels = host.computers();
+  const destinations =
+    chosen === "all"
+      ? m.settingsSecretsAccessComputersAll()
+      : chosen
+        ? chosen.map((id) => labels.find((one) => one.id === id)?.label ?? id).join(", ")
+        : undefined;
   const lines = {
-    current: m.settingsSecretsAccessLineCurrent(),
-    ask: m.settingsSecretsAccessLineAsk(),
-    any:
+    current: [m.settingsSecretsAccessLineCurrent()],
+    ask: [m.settingsSecretsAccessLineAsk()],
+    any: [
       chosen === "all"
         ? m.settingsSecretsAccessLineAnyAll({ computer })
         : chosen
           ? m.settingsSecretsAccessLineAnyChosen({ computer })
           : m.settingsSecretsAccessLineAny({ computer }),
+      // These computers get the value from this one, and a program there can keep and send it.
+      ...(destinations
+        ? [
+            chosen === "all"
+              ? m.settingsSecretsAccessAnyNoteAll()
+              : m.settingsSecretsAccessAnyNoteChosen({ computers: destinations }),
+          ]
+        : []),
+    ],
   }[action.mode];
   const confirm = async () => {
     const now = owner.protected.authority();
@@ -98,16 +116,19 @@ export async function offerProgramAccess(
     const saved = await host.save(
       rules,
       now.devices,
-      m.settingsSecretsAccessReason({ name, computer }),
+      destinations
+        ? m.settingsSecretsAccessReasonOn({ name, computer, computers: destinations })
+        : m.settingsSecretsAccessReason({ name, computer }),
       now.revision,
       any,
+      [{ ref: entry.ref, revision: entry.revision }],
     );
     host.say(saved ? m.settingsSecretsAccessSaved() : m.settingsSecretsAccessUnchanged());
   };
   host.ask(
     entry.ref,
     m.settingsSecretsAccessTitle({ name }),
-    [lines, m.settingsSecretsAccessConfirmLine({ computer })],
+    [...lines, m.settingsSecretsAccessConfirmLine({ computer })],
     { label: m.settingsSecretsAccessConfirm(), run: confirm },
     m.settingsSecretsAccessKeep(),
   );

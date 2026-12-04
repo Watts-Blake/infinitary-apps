@@ -1,5 +1,5 @@
 ---
-source: 488ae2e79e642018
+source: f37c5ac4782b9c53
 title: Segredos
 description: Guarde as senhas e chaves de que sua tripulação precisa, permita cada uso em um cartão e veja o que as usou.
 ---
@@ -131,7 +131,10 @@ Uma decisão salva **Nunca** ou **Perguntar** continua tendo prioridade, e uma e
 Ela cobre só este computador, a menos que você escolha também computadores que executam trabalho.
 Sob a opção, **Também em computadores que executam trabalho** oferece **Todos os computadores**, inclusive os que você adicionar depois, e cada computador que executa trabalho; um programa lá pode guardar e enviar o segredo.
 Ela nunca cobre uma cópia que você faz nem o que um programa faz com o segredo, e um programa que recebe um segredo pode enviá-lo adiante.
-Substituir, esquecer ou restaurar um segredo encerra a sua opção, e uma execução que ela permitiu aparece no histórico de uso como **Permitido pelo acesso de programas**.
+Substituir um segredo encerra **Permitir qualquer programa** para ele, mas **Perguntar sempre** continua salvo; esquecê-lo ou restaurá-lo encerra qualquer um dos dois.
+**Encerrar acesso** na linha também encerra **Permitir qualquer programa**, depois que você confirmar no seu computador.
+Uma execução que ela permitiu aparece no histórico de uso como **Permitido pelo acesso de programas**.
+Seu telefone oferece aprovações e não mostra a escolha de acesso de programas.
 
 ## Aprovar pelo celular {#approve-from-your-phone}
 

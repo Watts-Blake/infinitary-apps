@@ -4627,9 +4627,10 @@
 "settingsSecretsAccessLineAny" = "Infinitary 在 %1$@ 上執行的任何程式，無論來自哪個任務，都會不經詢問地收到此機密。已儲存的「永不」或「詢問」仍然優先。";
 "settingsSecretsAccessLineAnyAll" = "Infinitary 在 %1$@ 以及每台執行任務的電腦（包括之後新增的）上執行的任何程式，無論來自哪個任務，都會不經詢問地收到此機密。已儲存的「永不」或「詢問」仍然優先。";
 "settingsSecretsAccessLineAnyChosen" = "Infinitary 在 %1$@ 以及你選擇的執行任務的電腦上執行的任何程式，無論來自哪個任務，都會不經詢問地收到此機密。已儲存的「永不」或「詢問」仍然優先。";
-"settingsSecretsAccessLineAsk" = "每次使用都會詢問你，只提供「僅此一次」或「暫時不要」。已儲存的允許與任務允許不適用。";
-"settingsSecretsAccessLineCurrent" = "每次使用都會詢問你，除非你已為這次完全相同的執行儲存了「一律允許」。";
+"settingsSecretsAccessLineAsk" = "每次使用都會詢問你，只提供「僅此一次」或「暫時不要」。已儲存的允許、任務允許與短讀取都不適用，已儲存的「永不」仍會拒絕。";
+"settingsSecretsAccessLineCurrent" = "每次使用都會詢問你，除非你已為這次完全相同的執行儲存了「一律允許」、已為某個任務允許，或已允許一次短讀取。";
 "settingsSecretsAccessReason" = "確認 %1$@ 上 %2$@ 的程式存取。";
+"settingsSecretsAccessReasonOn" = "請確認 %3$@ 在 %1$@ 和 %2$@ 上的程式存取。";
 "settingsSecretsAccessSaved" = "程式存取已儲存。";
 "settingsSecretsAccessTitle" = "變更 %1$@ 的程式存取？";
 "settingsSecretsAccessUnchanged" = "程式存取沒有變更。確認失敗，或在你決定期間機密或已儲存的決定發生了變化。";

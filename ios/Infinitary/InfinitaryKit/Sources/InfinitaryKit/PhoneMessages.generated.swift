@@ -4821,6 +4821,7 @@ public enum PhoneMessages {
     public static func `settingsSecretsAccessLineAsk`() -> String { PhoneWords.format("settingsSecretsAccessLineAsk", []) }
     public static func `settingsSecretsAccessLineCurrent`() -> String { PhoneWords.format("settingsSecretsAccessLineCurrent", []) }
     public static func `settingsSecretsAccessReason`(`computer`: String, `name`: String) -> String { PhoneWords.format("settingsSecretsAccessReason", [`computer`, `name`]) }
+    public static func `settingsSecretsAccessReasonOn`(`computer`: String, `computers`: String, `name`: String) -> String { PhoneWords.format("settingsSecretsAccessReasonOn", [`computer`, `computers`, `name`]) }
     public static func `settingsSecretsAccessSaved`() -> String { PhoneWords.format("settingsSecretsAccessSaved", []) }
     public static func `settingsSecretsAccessTitle`(`name`: String) -> String { PhoneWords.format("settingsSecretsAccessTitle", [`name`]) }
     public static func `settingsSecretsAccessUnchanged`() -> String { PhoneWords.format("settingsSecretsAccessUnchanged", []) }
@@ -10634,6 +10635,7 @@ extension PhoneWords {
         "settingsSecretsAccessLineAsk": [],
         "settingsSecretsAccessLineCurrent": [],
         "settingsSecretsAccessReason": ["computer", "name"],
+        "settingsSecretsAccessReasonOn": ["computer", "computers", "name"],
         "settingsSecretsAccessSaved": [],
         "settingsSecretsAccessTitle": ["name"],
         "settingsSecretsAccessUnchanged": [],
