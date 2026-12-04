@@ -145,10 +145,30 @@ test("Program access on a secret's row asks every time, allows any program, and 
     await pressKey(end, "Enter");
     const keep = row.getByRole("button", { name: m.settingsSecretsAccessKeep(), exact: true });
     await pressKey(keep, "Tab");
+    // Deliver the controller's change notification, which removes the question, but hold the
+    // answer's own reply: focus must wait for the choices to be enabled again.
+    await app.evaluate(() => {
+      const settings = (globalThis as SecretsJourneyGlobal).secretsJourney.core.services.secrets;
+      const action = settings.action.bind(settings);
+      const pending = new Promise<void>((resolve) => {
+        (globalThis as { releaseAnswer?: () => void }).releaseAnswer = () => {
+          settings.action = action;
+          resolve();
+        };
+      });
+      settings.action = async (input) => {
+        const view = await action(input);
+        if (input.kind === "answer") await pending;
+        return view;
+      };
+    });
     await pressKey(
       row.getByRole("button", { name: m.settingsSecretsAccessConfirm(), exact: true }),
       "Enter",
     );
+    await expect(keep).toHaveCount(0);
+    await expect(choice(any)).toBeDisabled();
+    await app.evaluate(() => (globalThis as { releaseAnswer?: () => void }).releaseAnswer?.());
     await expect(section.getByRole("status")).toHaveText(m.settingsSecretsAccessSaved());
     await expect(choice(current)).toBeChecked();
     await expect(choice(current)).toBeFocused();

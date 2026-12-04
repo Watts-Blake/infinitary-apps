@@ -20,7 +20,7 @@ function fixture() {
   let during: (() => Promise<void>) | undefined;
   let opened: ProtectedSecrets | undefined;
   let refusing = false;
-  let availableGate: Promise<void> | undefined;
+  let availableGate: { open: Promise<void>; entered: () => void } | undefined;
   const settings = new SecretsSettings({
     open: async (initialize) => {
       const protectedSecrets = await ProtectedSecrets.open({
@@ -32,7 +32,8 @@ function fixture() {
           available: async () => {
             const gate = availableGate;
             availableGate = undefined;
-            await gate;
+            gate?.entered();
+            await gate?.open;
             return true;
           },
           confirm: async () => {
@@ -85,28 +86,35 @@ function fixture() {
     /** Holds the next asynchronous availability check, which a use under preparation awaits. */
     holdNextAvailability: () => {
       let release = () => {};
-      availableGate = new Promise<void>((resolve) => {
+      let entered = () => {};
+      const reached = new Promise<void>((resolve) => {
+        entered = resolve;
+      });
+      const open = new Promise<void>((resolve) => {
         release = resolve;
       });
-      return release;
+      availableGate = { open, entered };
+      return { release, reached };
     },
     /** Holds the next read of the saved secrets' metadata until released. */
     holdNextMetadata: () => {
       let release = () => {};
+      let entered = () => {};
+      const reached = new Promise<void>((resolve) => {
+        entered = resolve;
+      });
       const gate = new Promise<void>((resolve) => {
         release = resolve;
       });
       const target = opened;
       if (!target) throw new Error("Secrets are not open.");
       const real = target.metadata.bind(target);
-      const spy = vi.spyOn(target, "metadata").mockImplementationOnce(async () => {
+      vi.spyOn(target, "metadata").mockImplementationOnce(async () => {
+        entered();
         await gate;
         return real();
       });
-      return () => {
-        release();
-        void spy;
-      };
+      return { release, reached };
     },
     /** Runs while the native confirmation is open, as the person would act elsewhere. */
     whileConfirming: (act: () => Promise<void>) => {
@@ -373,12 +381,15 @@ describe("Program access", () => {
     const { run } = await deployRun(f);
     await run("warm-up", ["--staging"]);
     await f.click(SECRETS_WORDS.deny);
-    const release = f.holdNextAvailability();
+    const hold = f.holdNextAvailability();
     const preparing = run("prepare-1", ["--staging"]);
-    await new Promise((resolve) => setTimeout(resolve, 50));
-    await setAccess(f, "any");
-    await setAccess(f, "current");
-    release();
+    try {
+      await hold.reached;
+      await setAccess(f, "any");
+      await setAccess(f, "current");
+    } finally {
+      hold.release();
+    }
     const waiting = await preparing;
     expect(waiting.state).toBe("waiting");
     await f.click(SECRETS_WORDS.once);
@@ -395,11 +406,14 @@ describe("Program access", () => {
     await run("remove-1", ["--staging"]);
     await f.click(SECRETS_WORDS.always);
     await vi.waitFor(async () => expect((await f.settings.view()).rules).toHaveLength(1));
-    const release = f.holdNextMetadata();
+    const hold = f.holdNextMetadata();
     const removing = f.settings.action({ kind: "save-rules", rules: [] });
-    await new Promise((resolve) => setTimeout(resolve, 50));
-    await setAccess(f, "ask");
-    release();
+    try {
+      await hold.reached;
+      await setAccess(f, "ask");
+    } finally {
+      hold.release();
+    }
     const asked = (await removing).question;
     expect(asked).toBeTruthy();
     const after = await f.answer(asked?.confirm.label ?? "", asked);
@@ -412,6 +426,7 @@ describe("Program access", () => {
     await deployRun(f);
     f.refuseConfirmation();
     const after = await setAccess(f, "any");
+    expect(f.confirms()).toBe(1);
     expect(after.message).toBe(m.settingsSecretsAccessUnchanged());
     expect(after.entries[0]?.access).toBe("current");
   });
