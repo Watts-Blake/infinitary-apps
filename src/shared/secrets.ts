@@ -39,6 +39,24 @@ export const SECRET_STATE_WORDS: Record<z.infer<typeof secretStateSchema>, strin
 export const secretConsumerSchema = z.enum(["usage-report"]);
 export type SecretConsumer = z.infer<typeof secretConsumerSchema>;
 
+/** `current`: today's approvals; `ask`: every run asks; `any`: any program on the first mate's computer. */
+export const SECRET_ACCESS_MODES = ["current", "ask", "any"] as const;
+export const secretAccessSchema = z.enum(SECRET_ACCESS_MODES);
+export type SecretAccess = z.infer<typeof secretAccessSchema>;
+/**
+ * The computers that run work an Allow any program also covers
+ * (docs/secrets.md, "Program access"): every one, including any paired later,
+ * or these device ids. Absent, this computer alone.
+ */
+export const secretComputersSchema = z.union([
+  z.literal("all"),
+  z
+    .array(z.string().regex(/^[A-Za-z0-9-]{1,64}$/))
+    .min(1)
+    .max(32),
+]);
+export type SecretComputers = z.infer<typeof secretComputersSchema>;
+
 export const secretMetadataSchema = z.strictObject({
   ref: secretRefSchema,
   label: z.string(),
@@ -46,6 +64,14 @@ export const secretMetadataSchema = z.strictObject({
   revision: z.string().regex(/^[0-9a-f]{64}$/),
   updatedAt: z.number(),
   environment: z.string(),
+  /**
+   * Program access (docs/secrets.md, "Program access"): how a program's use of
+   * this secret is approved. Absent on a hidden entry and from an older home,
+   * and then no row offers the setting.
+   */
+  access: secretAccessSchema.optional(),
+  /** With `access: "any"`: the computers that run work it covers besides this one. */
+  computers: secretComputersSchema.optional(),
   lastRequest: z.number().nullable(),
   /**
    * The title of the task that made the last request, when the home still
@@ -128,6 +154,8 @@ export const secretHistorySchema = z.strictObject({
    * card (docs/secrets.md, "Allow for this task"), so it has no `approval`.
    */
   forTask: z.literal(true).optional(),
+  /** The secret's Program access allowed any program, so no one approved this run (docs/secrets.md, "Program access"). */
+  anyProgram: z.literal(true).optional(),
   device: z.string().optional(),
   reconciled: z.literal(true).optional(),
   /** Historical metadata imported from a recovery archive, never live authority. */
@@ -199,6 +227,7 @@ export const secretQuestionSchema = z.strictObject({
   about: z.discriminatedUnion("kind", [
     z.strictObject({ kind: z.literal("forget"), ref: secretRefSchema }),
     z.strictObject({ kind: z.literal("rule"), rule: z.string() }),
+    z.strictObject({ kind: z.literal("access"), ref: secretRefSchema }),
     z.strictObject({ kind: z.literal("device"), device: z.string() }),
     z.strictObject({ kind: z.literal("history") }),
   ]),
@@ -242,6 +271,8 @@ export const secretsViewSchema = z.strictObject({
   pairedCopyHere: z.boolean().optional(),
   removalMac: z.string().optional(),
   entries: z.array(secretMetadataSchema),
+  /** The computers that run work, which Allow any program can also cover; absent from an older home. */
+  workComputers: z.array(z.strictObject({ id: z.string(), label: z.string() })).optional(),
   uses: z.array(secretUseSchema),
   rules: z.array(secretRuleSchema),
   history: z.array(secretHistorySchema),
@@ -367,6 +398,14 @@ export const secretActionSchema = z.discriminatedUnion("kind", [
   z.strictObject({ kind: z.literal("end-allowance"), id: z.string() }),
   z.strictObject({ kind: z.literal("save-rules"), rules: z.array(secretRuleSchema) }),
   z.strictObject({ kind: z.literal("forget"), ref: secretRefSchema }),
+  // Program access on a secret's row, bound to the record the row shows (docs/secrets.md, "Program access").
+  z.strictObject({
+    kind: z.literal("set-access"),
+    ref: secretRefSchema,
+    revision: z.string().regex(/^[0-9a-f]{64}$/),
+    mode: secretAccessSchema,
+    computers: secretComputersSchema.optional(),
+  }),
   z.strictObject({ kind: z.literal("delete-history") }),
   z.strictObject({ kind: z.literal("backup-recovery") }),
   z.strictObject({ kind: z.literal("restore-recovery") }),

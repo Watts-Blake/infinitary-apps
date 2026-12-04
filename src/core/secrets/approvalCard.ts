@@ -232,6 +232,7 @@ export function secretApprovalBody(
   notice?: string,
   forTask = false,
   confirms: SecretAllowsWhere = "here",
+  everyTime = false,
 ): string {
   const text = escapeCardText;
   const words = SECRET_APPROVAL_CARD_WORDS;
@@ -272,7 +273,7 @@ export function secretApprovalBody(
     ...use.facts.map((fact) => row(fact.name, text(fact.value))),
   ].join("");
   const runner = run.kind === "program" ? secretProgramName(ask.runner ?? run.program) : "";
-  const lasting = confirms === "here";
+  const lasting = confirms === "here" && !everyTime;
   const choices = [
     choice(SECRETS_WORDS.once, words.once, "once"),
     lasting && forTask && run.kind === "program"

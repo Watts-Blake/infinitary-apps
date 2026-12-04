@@ -131,6 +131,7 @@ describe("Secrets from a window on another computer", () => {
       { kind: "restore-recovery" },
       { kind: "start-over" },
       { kind: "save-rules", rules: [] },
+      { kind: "set-access", ref: entry.ref, revision: entry.revision, mode: "any" },
       { kind: "ask-phone", paired: "a-phone" },
     ];
     for (const action of refused) {
