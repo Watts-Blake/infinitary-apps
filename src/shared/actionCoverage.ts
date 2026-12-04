@@ -508,6 +508,10 @@ export const ACTION_FIELD_EXCEPTIONS: Partial<
       "Withdrawing a use the captain reviewed is the captain's own answer",
     ],
     "kind=save-rules": ["consent", "Which tasks may use which secret is the captain's consent"],
+    "kind=set-access": [
+      "consent",
+      "Which programs may receive a secret without asking is the captain's consent",
+    ],
     "kind=forget": ["destructive", "Forgetting a secret deletes it"],
     "kind=end-allowance": [
       "consent",
@@ -533,7 +537,12 @@ export const ACTION_FIELD_EXCEPTIONS: Partial<
     revision: ["credential", "The record a copy is bound to"],
     request: ["consent", "Names a use the captain reviews or withdraws"],
     rules: ["consent", "Which tasks may use which secret"],
-    ref: ["destructive", "The secret a forget deletes"],
+    ref: ["destructive", "The secret a forget deletes or a Program access choice covers"],
+    mode: ["consent", "How programs may receive the secret: ask each time or allow any"],
+    computers: [
+      "consent",
+      "Which computers that run work may receive the secret without asking is the captain's consent",
+    ],
     device: ["destructive", "The computer a forget ends"],
     paired: ["credential", "The phone the captain approves on"],
     pass: ["credential", "The pass code the captain types"],

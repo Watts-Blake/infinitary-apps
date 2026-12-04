@@ -17,13 +17,16 @@ A no-break space sits between a number and its unit or the percent sign ("1,6 Go
 | account | compte | |
 | agent plugins | plugins d’agent | Only the plugins turned on in the person's coding agent; a panel stays "panneau". |
 | AI-powered agent (what Google's Gmail and Calendar servers serve) | agent basé sur l’IA | "agents d’IA" for AI agents in general. |
+| All computers (Program access scope) | Tous les ordinateurs | Every computer that runs work, including those added later. |
 | Allow (secrets approval button) | « Autoriser » |  |
+| Allow any program (per-secret Program access choice) | Autoriser tout programme | A program started by Infinitary may use this secret without asking on the chosen computers. |
 | Allow for this task (secrets approval button) | Autoriser pour cette tâche | Lets the same program use the secret again within one task. |
 | allowance left | restant | "40 % restant". |
 | Always allow (secrets approval button) | Toujours autoriser | Saves one exact run for any task. |
 | Appearance | Apparence | |
 | Approves secret uses (switch) | Approuve l’utilisation des secrets | The computer's Settings → Devices should show the same words. |
 | Ask before merging | Demander avant de fusionner | |
+| Ask every time (Program access choice) | Toujours demander | Makes each program use of this secret ask. |
 | Asks first | Demande d’abord | |
 | automation | automatisation | The Settings section and each scheduled prompt in it; feminine ("créée par votre second"). |
 | backlog | réserve | A plain word for tasks waiting for your Start. |
@@ -64,6 +67,7 @@ A no-break space sits between a number and its unit or the percent sign ("1,6 Go
 | Done / Got it (a note's button) | Terminé / Compris | |
 | drop (a task) | écarter | "Écartée", kept apart from "abandonner" so each English word keeps one French word. |
 | End access (on a secret's row) | Mettre fin à l’accès | Ends what Allow for this task allowed. |
+| End program access (on a secret's row) | Mettre fin à l’accès des programmes | Ends the per-secret Allow any program setting after confirmation. |
 | error (never said) | what happened | "Fusion impossible", "n’a pas pu", never "erreur". |
 | evidence | éléments | "Éléments divergents", "Ouvrez ses éléments"; plain and countable. |
 | exclusive full screen (a game's display mode) | plein écran exclusif | As games name it in their display settings. |
@@ -123,6 +127,7 @@ A no-break space sits between a number and its unit or the percent sign ("1,6 Go
 | Point at | Désigner | The button; "désignez-la" in a sentence. |
 | PR #N | PR #N | Kept as is, in mono. |
 | Premium / Hard / Normal / Simple (a task's level), Difficulty | Premium / Difficile / Normale / Simple, Difficulté | How hard the task is, never a reasoning word. |
+| Program access (per-secret setting) | Accès des programmes | How programs may use this secret. |
 | project | projet | |
 | prompt (an automation's) | consigne | What the second is told on a schedule, as in "Consigne de la tâche". |
 | provider | fournisseur | |
@@ -188,6 +193,7 @@ A no-break space sits between a number and its unit or the percent sign ("1,6 Go
 | unsafe data reader | lecteur de données non sûres | A crewmate that reads words anyone can write. |
 | Usage (Settings section) | Utilisation | The section's name, as in "Ouvrir Utilisation". |
 | usage record | entrée | One recorded model response in Usage ("entrées avec prix"); "fiche" stays for a task's record and "enregistrement" for a recording. |
+| Use current approvals (Program access choice) | Utiliser les accords actuels | Keeps this secret under the existing approval rules. |
 | Use this client for an AI-powered agent (Google Cloud's checkbox) | « Use this client for an AI-powered agent » | Google's console shows its own translation, which the app cannot check, so the label stays English in quotes. |
 | user (another user account on this computer) | utilisateur | "as {user}" is "sous l’utilisateur {user}", as in "Sous un autre utilisateur". |
 | waiting on others (sub-line under Working) | en attente d'autres personnes | |

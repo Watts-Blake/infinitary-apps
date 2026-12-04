@@ -4860,8 +4860,32 @@ public enum PhoneMessages {
     public static func `settingsSaveRecoveryHint`() -> String { PhoneWords.format("settingsSaveRecoveryHint", []) }
     public static func `settingsSaveReloadFailed`(`hint`: String, `message`: String) -> String { PhoneWords.format("settingsSaveReloadFailed", [`hint`, `message`]) }
     public static func `settingsScreenSections`() -> String { PhoneWords.format("settingsScreenSections", []) }
+    public static func `settingsSecretsAccessAny`(`computer`: String) -> String { PhoneWords.format("settingsSecretsAccessAny", [`computer`]) }
+    public static func `settingsSecretsAccessAnyNote`(`computer`: String) -> String { PhoneWords.format("settingsSecretsAccessAnyNote", [`computer`]) }
+    public static func `settingsSecretsAccessAnyNoteAll`() -> String { PhoneWords.format("settingsSecretsAccessAnyNoteAll", []) }
+    public static func `settingsSecretsAccessAnyNoteChosen`(`computers`: String) -> String { PhoneWords.format("settingsSecretsAccessAnyNoteChosen", [`computers`]) }
+    public static func `settingsSecretsAccessAsk`() -> String { PhoneWords.format("settingsSecretsAccessAsk", []) }
+    public static func `settingsSecretsAccessComputers`() -> String { PhoneWords.format("settingsSecretsAccessComputers", []) }
+    public static func `settingsSecretsAccessComputersAll`() -> String { PhoneWords.format("settingsSecretsAccessComputersAll", []) }
+    public static func `settingsSecretsAccessConfirm`() -> String { PhoneWords.format("settingsSecretsAccessConfirm", []) }
+    public static func `settingsSecretsAccessConfirmLine`(`computer`: String) -> String { PhoneWords.format("settingsSecretsAccessConfirmLine", [`computer`]) }
+    public static func `settingsSecretsAccessCurrent`() -> String { PhoneWords.format("settingsSecretsAccessCurrent", []) }
+    public static func `settingsSecretsAccessEnd`() -> String { PhoneWords.format("settingsSecretsAccessEnd", []) }
+    public static func `settingsSecretsAccessKeep`() -> String { PhoneWords.format("settingsSecretsAccessKeep", []) }
+    public static func `settingsSecretsAccessLabel`() -> String { PhoneWords.format("settingsSecretsAccessLabel", []) }
+    public static func `settingsSecretsAccessLineAny`(`computer`: String) -> String { PhoneWords.format("settingsSecretsAccessLineAny", [`computer`]) }
+    public static func `settingsSecretsAccessLineAnyAll`(`computer`: String) -> String { PhoneWords.format("settingsSecretsAccessLineAnyAll", [`computer`]) }
+    public static func `settingsSecretsAccessLineAnyChosen`(`computer`: String) -> String { PhoneWords.format("settingsSecretsAccessLineAnyChosen", [`computer`]) }
+    public static func `settingsSecretsAccessLineAsk`() -> String { PhoneWords.format("settingsSecretsAccessLineAsk", []) }
+    public static func `settingsSecretsAccessLineCurrent`() -> String { PhoneWords.format("settingsSecretsAccessLineCurrent", []) }
+    public static func `settingsSecretsAccessReason`(`computer`: String, `name`: String) -> String { PhoneWords.format("settingsSecretsAccessReason", [`computer`, `name`]) }
+    public static func `settingsSecretsAccessReasonOn`(`computer`: String, `computers`: String, `name`: String) -> String { PhoneWords.format("settingsSecretsAccessReasonOn", [`computer`, `computers`, `name`]) }
+    public static func `settingsSecretsAccessSaved`() -> String { PhoneWords.format("settingsSecretsAccessSaved", []) }
+    public static func `settingsSecretsAccessTitle`(`name`: String) -> String { PhoneWords.format("settingsSecretsAccessTitle", [`name`]) }
+    public static func `settingsSecretsAccessUnchanged`() -> String { PhoneWords.format("settingsSecretsAccessUnchanged", []) }
     public static func `settingsSecretsAdd`() -> String { PhoneWords.format("settingsSecretsAdd", []) }
     public static func `settingsSecretsAddedWithProgram`() -> String { PhoneWords.format("settingsSecretsAddedWithProgram", []) }
+    public static func `settingsSecretsAllowedByProgramAccess`() -> String { PhoneWords.format("settingsSecretsAllowedByProgramAccess", []) }
     public static func `settingsSecretsAllowedForItsTask`() -> String { PhoneWords.format("settingsSecretsAllowedForItsTask", []) }
     public static func `settingsSecretsAllowedForTaskRow`(`program`: String, `task`: String) -> String { PhoneWords.format("settingsSecretsAllowedForTaskRow", [`program`, `task`]) }
     public static func `settingsSecretsBackupNote`() -> String { PhoneWords.format("settingsSecretsBackupNote", []) }
@@ -10738,8 +10762,32 @@ extension PhoneWords {
         "settingsSaveRecoveryHint": [],
         "settingsSaveReloadFailed": ["hint", "message"],
         "settingsScreenSections": [],
+        "settingsSecretsAccessAny": ["computer"],
+        "settingsSecretsAccessAnyNote": ["computer"],
+        "settingsSecretsAccessAnyNoteAll": [],
+        "settingsSecretsAccessAnyNoteChosen": ["computers"],
+        "settingsSecretsAccessAsk": [],
+        "settingsSecretsAccessComputers": [],
+        "settingsSecretsAccessComputersAll": [],
+        "settingsSecretsAccessConfirm": [],
+        "settingsSecretsAccessConfirmLine": ["computer"],
+        "settingsSecretsAccessCurrent": [],
+        "settingsSecretsAccessEnd": [],
+        "settingsSecretsAccessKeep": [],
+        "settingsSecretsAccessLabel": [],
+        "settingsSecretsAccessLineAny": ["computer"],
+        "settingsSecretsAccessLineAnyAll": ["computer"],
+        "settingsSecretsAccessLineAnyChosen": ["computer"],
+        "settingsSecretsAccessLineAsk": [],
+        "settingsSecretsAccessLineCurrent": [],
+        "settingsSecretsAccessReason": ["computer", "name"],
+        "settingsSecretsAccessReasonOn": ["computer", "computers", "name"],
+        "settingsSecretsAccessSaved": [],
+        "settingsSecretsAccessTitle": ["name"],
+        "settingsSecretsAccessUnchanged": [],
         "settingsSecretsAdd": [],
         "settingsSecretsAddedWithProgram": [],
+        "settingsSecretsAllowedByProgramAccess": [],
         "settingsSecretsAllowedForItsTask": [],
         "settingsSecretsAllowedForTaskRow": ["program", "task"],
         "settingsSecretsBackupNote": [],

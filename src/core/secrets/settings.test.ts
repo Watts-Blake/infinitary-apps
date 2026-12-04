@@ -457,6 +457,7 @@ describe("trusted Secrets settings", () => {
         revision: expect.any(String),
         updatedAt: 1000,
         environment: INPUT.environment,
+        access: "current",
         lastRequest: null,
       },
     ]);

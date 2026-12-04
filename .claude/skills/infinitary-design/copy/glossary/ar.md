@@ -18,7 +18,9 @@ Numbers reach the messages as digits from the runtime, a unit follows the number
 | action (an integration action) | إجراء | Plural "إجراءات". |
 | agent plugins | إضافات الوكلاء | Only the plugins turned on in the person's coding agent; a panel stays "لوحة". |
 | AI-powered agent (what Google's Gmail and Calendar servers serve) | وكيل مدعوم بالذكاء الاصطناعي | "وكلاء الذكاء الاصطناعي" for AI agents in general. |
+| All computers (Program access scope) | كل الأجهزة | Every computer that runs work, including those added later. |
 | Allow (secrets approval button) | «سماح» |  |
+| Allow any program (per-secret Program access choice) | السماح لأي برنامج | A program started by Infinitary may use this secret without asking on the chosen computers. |
 | Allow for this task (secrets approval button) | السماح لهذه المهمة | Lets the same program use the secret again within one task. |
 | Always allow (secrets approval button) | السماح دائمًا | Saves one exact run for any task. |
 | Always use | الاستخدام دائمًا | Quoted «الاستخدام دائمًا» mid-sentence. |
@@ -27,6 +29,7 @@ Numbers reach the messages as digits from the runtime, a unit follows the number
 | Approve and build / Save and defer (a plan card's buttons) | «الموافقة والبناء» / «الحفظ والتأجيل» | |
 | Approves secret uses (switch) | «يوافق على استخدام الأسرار» | The computer's Settings → Devices should show the same words. |
 | Ask before merging (a project's switch) | «السؤال قبل الدمج» | |
+| Ask every time (Program access choice) | اسأل في كل مرة | Makes each program use of this secret ask. |
 | Asks first | يسأل أولًا | |
 | Automation | الأتمتة | |
 | backlog | قائمة المهام المؤجلة | |
@@ -69,6 +72,7 @@ Numbers reach the messages as digits from the runtime, a unit follows the number
 | drop (a task) | إسقاط | "أُسقطت" for "Dropped". |
 | Dynamic routing | التوزيع الديناميكي | |
 | End access (on a secret's row) | إنهاء الوصول | Ends what Allow for this task allowed. |
+| End program access (on a secret's row) | إنهاء وصول البرامج | Ends the per-secret Allow any program setting after confirmation. |
 | error (never said) | تعذّر … | A line says what could not be done ("تعذّر فتح هذه اللوحة."). |
 | estimated (Usage) | تقديري | |
 | evidence | الأدلة | "أدلة متعارضة" for differing evidence. |
@@ -140,6 +144,7 @@ Numbers reach the messages as digits from the runtime, a unit follows the number
 | PR #N | PR #N | Kept as is, in mono. |
 | Premium / Hard / Normal / Simple (a task's level), Difficulty | ممتاز / صعبة / عادية / بسيطة, الصعوبة | How hard the task is, never a reasoning word. |
 | preset (keyboard) | الإعداد المسبق | |
+| Program access (per-secret setting) | وصول البرامج | How programs may use this secret. |
 | project | مشروع | Plural "مشاريع". |
 | prompt (an automation's words) | الرسالة | What the first mate gets. |
 | prototype | تجربة أولية | "نموذج" names a model. |
@@ -205,6 +210,7 @@ Numbers reach the messages as digits from the runtime, a unit follows the number
 | token, credential (never said) | تسجيل الدخول | "رموز" appears only for counted model tokens in Usage. |
 | unsafe data reader | قارئ البيانات غير الآمنة | A crewmate that reads words anyone can write. |
 | Usage | الاستخدام | |
+| Use current approvals (Program access choice) | استخدام الموافقات الحالية | Keeps this secret under the existing approval rules. |
 | Use this client for an AI-powered agent (Google Cloud's checkbox) | «Use this client for an AI-powered agent» | Google's console shows its own translation, which the app cannot check, so the label stays English in quotes. |
 | user (another user account on this computer) | مستخدم | "as {user}" is "باسم {user}", as in "التشغيل باسم مستخدم آخر". |
 | version | نسخة | Said in place of SHA or head. |

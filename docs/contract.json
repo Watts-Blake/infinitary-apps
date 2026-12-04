@@ -85635,6 +85635,23 @@
                         "properties": {
                           "kind": {
                             "type": "string",
+                            "const": "access"
+                          },
+                          "ref": {
+                            "type": "string",
+                            "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$"
+                          }
+                        },
+                        "required": [
+                          "kind",
+                          "ref"
+                        ]
+                      },
+                      {
+                        "type": "object",
+                        "properties": {
+                          "kind": {
+                            "type": "string",
                             "const": "device"
                           },
                           "device": {
@@ -85776,6 +85793,31 @@
                 "environment": {
                   "type": "string"
                 },
+                "access": {
+                  "type": "string",
+                  "enum": [
+                    "current",
+                    "ask",
+                    "any"
+                  ]
+                },
+                "computers": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "const": "all"
+                    },
+                    {
+                      "minItems": 1,
+                      "maxItems": 32,
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "pattern": "^[A-Za-z0-9-]{1,64}$"
+                      }
+                    }
+                  ]
+                },
                 "lastRequest": {
                   "anyOf": [
                     {
@@ -85820,6 +85862,24 @@
                 "updatedAt",
                 "environment",
                 "lastRequest"
+              ]
+            }
+          },
+          "workComputers": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "label": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "id",
+                "label"
               ]
             }
           },
@@ -86031,6 +86091,10 @@
                   "const": true
                 },
                 "forTask": {
+                  "type": "boolean",
+                  "const": true
+                },
+                "anyProgram": {
                   "type": "boolean",
                   "const": true
                 },
@@ -86432,6 +86496,23 @@
                         "properties": {
                           "kind": {
                             "type": "string",
+                            "const": "access"
+                          },
+                          "ref": {
+                            "type": "string",
+                            "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$"
+                          }
+                        },
+                        "required": [
+                          "kind",
+                          "ref"
+                        ]
+                      },
+                      {
+                        "type": "object",
+                        "properties": {
+                          "kind": {
+                            "type": "string",
                             "const": "device"
                           },
                           "device": {
@@ -86573,6 +86654,31 @@
                 "environment": {
                   "type": "string"
                 },
+                "access": {
+                  "type": "string",
+                  "enum": [
+                    "current",
+                    "ask",
+                    "any"
+                  ]
+                },
+                "computers": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "const": "all"
+                    },
+                    {
+                      "minItems": 1,
+                      "maxItems": 32,
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "pattern": "^[A-Za-z0-9-]{1,64}$"
+                      }
+                    }
+                  ]
+                },
                 "lastRequest": {
                   "anyOf": [
                     {
@@ -86617,6 +86723,24 @@
                 "updatedAt",
                 "environment",
                 "lastRequest"
+              ]
+            }
+          },
+          "workComputers": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "label": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "id",
+                "label"
               ]
             }
           },
@@ -86828,6 +86952,10 @@
                   "const": true
                 },
                 "forTask": {
+                  "type": "boolean",
+                  "const": true
+                },
+                "anyProgram": {
                   "type": "boolean",
                   "const": true
                 },
@@ -87402,6 +87530,55 @@
                 "properties": {
                   "kind": {
                     "type": "string",
+                    "const": "set-access"
+                  },
+                  "ref": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$"
+                  },
+                  "revision": {
+                    "type": "string",
+                    "pattern": "^[0-9a-f]{64}$"
+                  },
+                  "mode": {
+                    "type": "string",
+                    "enum": [
+                      "current",
+                      "ask",
+                      "any"
+                    ]
+                  },
+                  "computers": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "const": "all"
+                      },
+                      {
+                        "minItems": 1,
+                        "maxItems": 32,
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "pattern": "^[A-Za-z0-9-]{1,64}$"
+                        }
+                      }
+                    ]
+                  }
+                },
+                "required": [
+                  "kind",
+                  "ref",
+                  "revision",
+                  "mode"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "kind": {
+                    "type": "string",
                     "const": "delete-history"
                   }
                 },
@@ -87693,6 +87870,23 @@
                         "properties": {
                           "kind": {
                             "type": "string",
+                            "const": "access"
+                          },
+                          "ref": {
+                            "type": "string",
+                            "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$"
+                          }
+                        },
+                        "required": [
+                          "kind",
+                          "ref"
+                        ]
+                      },
+                      {
+                        "type": "object",
+                        "properties": {
+                          "kind": {
+                            "type": "string",
                             "const": "device"
                           },
                           "device": {
@@ -87834,6 +88028,31 @@
                 "environment": {
                   "type": "string"
                 },
+                "access": {
+                  "type": "string",
+                  "enum": [
+                    "current",
+                    "ask",
+                    "any"
+                  ]
+                },
+                "computers": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "const": "all"
+                    },
+                    {
+                      "minItems": 1,
+                      "maxItems": 32,
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "pattern": "^[A-Za-z0-9-]{1,64}$"
+                      }
+                    }
+                  ]
+                },
                 "lastRequest": {
                   "anyOf": [
                     {
@@ -87878,6 +88097,24 @@
                 "updatedAt",
                 "environment",
                 "lastRequest"
+              ]
+            }
+          },
+          "workComputers": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "label": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "id",
+                "label"
               ]
             }
           },
@@ -88089,6 +88326,10 @@
                   "const": true
                 },
                 "forTask": {
+                  "type": "boolean",
+                  "const": true
+                },
+                "anyProgram": {
                   "type": "boolean",
                   "const": true
                 },

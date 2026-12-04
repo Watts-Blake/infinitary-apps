@@ -19,13 +19,16 @@ The plural forms are "one" and "other"; menu items that open a dialog end in a s
 | action (an integration action) | Aktion | |
 | agent plugins | Agenten-Plugins | Only the plugins turned on in the person's coding agent; a panel stays "Panel". |
 | AI-powered agent (what Google's Gmail and Calendar servers serve) | KI-gestützter Agent | "KI-Agenten" for AI agents in general. |
+| All computers (Program access scope) | Alle Computer | Every computer that runs work, including those added later. |
 | Allow (secrets approval button) | „Erlauben“ |  |
+| Allow any program (per-secret Program access choice) | Jedes Programm erlauben | A program started by Infinitary may use this secret without asking on the chosen computers. |
 | Allow for this task (secrets approval button) | Für diese Aufgabe erlauben | Lets the same program use the secret again within one task. |
 | allowance reading, as of | Stand | "Stand: vor 5 Min.", "letzter Stand veraltet"; the allowance itself is "gelesen" ("kein Kontingent gelesen"). |
 | Always allow (secrets approval button) | Immer erlauben | Saves one exact run for any task. |
 | Always use | Immer verwenden | Quoted „Immer verwenden“ mid-sentence. |
 | Appearance | Erscheinungsbild | As macOS German names it. |
 | Approves secret uses (switch) | Gibt Geheimnisse frei | The computer's Settings → Devices should show the same words. |
+| Ask every time (Program access choice) | Jedes Mal fragen | Makes each program use of this secret ask. |
 | Asks first | Fragt vorher | |
 | Automation | Automatisierung | The Settings section; one of them is "eine Automatisierung", feminine. |
 | backlog | Backlog | |
@@ -71,6 +74,7 @@ The plural forms are "one" and "other"; menu items that open a dialog end in a s
 | drop (a task) | aufgeben | Kept apart from discard. |
 | Dynamic routing | Dynamische Verteilung | |
 | End access (on a secret's row) | Zugriff beenden | Ends what Allow for this task allowed. |
+| End program access (on a secret's row) | Programmzugriff beenden | Ends the per-secret Allow any program setting after confirmation. |
 | estimated (Usage) | geschätzt | |
 | evidence | Belege | "Widersprüchliche Belege" |
 | exclusive full screen (a game's display mode) | exklusives Vollbild | As games name it in their display settings. |
@@ -134,6 +138,7 @@ The plural forms are "one" and "other"; menu items that open a dialog end in a s
 | PR #N | PR #N | Stays as is, in mono. |
 | Premium / Hard / Normal / Simple (a task's level), Difficulty | Premium / Schwer / Normal / Einfach, Schwierigkeit | How hard the task is, never a reasoning word. |
 | preset (keyboard) | Vorlage | |
+| Program access (per-secret setting) | Programmzugriff | How programs may use this secret. |
 | project | Projekt | |
 | prompt (an automation's words) | Nachricht | What the first mate gets; plain word over "Prompt". |
 | provider | Anbieter | |
@@ -193,6 +198,7 @@ The plural forms are "one" and "other"; menu items that open a dialog end in a s
 | token (a sign-in token a command prints) | Token | Neuter ("das Token"); only in the custom API form, plural "Tokens" for counted model tokens. |
 | unsafe data reader | Leser unsicherer Daten | A crewmate that reads words anyone can write. |
 | Usage | Nutzung | |
+| Use current approvals (Program access choice) | Aktuelle Freigaben nutzen | Keeps this secret under the existing approval rules. |
 | Use this client for an AI-powered agent (Google Cloud's checkbox) | „Use this client for an AI-powered agent“ | Google's console shows its own translation, which the app cannot check, so the label stays English in quotes. |
 | user (another user account on this computer) | Benutzer | "as {user}" is "als {user}"; "Läuft als {user}" for running as that user. |
 | version (replaces SHA, hash) | Version | |

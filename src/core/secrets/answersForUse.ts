@@ -22,7 +22,7 @@ export function answersForUse(context: {
   now: () => number;
   say: (message: string) => void;
   reoffer: (message: string) => Promise<void>;
-  offers: { where: SecretAllowsWhere; short: boolean; forTask: boolean };
+  offers: { where: SecretAllowsWhere; short: boolean; forTask: boolean; everyTime: boolean };
 }): { label: string; run: () => Promise<void>; kind: SecretUseAnswer }[] {
   const { owner, request, refs, ask } = context;
   const digest = context.pending.digest;
@@ -75,7 +75,9 @@ export function answersForUse(context: {
     if (!authority || !ask.operation) return;
     const keys = ask.operations ?? [ask.operation];
     const covers = (rule: Rule) =>
-      refs.includes(rule.secret) && (rule.operation === undefined || keys.includes(rule.operation));
+      !rule.setting &&
+      refs.includes(rule.secret) &&
+      (rule.operation === undefined || keys.includes(rule.operation));
     // An Ask that covers this run would outrank the new Allow; the person just answered it.
     const rules: Rule[] = [
       ...authority.rules.filter((rule) => !(rule.effect === "ask" && covers(rule))),
@@ -87,8 +89,11 @@ export function answersForUse(context: {
         note: runWords(ask.run),
       })),
     ];
+    const kept = await owner.protected.metadata();
+    // The rules above were built from this revision; a newer one must not take them.
+    if (owner.protected.authority()?.revision !== authority.revision) return;
     const proposal = owner.protected.proposeAuthority({
-      rules: withoutKept(rules, await owner.protected.metadata()),
+      rules: withoutKept(rules, kept),
       devices: authority.devices,
     });
     if (!proposal) return;
@@ -115,10 +120,10 @@ export function answersForUse(context: {
   const deny = async () => {
     await owner.requests.deny(request);
   };
-  const { where, short, forTask } = context.offers;
+  const { where, short, forTask, everyTime } = context.offers;
   const allow = (label: string, run: () => Promise<void>, kind: SecretUseAnswer) =>
     [{ label, run, kind }] as const;
-  const lasting = where === "here";
+  const lasting = where === "here" && !everyTime;
   // The footer draws the default last, so this reads Not now, the lasting
   // allow, Allow for this task, then Only this time (INF-7339's plan).
   return [

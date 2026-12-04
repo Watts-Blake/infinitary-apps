@@ -1,5 +1,6 @@
 import { dirname, join, resolve } from "node:path";
 import type { Card } from "@shared/cards";
+import { type DeviceKind, deviceRunsWork } from "@shared/devices";
 import type { Said } from "@shared/i18n/said";
 import type { SecretsInstall } from "@shared/secrets";
 import type { CoreEventSink } from "../events";
@@ -96,8 +97,8 @@ export function startSecrets(options: {
   /** This computer's name, which a refusal sent to another window names. */
   homeName?: () => string | undefined;
   approvingMac?: (paired: string) => boolean;
-  /** A paired device's name, for the feed line a change from its window adds. */
-  computerName?: (device: string) => string | undefined;
+  /** The paired devices: a name for the feed line a change from its window adds, and the computers that run work, which Allow any program can also cover. */
+  devices: { list(): readonly { id: string; name: string; kind: DeviceKind }[] };
   /** Puts a line in the feed. */
   note?: (line: Said) => void;
 }): { secrets: SecretsSettings; secretBrings: SecretBrings } {
@@ -140,9 +141,18 @@ export function startSecrets(options: {
     keyBrings: (nonce) => secretBrings.keyBrings(nonce),
     ...(options.approvingMac ? { approvingMac: options.approvingMac } : {}),
     ...(options.homeName ? { homeName: options.homeName } : {}),
+    workComputers: () =>
+      options.devices
+        .list()
+        .filter((device) => deviceRunsWork(device.kind))
+        .map((device) => ({ id: device.id, label: device.name })),
     changedElsewhere: (change) =>
       options.note?.(
-        secretChangeLine(change, options.computerName?.(change.window) ?? change.window),
+        secretChangeLine(
+          change,
+          options.devices.list().find((device) => device.id === change.window)?.name ??
+            change.window,
+        ),
       ),
   });
   const secretBrings = new SecretBrings({
