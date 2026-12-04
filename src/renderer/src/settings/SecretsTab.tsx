@@ -242,7 +242,9 @@ function SecretsPage() {
           root.current?.querySelector<HTMLElement>("[data-secret-add]")
       : () =>
           (asks
-            ? focusIn(root.current?.querySelector(`[data-secret-asks="${CSS.escape(asks)}"]`))
+            ? // A control that ended its own access or scope is gone; the row's choice stands in.
+              (focusIn(askArea(root.current, asks)) ??
+              focusIn(askArea(root.current, `access:${asks.split(":")[1]}`)))
             : null) ?? root.current?.querySelector<HTMLElement>("[data-secrets-heading]");
     void act({ kind: "answer", pass });
   };
@@ -852,6 +854,10 @@ function OwnSecret({
   );
 }
 
+function askArea(root: ParentNode | null | undefined, key: string): Element | null {
+  return root?.querySelector(`[data-secret-asks="${CSS.escape(key)}"]`) ?? null;
+}
+
 /** Where focus returns inside a row's asking area: its button, else the checked choice, else the first choice. */
 function focusIn(area: Element | null | undefined): HTMLElement | null {
   return (
@@ -932,7 +938,7 @@ function ProgramAccess({
                 )
               }
             >
-              {SECRETS_WORDS.end}
+              {m.settingsSecretsAccessEnd()}
             </Button>
           </span>
         </div>

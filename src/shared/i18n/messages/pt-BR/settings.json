@@ -1391,6 +1391,7 @@
   "settingsSecretsAccessConfirm": "Mudar acesso",
   "settingsSecretsAccessConfirmLine": "Confirme em {computer}.",
   "settingsSecretsAccessCurrent": "Usar as aprovações atuais",
+  "settingsSecretsAccessEnd": "Encerrar acesso de programas",
   "settingsSecretsAccessKeep": "Deixar como está",
   "settingsSecretsAccessLabel": "Acesso de programas",
   "settingsSecretsAccessLineAny": "Qualquer programa que o Infinitary executar em {computer}, de qualquer tarefa, receberá este segredo sem perguntar. Um Nunca ou Perguntar salvo continua tendo prioridade.",

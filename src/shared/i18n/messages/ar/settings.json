@@ -1487,6 +1487,7 @@
   "settingsSecretsAccessConfirm": "تغيير الوصول",
   "settingsSecretsAccessConfirmLine": "أكّد على {computer}.",
   "settingsSecretsAccessCurrent": "استخدام الموافقات الحالية",
+  "settingsSecretsAccessEnd": "إنهاء وصول البرامج",
   "settingsSecretsAccessKeep": "إبقاؤه كما هو",
   "settingsSecretsAccessLabel": "وصول البرامج",
   "settingsSecretsAccessLineAny": "أي برنامج يشغّله Infinitary على {computer}، من أي مهمة، سيستلم هذا السر دون أن يسألك. يبقى «أبدًا» أو «اسأل» المحفوظ هو الأولى.",

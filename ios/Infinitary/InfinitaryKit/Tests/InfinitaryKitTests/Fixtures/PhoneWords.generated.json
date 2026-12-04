@@ -3953,6 +3953,7 @@
   {"said":{"m":"settingsSecretsAccessConfirm"},"words":"Change access"},
   {"said":{"m":"settingsSecretsAccessConfirmLine","a":{"computer":"‹computer›"}},"words":"Confirm on ‹computer›."},
   {"said":{"m":"settingsSecretsAccessCurrent"},"words":"Use current approvals"},
+  {"said":{"m":"settingsSecretsAccessEnd"},"words":"End program access"},
   {"said":{"m":"settingsSecretsAccessKeep"},"words":"Keep it as it is"},
   {"said":{"m":"settingsSecretsAccessLabel"},"words":"Program access"},
   {"said":{"m":"settingsSecretsAccessLineAny","a":{"computer":"‹computer›"}},"words":"Any program Infinitary runs on ‹computer›, from any task, will receive this secret without asking you. A saved Never or Ask still wins."},

@@ -139,6 +139,22 @@ test("Program access on a secret's row asks every time, allows any program, and 
     }, second.request);
     expect(approval).toEqual({ anyProgram: true });
 
+    // End program access revokes the standing grant from the keyboard, and focus stays on the row's choice.
+    const end = row.getByRole("button", { name: m.settingsSecretsAccessEnd(), exact: true });
+    await focusOn(end);
+    await pressKey(end, "Enter");
+    const keep = row.getByRole("button", { name: m.settingsSecretsAccessKeep(), exact: true });
+    await pressKey(keep, "Tab");
+    await pressKey(
+      row.getByRole("button", { name: m.settingsSecretsAccessConfirm(), exact: true }),
+      "Enter",
+    );
+    await expect(section.getByRole("status")).toHaveText(m.settingsSecretsAccessSaved());
+    await expect(choice(current)).toBeChecked();
+    await expect(choice(current)).toBeFocused();
+    expect((await run("access-ended")).state).toBe("waiting");
+    await pick(any);
+
     // Replacing the secret ends the grant: the same run asks again.
     await app.evaluate(async (_electron, entry) => {
       const secrets = (globalThis as SecretsJourneyGlobal).secretsJourney.core.services.secrets;

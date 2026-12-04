@@ -121,9 +121,9 @@ Ici, vous pouvez en **Retirer** une : votre ordinateur vous demande de confirme
 
 Chaque secret que vous avez ajouté a, sur sa ligne dans Réglages → Secrets, un choix **Accès des programmes** :
 
-- **Utiliser les accords actuels** ne change rien : chaque exécution demande, sauf si vous avez enregistré **Toujours autoriser** pour elle.
+- **Utiliser les accords actuels** ne change rien : chaque exécution demande, sauf si vous avez enregistré **Toujours autoriser** pour elle ou l’avez autorisée pour une tâche ou une lecture courte.
 - **Toujours demander** fait demander chaque utilisation, et une carte ne propose alors que **Seulement cette fois** et **Pas maintenant**.
-  Aucune décision enregistrée, autorisation de tâche ni lecture courte ne s’y applique.
+  Aucune autorisation enregistrée, autorisation de tâche ni lecture courte ne s’y applique, et un **Jamais** enregistré refuse toujours.
 - **Autoriser tout programme sur cet ordinateur** laisse tout programme qu’Infinitary lance sur cet ordinateur utiliser le secret depuis n’importe quelle tâche, sans carte, jusqu’à ce que vous choisissiez un autre réglage.
 
 Choisir un autre réglage vous demande de confirmer sur votre ordinateur, et vous ne pouvez le changer que dans la fenêtre d’Infinitary sur cet ordinateur.

@@ -1359,6 +1359,7 @@
   "settingsSecretsAccessConfirm": "Zugriff ändern",
   "settingsSecretsAccessConfirmLine": "Bestätige auf {computer}.",
   "settingsSecretsAccessCurrent": "Aktuelle Freigaben nutzen",
+  "settingsSecretsAccessEnd": "Programmzugriff beenden",
   "settingsSecretsAccessKeep": "Unverändert lassen",
   "settingsSecretsAccessLabel": "Programmzugriff",
   "settingsSecretsAccessLineAny": "Jedes Programm, das Infinitary auf {computer} ausführt, erhält dieses Geheimnis aus jeder Aufgabe ohne Rückfrage. Ein gespeichertes „Nie“ oder „Fragen“ gilt weiterhin vorrangig.",

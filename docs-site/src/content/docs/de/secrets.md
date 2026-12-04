@@ -121,9 +121,9 @@ Hier kannst du eine **entfernen**: Dein Computer bittet dich um eine Bestätigun
 
 Jedes Geheimnis, das du hinzugefügt hast, hat in Einstellungen → Geheimnisse in seiner Zeile die Wahl **Programmzugriff**:
 
-- **Aktuelle Freigaben nutzen** ändert nichts: Jeder Lauf fragt, außer du hast dafür **Immer erlauben** gespeichert.
+- **Aktuelle Freigaben nutzen** ändert nichts: Jeder Lauf fragt, außer du hast dafür **Immer erlauben** gespeichert oder ihn für eine Aufgabe oder ein kurzes Lesen erlaubt.
 - **Jedes Mal fragen** lässt jede Nutzung fragen, und eine Karte bietet dann nur **Nur dieses Mal** und **Nicht jetzt** an.
-  Keine gespeicherte Entscheidung, keine Aufgabenfreigabe und kein kurzes Lesen gilt dafür.
+  Keine gespeicherte Freigabe, keine Aufgabenfreigabe und kein kurzes Lesen gilt dafür, und ein gespeichertes **Nie** lehnt weiterhin ab.
 - **Jedes Programm auf diesem Computer erlauben** lässt jedes Programm, das Infinitary auf diesem Computer startet, das Geheimnis aus jeder Aufgabe ohne Karte nutzen, bis du eine andere Wahl triffst.
 
 Eine andere Wahl bittet dich, auf deinem Computer zu bestätigen, und du kannst sie nur in Infinitarys Fenster auf diesem Computer ändern.

@@ -1327,6 +1327,7 @@
   "settingsSecretsAccessConfirm": "更改访问",
   "settingsSecretsAccessConfirmLine": "请在{computer}上确认。",
   "settingsSecretsAccessCurrent": "使用当前的批准",
+  "settingsSecretsAccessEnd": "结束程序访问",
   "settingsSecretsAccessKeep": "保持原样",
   "settingsSecretsAccessLabel": "程序访问",
   "settingsSecretsAccessLineAny": "Infinitary 在 {computer} 上运行的任何程序，无论来自哪个任务，都会不经询问地收到此机密。已保存的“从不”或“询问”仍然优先。",

@@ -1327,6 +1327,7 @@
   "settingsSecretsAccessConfirm": "變更存取",
   "settingsSecretsAccessConfirmLine": "請在{computer}上確認。",
   "settingsSecretsAccessCurrent": "使用目前的核准",
+  "settingsSecretsAccessEnd": "結束程式存取",
   "settingsSecretsAccessKeep": "維持原樣",
   "settingsSecretsAccessLabel": "程式存取",
   "settingsSecretsAccessLineAny": "Infinitary 在 {computer} 上執行的任何程式，無論來自哪個任務，都會不經詢問地收到此機密。已儲存的「永不」或「詢問」仍然優先。",

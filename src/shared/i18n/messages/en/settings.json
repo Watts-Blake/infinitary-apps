@@ -1359,6 +1359,7 @@
   "settingsSecretsAccessConfirm": "Change access",
   "settingsSecretsAccessConfirmLine": "Confirm on {computer}.",
   "settingsSecretsAccessCurrent": "Use current approvals",
+  "settingsSecretsAccessEnd": "End program access",
   "settingsSecretsAccessKeep": "Keep it as it is",
   "settingsSecretsAccessLabel": "Program access",
   "settingsSecretsAccessLineAny": "Any program Infinitary runs on {computer}, from any task, will receive this secret without asking you. A saved Never or Ask still wins.",

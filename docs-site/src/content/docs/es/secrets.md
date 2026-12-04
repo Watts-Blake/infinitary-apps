@@ -121,9 +121,9 @@ Aquí puedes **Quitar** una: tu computadora te pide confirmar, y la tripulación
 
 Cada secreto que añadiste tiene en su fila de Ajustes → Secretos una opción de **Acceso de programas**:
 
-- **Usar las aprobaciones actuales** no cambia nada: cada ejecución pregunta, salvo que hayas guardado **Permitir siempre** para ella.
+- **Usar las aprobaciones actuales** no cambia nada: cada ejecución pregunta, salvo que hayas guardado **Permitir siempre** para ella o la hayas permitido para una tarea o una lectura breve.
 - **Preguntar siempre** hace que cada uso pregunte, y una tarjeta ofrece entonces solo **Solo esta vez** y **Ahora no**.
-  No se aplica ninguna decisión guardada, permiso de tarea ni lectura breve.
+  No se aplica ningún permiso guardado, permiso de tarea ni lectura breve, y un **No permitir** guardado sigue rechazando.
 - **Permitir cualquier programa en este ordenador** deja que cualquier programa que Infinitary inicie en este ordenador use el secreto desde cualquier tarea, sin tarjeta, hasta que elijas otra opción.
 
 Elegir otra opción te pide confirmar en tu ordenador, y solo puedes cambiarla en la ventana de Infinitary en ese ordenador.

@@ -4622,6 +4622,7 @@
 "settingsSecretsAccessConfirm" = "Zugriff ändern";
 "settingsSecretsAccessConfirmLine" = "Bestätige auf %1$@.";
 "settingsSecretsAccessCurrent" = "Aktuelle Freigaben nutzen";
+"settingsSecretsAccessEnd" = "Programmzugriff beenden";
 "settingsSecretsAccessKeep" = "Unverändert lassen";
 "settingsSecretsAccessLabel" = "Programmzugriff";
 "settingsSecretsAccessLineAny" = "Jedes Programm, das Infinitary auf %1$@ ausführt, erhält dieses Geheimnis aus jeder Aufgabe ohne Rückfrage. Ein gespeichertes „Nie“ oder „Fragen“ gilt weiterhin vorrangig.";

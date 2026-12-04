@@ -121,9 +121,9 @@ Aqui você pode **Remover** uma: seu computador pede que você confirme, e a tri
 
 Cada segredo que você adicionou tem, na sua linha em Ajustes → Segredos, uma escolha de **Acesso de programas**:
 
-- **Usar as aprovações atuais** não muda nada: cada execução pergunta, a menos que você tenha salvado **Permitir sempre** para ela.
+- **Usar as aprovações atuais** não muda nada: cada execução pergunta, a menos que você tenha salvado **Permitir sempre** para ela ou a tenha permitido para uma tarefa ou uma leitura curta.
 - **Perguntar sempre** faz cada uso perguntar, e um cartão oferece então só **Só desta vez** e **Agora não**.
-  Nenhuma decisão salva, permissão de tarefa ou leitura curta vale para ele.
+  Nenhuma permissão salva, permissão de tarefa ou leitura curta vale para ele, e um **Nunca** salvo continua recusando.
 - **Permitir qualquer programa neste computador** deixa qualquer programa que o Infinitary inicia neste computador usar o segredo de qualquer tarefa, sem cartão, até você escolher outra opção.
 
 Escolher outra opção pede que você confirme no seu computador, e você só pode mudá-la na janela do Infinitary nesse computador.

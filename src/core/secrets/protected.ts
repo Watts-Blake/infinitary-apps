@@ -490,6 +490,9 @@ export class ProtectedSecrets implements SecretsBackend {
     // names (docs/secrets.md, "Program access"), and never a bring.
     const revisions = freshOnly ? undefined : revisionsOf(entries);
     const saved = ready.authority.evaluate(refs, recipient.operations, revisions, computer?.id);
+    // Sampled beside the decision, with no await between, so a change during preparation is seen.
+    const writes = () => refs.map((ref) => this.secretWrites.get(ref) ?? 0).join();
+    const written = writes();
     // Only a run here that no saved decision covers can be allowed for its task.
     const forTask =
       asker && !computer && !freshOnly && saved.effect === "ask" && saved.matched.length === 0
@@ -567,8 +570,6 @@ export class ProtectedSecrets implements SecretsBackend {
     // start-over retires this owner. A run under a task allowance stops if that
     // allowance ended before it started.
     const decided = canonical(saved);
-    const writes = () => refs.map((ref) => this.secretWrites.get(ref) ?? 0).join();
-    const written = writes();
     const authorized = () =>
       !this.recovering &&
       !this.retired &&

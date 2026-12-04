@@ -17,6 +17,7 @@ function fixture() {
   const dir = scratchDir("secrets-program-access-");
   const cards: Raised[] = [];
   let confirms = 0;
+  let during: (() => Promise<void>) | undefined;
   const settings = new SecretsSettings({
     open: (initialize) =>
       ProtectedSecrets.open({
@@ -28,6 +29,7 @@ function fixture() {
           available: async () => true,
           confirm: async () => {
             confirms += 1;
+            await during?.();
             return true;
           },
         },
@@ -58,7 +60,18 @@ function fixture() {
     if (!pass) throw new Error("No question on a Settings row answers with that label.");
     return settings.action({ kind: "answer", pass });
   };
-  return { settings, cards, click, answer, dir, confirms: () => confirms };
+  return {
+    settings,
+    cards,
+    click,
+    answer,
+    dir,
+    confirms: () => confirms,
+    /** Runs while the native confirmation is open, as the person would act elsewhere. */
+    whileConfirming: (act: () => Promise<void>) => {
+      during = act;
+    },
+  };
 }
 
 async function deployRun(f: ReturnType<typeof fixture>) {
@@ -261,7 +274,7 @@ describe("Program access", () => {
     expect(used?.anyProgram).toBeUndefined();
   });
 
-  it("End access on a standing grant, once confirmed, makes the next use ask again", async () => {
+  it("choosing Use current approvals over a standing grant, once confirmed, makes the next use ask again", async () => {
     const f = fixture();
     const { run } = await deployRun(f);
     await setAccess(f, "any");
@@ -284,5 +297,49 @@ describe("Program access", () => {
         (await f.settings.view()).history.find((item) => item.request === waiting.request)?.state,
       ).toBe("invalidated"),
     );
+  });
+
+  it("a secret replaced while the native confirmation is open receives no Ask setting", async () => {
+    const f = fixture();
+    await deployRun(f);
+    const row = (await f.settings.view()).entries[0];
+    if (!row) throw new Error("No secret row.");
+    const asked = (
+      await f.settings.action({
+        kind: "set-access",
+        ref: row.ref,
+        revision: row.revision,
+        mode: "ask",
+      })
+    ).question;
+    f.whileConfirming(async () => {
+      await f.settings.put({
+        ref: row.ref,
+        label: row.label,
+        environment: "Staging",
+        value: "replaced-during-confirmation",
+        expectedVersion: row.version,
+        expectedRevision: row.revision,
+      });
+    });
+    const after = await f.answer(m.settingsSecretsAccessConfirm(), asked);
+    expect(after.message).toBe(m.settingsSecretsAccessUnchanged());
+    expect(after.entries[0]?.access).toBe("current");
+  });
+
+  it("removing a saved decision cannot undo an Ask every time chosen while its question was open", async () => {
+    const f = fixture();
+    const { run } = await deployRun(f);
+    await run("remove-1", ["--staging"]);
+    await f.click(SECRETS_WORDS.always);
+    await vi.waitFor(async () => expect((await f.settings.view()).rules).toHaveLength(1));
+    const asked = (await f.settings.action({ kind: "save-rules", rules: [] })).question;
+    expect(asked).toBeTruthy();
+    await setAccess(f, "ask");
+    const pass = asked?.confirm.pass;
+    if (!pass) throw new Error("No confirmation to answer.");
+    const after = await f.settings.action({ kind: "answer", pass });
+    expect(after.rules).toHaveLength(1);
+    expect(after.entries[0]?.access).toBe("ask");
   });
 });

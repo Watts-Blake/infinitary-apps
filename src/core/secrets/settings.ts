@@ -894,7 +894,7 @@ export class SecretsSettings {
           withoutKept(authority.rules, entries).filter((rule) => !rule.setting),
           structuredClone(action.rules),
           entries,
-          authority.rules.filter((rule) => rule.setting),
+          authority,
         );
         break;
       }
@@ -1408,7 +1408,7 @@ export class SecretsSettings {
     current: readonly Rule[],
     next: Rule[],
     entries: readonly { ref: string; label: string; environment?: string }[],
-    settings: Rule[] = [],
+    authority: Authority,
   ): Promise<void> {
     const words = SAVED_DECISION_WORDS;
     const named = identitiesOf(entries);
@@ -1420,16 +1420,15 @@ export class SecretsSettings {
       a.note === b.note;
     const removed = current.filter((rule) => !next.some((one) => same(one, rule)));
     const kept = next.every((rule) => current.some((one) => same(one, rule)));
-    const authority = owner.protected.authority();
     const [rule] = removed;
-    if (!kept || removed.length !== 1 || !rule || !authority) {
+    if (!kept || removed.length !== 1 || !rule) {
       this.message = words.onlyRemove;
       return;
     }
     await this.offerRemoval(owner, authority, removeRule(rule, nameOf(named, rule.secret)), () =>
       this.saveAuthority(
         owner,
-        [...next, ...settings],
+        [...next, ...authority.rules.filter((one) => one.setting)],
         authority.devices,
         "Confirm the exact change to your saved Secrets decisions shown in Infinitary.",
         authority.revision,

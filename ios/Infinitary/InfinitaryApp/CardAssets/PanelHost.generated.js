@@ -113174,6 +113174,33 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     }
     return `Use current approvals`;
   }
+  function settingsSecretsAccessEnd() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `إنهاء وصول البرامج`;
+      case "de":
+        return `Programmzugriff beenden`;
+      case "es":
+        return `Terminar acceso de programas`;
+      case "fr":
+        return `Mettre fin à l’accès des programmes`;
+      case "ja":
+        return `プログラムのアクセスを終了`;
+      case "ko":
+        return `프로그램 접근 끝내기`;
+      case "pt-BR":
+        return `Encerrar acesso de programas`;
+      case "zh-Hans":
+        return `结束程序访问`;
+      case "zh-Hant":
+        return `結束程式存取`;
+      case "en-XA":
+        return `[Éñð þŕöĝŕáɱ áççéšš ~~~~~~]`;
+      case "ar-XB":
+        return `‮End program access‬`;
+    }
+    return `End program access`;
+  }
   function settingsSecretsAccessKeep() {
     switch (currentLanguage()) {
       case "ar":
@@ -145386,6 +145413,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     settingsSecretsAccessConfirm,
     settingsSecretsAccessConfirmLine,
     settingsSecretsAccessCurrent,
+    settingsSecretsAccessEnd,
     settingsSecretsAccessKeep,
     settingsSecretsAccessLabel,
     settingsSecretsAccessLineAny,
@@ -149979,6 +150007,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "settingsSecretsAccessConfirm": [],
     "settingsSecretsAccessConfirmLine": ["computer"],
     "settingsSecretsAccessCurrent": [],
+    "settingsSecretsAccessEnd": [],
     "settingsSecretsAccessKeep": [],
     "settingsSecretsAccessLabel": [],
     "settingsSecretsAccessLineAny": ["computer"],

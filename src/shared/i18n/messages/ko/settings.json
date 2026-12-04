@@ -1321,6 +1321,7 @@
   "settingsSecretsAccessConfirm": "접근 바꾸기",
   "settingsSecretsAccessConfirmLine": "{computer}에서 확인하세요.",
   "settingsSecretsAccessCurrent": "현재 승인 사용",
+  "settingsSecretsAccessEnd": "프로그램 접근 끝내기",
   "settingsSecretsAccessKeep": "그대로 두기",
   "settingsSecretsAccessLabel": "프로그램 접근",
   "settingsSecretsAccessLineAny": "Infinitary가 {computer}에서 실행하는 모든 프로그램은 어떤 작업에서든 묻지 않고 이 비밀 정보를 받습니다. 저장된 거부나 묻기는 계속 우선합니다.",

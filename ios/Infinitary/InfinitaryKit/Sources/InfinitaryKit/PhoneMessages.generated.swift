@@ -4813,6 +4813,7 @@ public enum PhoneMessages {
     public static func `settingsSecretsAccessConfirm`() -> String { PhoneWords.format("settingsSecretsAccessConfirm", []) }
     public static func `settingsSecretsAccessConfirmLine`(`computer`: String) -> String { PhoneWords.format("settingsSecretsAccessConfirmLine", [`computer`]) }
     public static func `settingsSecretsAccessCurrent`() -> String { PhoneWords.format("settingsSecretsAccessCurrent", []) }
+    public static func `settingsSecretsAccessEnd`() -> String { PhoneWords.format("settingsSecretsAccessEnd", []) }
     public static func `settingsSecretsAccessKeep`() -> String { PhoneWords.format("settingsSecretsAccessKeep", []) }
     public static func `settingsSecretsAccessLabel`() -> String { PhoneWords.format("settingsSecretsAccessLabel", []) }
     public static func `settingsSecretsAccessLineAny`(`computer`: String) -> String { PhoneWords.format("settingsSecretsAccessLineAny", [`computer`]) }
@@ -10627,6 +10628,7 @@ extension PhoneWords {
         "settingsSecretsAccessConfirm": [],
         "settingsSecretsAccessConfirmLine": ["computer"],
         "settingsSecretsAccessCurrent": [],
+        "settingsSecretsAccessEnd": [],
         "settingsSecretsAccessKeep": [],
         "settingsSecretsAccessLabel": [],
         "settingsSecretsAccessLineAny": ["computer"],

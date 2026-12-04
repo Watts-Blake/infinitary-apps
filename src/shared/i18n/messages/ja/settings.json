@@ -1327,6 +1327,7 @@
   "settingsSecretsAccessConfirm": "アクセスを変更",
   "settingsSecretsAccessConfirmLine": "{computer}で確認してください。",
   "settingsSecretsAccessCurrent": "現在の承認を使う",
+  "settingsSecretsAccessEnd": "プログラムのアクセスを終了",
   "settingsSecretsAccessKeep": "このままにする",
   "settingsSecretsAccessLabel": "プログラムのアクセス",
   "settingsSecretsAccessLineAny": "Infinitary が {computer} で実行するどのプログラムも、どのタスクからでも、確認なしでこのシークレットを受け取ります。保存済みの「拒否」や「確認」が引き続き優先されます。",
