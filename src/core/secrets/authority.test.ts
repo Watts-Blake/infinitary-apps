@@ -198,6 +198,38 @@ describe("program access", () => {
     );
   });
 
+  it("covers a computer that runs work only where the grant names it, all or listed", async () => {
+    const BUILD = "work-mac-1";
+    const STUDIO = "work-mac-2";
+    const on = (computers: "all" | string[] | undefined) =>
+      opened([], [{ ...grant, ...(computers ? { computers } : {}) }]);
+    const asks = async (computers: "all" | string[] | undefined, at: string | undefined) =>
+      (await on(computers)).evaluate(["staging-deploy"], DEPLOY, revisions, at).effect;
+    expect(await asks(undefined, undefined)).toBe("allow");
+    expect(await asks(undefined, BUILD)).toBe("ask");
+    expect(await asks("all", BUILD)).toBe("allow");
+    expect(await asks("all", undefined)).toBe("allow");
+    expect(await asks([BUILD], BUILD)).toBe("allow");
+    expect(await asks([BUILD], STUDIO)).toBe("ask");
+    expect(await asks([BUILD], undefined)).toBe("allow");
+    const replaced = new Map([["staging-deploy", REPLACED]]);
+    expect((await on("all")).evaluate(["staging-deploy"], DEPLOY, replaced, BUILD).effect).toBe(
+      "ask",
+    );
+  });
+
+  it("refuses a grant whose computers are empty, repeated or not device ids", async () => {
+    const authority = await loaded((await owner(scratchDir("secrets-authority-"))).load);
+    for (const computers of [[], ["work-mac-1", "work-mac-1"], ["not a device id"]]) {
+      const next = authority.proposal({
+        rules: [],
+        devices: [],
+        any: [{ ...grant, computers }],
+      }).authority;
+      expect(await authority.save(next)).toBe("invalid");
+    }
+  });
+
   it("keeps a grant and a setting-marked Ask across a reload, and a later save keeps the grant", async () => {
     const dir = scratchDir("secrets-authority-");
     const { load } = await owner(dir);

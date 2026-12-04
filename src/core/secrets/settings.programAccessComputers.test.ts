@@ -1,0 +1,210 @@
+import { readFile, realpath, writeFile } from "node:fs/promises";
+import { join } from "node:path";
+import type { Card } from "@shared/cards";
+import * as m from "@shared/i18n/messages.generated";
+import { SECRETS_WORDS, type SecretComputers } from "@shared/secrets";
+import { describe, expect, it, vi } from "vitest";
+import { disposableCustody } from "../../../tests/helpers/disposableCustody";
+import { scratchDir } from "../../../tests/helpers/scratchDirs";
+import { SecretUsesThere } from "../helper/secretUses";
+import { ProtectedSecrets } from "./protected";
+import { SecretsSettings } from "./settings";
+
+type Raised = Omit<Card, "author" | "priority" | "status" | "createdAt">;
+
+// Intent: the captain's follow-up on PR #447, "how hard would be to also have
+// an option for allow always on certain or all computers?" (the Program access
+// setting, docs/secrets.md): Allow any program can also cover the computers
+// that run work, every one or a chosen few, and nothing else changes.
+const TOKEN = "ghp_invented-computers-token";
+const BUILD_MAC = { id: "work-mac-1", label: "Build Mac" };
+const STUDIO_MAC = { id: "work-mac-2", label: "Studio Mac" };
+const LATER_MAC = { id: "work-mac-3", label: "Later Mac" };
+const TASK = "deploy-task";
+
+/** The real controller over disposable custody; the computers that run work are the list it is lent. */
+function home() {
+  const custody = disposableCustody();
+  const dir = scratchDir("secrets-access-computers-");
+  const cards: Raised[] = [];
+  const computers = [BUILD_MAC, STUDIO_MAC];
+  const settings = new SecretsSettings({
+    open: (initialize) =>
+      ProtectedSecrets.open({
+        dir,
+        custody,
+        initialize,
+        environment: () => ({}),
+        authentication: { available: async () => true, confirm: async () => true },
+      }),
+    raise: (card) => {
+      cards.push(card);
+    },
+    withdraw: () => {},
+    changed: () => {},
+    taskTitle: () => "Deploy the site",
+    workComputers: () => computers,
+  });
+  return { settings, cards, computers };
+}
+
+/** A computer that runs work, reaching the home only through its two work requests. */
+function workComputer(settings: SecretsSettings, computer: typeof BUILD_MAC) {
+  const context = { task: TASK, computer };
+  let calls = 0;
+  return new SecretUsesThere({
+    home: {
+      list: async () => [],
+      use: (input) => settings.elsewhere(context, structuredClone(input)),
+      take: (request) => {
+        calls += 1;
+        return settings.take(context, request, `take-${calls}`);
+      },
+    },
+    runsDir: scratchDir("secrets-access-computers-runs-"),
+    environment: () => ({ PATH: "/usr/bin:/bin" }),
+  });
+}
+
+async function program() {
+  const cwd = await realpath(scratchDir("secrets-access-computers-task-"));
+  const out = join(cwd, "received.txt");
+  const script = join(cwd, "deploy.sh");
+  await writeFile(script, `printf '%s\\n' "$DEPLOY_TOKEN" >> '${out}'\n`);
+  return {
+    use: (id: string) => ({
+      id,
+      reason: "Deploy the site",
+      cwd,
+      argv: ["/bin/sh", script],
+      env: { DEPLOY_TOKEN: "deploy-token" },
+    }),
+    lines: async () => (await readFile(out, "utf8").catch(() => "")).split("\n").filter(Boolean),
+  };
+}
+
+async function setup() {
+  const h = home();
+  await h.settings.put({
+    ref: "deploy-token",
+    label: "Deploy token",
+    value: TOKEN,
+    expectedVersion: 0,
+    expectedRevision: null,
+    environment: "Production",
+  });
+  const choose = async (computers: SecretComputers | undefined) => {
+    const row = (await h.settings.view()).entries[0];
+    if (!row) throw new Error("No secret row.");
+    const asked = (
+      await h.settings.action({
+        kind: "set-access",
+        ref: row.ref,
+        revision: row.revision,
+        mode: "any",
+        ...(computers ? { computers } : {}),
+      })
+    ).question;
+    const pass = asked?.confirm.pass;
+    if (!pass) return h.settings.view();
+    return h.settings.action({ kind: "answer", pass });
+  };
+  return { ...h, choose, run: await program() };
+}
+
+describe("Allow any program on computers that run work", () => {
+  it("covers every computer that runs work, including one added after, with no card", async () => {
+    const h = await setup();
+    const saved = await h.choose("all");
+    expect(saved.entries[0]).toMatchObject({ access: "any", computers: "all" });
+    const cards = h.cards.length;
+    const build = h.run.use("all-build");
+    const first = await workComputer(h.settings, BUILD_MAC).inject(build);
+    expect(first.state).not.toBe("waiting");
+    h.computers.push(LATER_MAC);
+    const second = await workComputer(h.settings, LATER_MAC).inject(h.run.use("all-later"));
+    expect(second.state).not.toBe("waiting");
+    expect(h.cards).toHaveLength(cards);
+    await vi.waitFor(async () => expect(await h.run.lines()).toEqual([TOKEN, TOKEN]));
+    const history = (await h.settings.view()).history;
+    expect(history.find((item) => item.computer === BUILD_MAC.label)).toMatchObject({
+      anyProgram: true,
+    });
+  });
+
+  it("covers a chosen computer and still asks on one left out", async () => {
+    const h = await setup();
+    await h.choose([BUILD_MAC.id]);
+    const chosen = await workComputer(h.settings, BUILD_MAC).inject(h.run.use("chosen"));
+    expect(chosen.state).not.toBe("waiting");
+    const left = await workComputer(h.settings, STUDIO_MAC).inject(h.run.use("left-out"));
+    expect(left.state).toBe("waiting");
+    expect(h.cards.at(-1)?.body).toContain(STUDIO_MAC.label);
+    await vi.waitFor(async () => expect(await h.run.lines()).toEqual([TOKEN]));
+    // The one left out never received it, even after the chosen one finished.
+    expect(await h.run.lines()).toHaveLength(1);
+  });
+
+  it("keeps a grant for this computer alone off every computer that runs work", async () => {
+    const h = await setup();
+    await h.choose(undefined);
+    const there = await workComputer(h.settings, BUILD_MAC).inject(h.run.use("here-only"));
+    expect(there.state).toBe("waiting");
+    expect(await h.run.lines()).toEqual([]);
+  });
+
+  it("refuses a choice that names a computer that does not run work, and shows the list it chooses from", async () => {
+    const h = await setup();
+    expect((await h.settings.view()).workComputers).toEqual([BUILD_MAC, STUDIO_MAC]);
+    const row = (await h.settings.view()).entries[0];
+    if (!row) throw new Error("No secret row.");
+    const refused = await h.settings.action({
+      kind: "set-access",
+      ref: row.ref,
+      revision: row.revision,
+      mode: "any",
+      computers: ["a-phone"],
+    });
+    expect(refused.message).toBe(SECRETS_WORDS.stale);
+    expect(refused.question ?? null).toBeNull();
+    expect((await h.settings.view()).entries[0]?.access).toBe("current");
+  });
+
+  it("drops the computers with the grant when the secret is replaced", async () => {
+    const h = await setup();
+    await h.choose("all");
+    const row = (await h.settings.view()).entries[0];
+    if (!row) throw new Error("No secret row.");
+    await h.settings.put({
+      ref: row.ref,
+      label: row.label,
+      environment: "Production",
+      value: "replacement-value",
+      expectedVersion: row.version,
+      expectedRevision: row.revision,
+    });
+    expect((await h.settings.view()).entries[0]).toMatchObject({ access: "current" });
+    expect((await h.settings.view()).entries[0]?.computers).toBeUndefined();
+    const there = await workComputer(h.settings, BUILD_MAC).inject(h.run.use("replaced"));
+    expect(there.state).toBe("waiting");
+  });
+
+  it("says the computers in its question and saves them only after confirmation", async () => {
+    const h = await setup();
+    const row = (await h.settings.view()).entries[0];
+    if (!row) throw new Error("No secret row.");
+    const asked = (
+      await h.settings.action({
+        kind: "set-access",
+        ref: row.ref,
+        revision: row.revision,
+        mode: "any",
+        computers: "all",
+      })
+    ).question;
+    expect(asked?.lines).toContain(
+      m.settingsSecretsAccessLineAnyAll({ computer: m.placeThisComputer() }),
+    );
+    expect((await h.settings.view()).entries[0]?.access).toBe("current");
+  });
+});

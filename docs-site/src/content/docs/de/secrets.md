@@ -1,5 +1,5 @@
 ---
-source: bf47a7930d48a300
+source: 488ae2e79e642018
 title: Geheimnisse
 description: Bewahre die Passwörter und Schlüssel auf, die deine Crew braucht, erlaube jede Nutzung auf einer Karte und sieh, was sie genutzt hat.
 ---
@@ -128,7 +128,9 @@ Jedes Geheimnis, das du hinzugefügt hast, hat in Einstellungen → Geheimnisse 
 
 Eine andere Wahl bittet dich, auf deinem Computer zu bestätigen, und du kannst sie nur in Infinitarys Fenster auf diesem Computer ändern.
 Eine gespeicherte Entscheidung **Nie** oder **Fragen** gilt weiterhin vorrangig, und ein Lauf mit mehreren Geheimnissen muss für jedes bestehen.
-Die Wahl deckt nie einen anderen Computer, eine Kopie, die du anfertigst, oder das, was ein Programm mit dem Geheimnis tut, und ein Programm, das ein Geheimnis erhält, kann es weitergeben.
+Sie deckt nur diesen Computer, es sei denn, du wählst auch Computer, die Aufgaben ausführen.
+Unter der Wahl bietet **Auch auf Computern, die Aufgaben ausführen** **Alle Computer** an, auch später hinzugefügte, und jeden einzelnen Computer, der Aufgaben ausführt; ein Programm dort kann das Geheimnis behalten und senden.
+Sie deckt nie eine Kopie, die du anfertigst, oder das, was ein Programm mit dem Geheimnis tut, und ein Programm, das ein Geheimnis erhält, kann es weitergeben.
 Ersetzen, Vergessen oder Wiederherstellen eines Geheimnisses beendet die Wahl, und ein dadurch erlaubter Lauf steht im Nutzungsverlauf als **Durch den Programmzugriff erlaubt**.
 
 ## Vom Telefon aus freigeben {#approve-from-your-phone}

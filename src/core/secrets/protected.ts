@@ -481,10 +481,10 @@ export class ProtectedSecrets implements SecretsBackend {
   ): Promise<Prepared> {
     const refs = entries.map((entry) => entry.ref);
     const authority = ready.authority.authority;
-    // Allow any program covers a program run on this computer and nothing else
-    // (docs/secrets.md, "Program access"): not a computer that runs work, not a bring.
-    const revisions = computer || freshOnly ? undefined : revisionsOf(entries);
-    const saved = ready.authority.evaluate(refs, recipient.operations, revisions);
+    // Allow any program covers a program run, here or on a computer its grant
+    // names (docs/secrets.md, "Program access"), and never a bring.
+    const revisions = freshOnly ? undefined : revisionsOf(entries);
+    const saved = ready.authority.evaluate(refs, recipient.operations, revisions, computer?.id);
     // Only a run here that no saved decision covers can be allowed for its task.
     const forTask =
       asker && !computer && !freshOnly && saved.effect === "ask" && saved.matched.length === 0
@@ -569,7 +569,8 @@ export class ProtectedSecrets implements SecretsBackend {
       !this.retired &&
       this.ready === ready &&
       writes() === written &&
-      canonical(ready.authority.evaluate(refs, recipient.operations, revisions)) === decided &&
+      canonical(ready.authority.evaluate(refs, recipient.operations, revisions, computer?.id)) ===
+        decided &&
       (!covered || this.taskUses.has(covered.id));
     const current = async (): Promise<boolean> => {
       if (!(await this.custodyCurrent()) || !authorized()) return false;
@@ -1248,9 +1249,20 @@ export class ProtectedSecrets implements SecretsBackend {
     });
     if (!input) return { problem: "unavailable" };
     const refs = [...new Set(Object.values(input.env))].sort();
-    for (const ref of refs)
-      if (!(await ready.vault.entry(ref))?.discoverable) return { problem: "secret" };
-    return { decision: ready.authority.evaluate(refs, elsewhereOperation(computer, facts)).effect };
+    const revisions = new Map<string, string>();
+    for (const ref of refs) {
+      const entry = await ready.vault.entry(ref);
+      if (!entry?.discoverable) return { problem: "secret" };
+      revisions.set(ref, entry.revision);
+    }
+    return {
+      decision: ready.authority.evaluate(
+        refs,
+        elsewhereOperation(computer, facts),
+        revisions,
+        computer,
+      ).effect,
+    };
   }
 
   /**

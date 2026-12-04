@@ -39,9 +39,15 @@ export type Rule = {
 /**
  * Allow any program on this computer, for one secret record: the revision is
  * the sealed record's, so a replaced or recreated secret matches no grant and
- * needs no authority write to lose it.
+ * needs no authority write to lose it. `computers` adds the computers that run
+ * work it also covers: every one, including any paired later, or these device
+ * ids. Absent, it covers this computer alone, as a grant saved before it did.
  */
-export type AnyProgramGrant = { secret: string; revision: string };
+export type AnyProgramGrant = {
+  secret: string;
+  revision: string;
+  computers?: "all" | string[];
+};
 
 /**
  * A device enrolled to approve from elsewhere (docs/secrets.md, "Remote
@@ -234,15 +240,22 @@ export class ProtectedAuthority {
    * Never precedes Ask, then Allow; every required secret must pass; no match
    * asks. A run may answer to more than one key (`PreparedRecipient.operations`):
    * a rule naming any of them meets it. `revisions` is each secret's current
-   * record revision, given only for a program run on this computer, the one
-   * delivery Allow any program covers.
+   * record revision, given only for a program run, the one delivery Allow any
+   * program covers; `computer` is the computer that runs work it runs on, and
+   * absent means this one.
    */
   evaluate(
     secrets: string[],
     operation: string | readonly string[],
     revisions?: ReadonlyMap<string, string>,
+    computer?: string,
   ): Evaluation {
-    return evaluateRules(this.current.rules, secrets, operation, anyOf(this.current, revisions));
+    return evaluateRules(
+      this.current.rules,
+      secrets,
+      operation,
+      anyOf(this.current, revisions, computer),
+    );
   }
 
   /** Whether Ask every time is set for any of these secrets. */
@@ -308,11 +321,31 @@ export function liveGrants(
   );
 }
 
-/** The secrets whose granted record is the one in `revisions`. */
-function anyOf(authority: Authority, revisions?: ReadonlyMap<string, string>): ReadonlySet<string> {
+/** The computers that run work a secret's grant also covers, as saved; none for another record of it. */
+export function computersOf(
+  authority: Authority,
+  secret: string,
+  revision: string,
+): "all" | string[] | undefined {
+  return authority.any?.find((grant) => grant.secret === secret && grant.revision === revision)
+    ?.computers;
+}
+
+/** The secrets whose granted record is the one in `revisions` and whose grant covers `computer`. */
+function anyOf(
+  authority: Authority,
+  revisions?: ReadonlyMap<string, string>,
+  computer?: string,
+): ReadonlySet<string> {
   return new Set(
     (authority.any ?? [])
-      .filter((grant) => revisions?.get(grant.secret) === grant.revision)
+      .filter(
+        (grant) =>
+          revisions?.get(grant.secret) === grant.revision &&
+          (computer === undefined ||
+            grant.computers === "all" ||
+            grant.computers?.includes(computer) === true),
+      )
       .map((grant) => grant.secret),
   );
 }
@@ -412,8 +445,18 @@ function validGrants(grants: Authority["any"]): boolean {
     grants.every((grant) => {
       const fresh = validRef(grant.secret) && !seen.has(grant.secret);
       seen.add(grant.secret);
-      return fresh && /^[0-9a-f]{64}$/.test(grant.revision);
+      return fresh && /^[0-9a-f]{64}$/.test(grant.revision) && validComputers(grant.computers);
     })
+  );
+}
+
+function validComputers(computers: AnyProgramGrant["computers"]): boolean {
+  if (computers === undefined || computers === "all") return true;
+  return (
+    Array.isArray(computers) &&
+    computers.length > 0 &&
+    new Set(computers).size === computers.length &&
+    computers.every((id) => /^[A-Za-z0-9-]{1,64}$/.test(id))
   );
 }
 

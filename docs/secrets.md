@@ -492,7 +492,13 @@ A use that meets it offers only Only this time and Not now, never Always allow, 
 
 Allow any program on this computer saves a grant in the authority's `any` list that names the secret and its sealed record's revision (`AnyProgramGrant`).
 It meets a run only when every secret the run names is allowed one of three ways, and it stands only in place of the no-match Ask: a Never, an explicit Ask or an Allow saved for the run still decides first, and a secret that has neither a matching rule nor a grant still asks, so every secret in a use must pass.
-It covers a program the first mate's computer starts, from any task and across restarts, and nothing else: not a computer that runs work, not a bring, not a brokered use, not a short read, not Copy value and not a use that another consent covers, such as a sign-in.
+It covers a program the first mate's computer starts, from any task and across restarts, and nothing else unless the grant names computers: not a bring, not a brokered use, not a short read, not Copy value and not a use that another consent covers, such as a sign-in.
+A grant may also name computers that run work (`computers` on `AnyProgramGrant`): `all`, which includes any paired later, or a list of their device ids.
+Beside Allow any program the row then offers Also on computers that run work, a keyboard-reachable group with All computers and one choice per computer that runs work (the view's `workComputers`), and picking one asks and confirms on this computer as any Program access change does.
+A grant that names no computers covers this computer alone, as one saved before the group did.
+A run on a computer that runs work meets the grant in `checkElsewhere` and in `offerUse`, with the saved decisions, the grant's record revision and that computer's device id, and a Never, an Ask or an Allow saved for the run still decides first.
+The home hands the values to that computer as it does for an approved use, and a program there can keep and send them, which the row says.
+A choice that names a device that does not run work saves nothing.
 Its consent is per secret, so a program that receives a broadly allowed secret can transmit it; the row says so beside the choice.
 The grant is checked again at each of the use's checks, with the saved decisions, so a grant that changed since the card went up ends a waiting use as any saved change does.
 A run it allows starts with no card, no confirmation and no approval line; its journal request carries `anyProgram`, history says Allowed by its program access, and a build that predates the field reads a use with no approval.

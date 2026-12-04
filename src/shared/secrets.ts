@@ -43,6 +43,19 @@ export type SecretConsumer = z.infer<typeof secretConsumerSchema>;
 export const SECRET_ACCESS_MODES = ["current", "ask", "any"] as const;
 export const secretAccessSchema = z.enum(SECRET_ACCESS_MODES);
 export type SecretAccess = z.infer<typeof secretAccessSchema>;
+/**
+ * The computers that run work an Allow any program also covers
+ * (docs/secrets.md, "Program access"): every one, including any paired later,
+ * or these device ids. Absent, this computer alone.
+ */
+export const secretComputersSchema = z.union([
+  z.literal("all"),
+  z
+    .array(z.string().regex(/^[A-Za-z0-9-]{1,64}$/))
+    .min(1)
+    .max(32),
+]);
+export type SecretComputers = z.infer<typeof secretComputersSchema>;
 
 export const secretMetadataSchema = z.strictObject({
   ref: secretRefSchema,
@@ -57,6 +70,8 @@ export const secretMetadataSchema = z.strictObject({
    * and then no row offers the setting.
    */
   access: secretAccessSchema.optional(),
+  /** With `access: "any"`: the computers that run work it covers besides this one. */
+  computers: secretComputersSchema.optional(),
   lastRequest: z.number().nullable(),
   /**
    * The title of the task that made the last request, when the home still
@@ -256,6 +271,8 @@ export const secretsViewSchema = z.strictObject({
   pairedCopyHere: z.boolean().optional(),
   removalMac: z.string().optional(),
   entries: z.array(secretMetadataSchema),
+  /** The computers that run work, which Allow any program can also cover; absent from an older home. */
+  workComputers: z.array(z.strictObject({ id: z.string(), label: z.string() })).optional(),
   uses: z.array(secretUseSchema),
   rules: z.array(secretRuleSchema),
   history: z.array(secretHistorySchema),
@@ -387,6 +404,7 @@ export const secretActionSchema = z.discriminatedUnion("kind", [
     ref: secretRefSchema,
     revision: z.string().regex(/^[0-9a-f]{64}$/),
     mode: secretAccessSchema,
+    computers: secretComputersSchema.optional(),
   }),
   z.strictObject({ kind: z.literal("delete-history") }),
   z.strictObject({ kind: z.literal("backup-recovery") }),

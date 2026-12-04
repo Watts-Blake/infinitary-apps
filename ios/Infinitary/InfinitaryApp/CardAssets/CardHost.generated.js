@@ -112744,6 +112744,61 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     }
     return `Any program Infinitary runs on ${computer}, from any task, can receive and send this secret without asking you first.`;
   }
+  function settingsSecretsAccessAnyNoteAll() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `ويشمل أيضًا كل جهاز يشغّل العمل، بما في ذلك ما يُضاف لاحقًا. يسلّمها هذا الجهاز السر، ويمكن لبرنامج هناك أن يحتفظ به ويرسله.`;
+      case "de":
+        return `Es gilt auch für jeden Computer, der Aufgaben ausführt, auch für später hinzugefügte. Dieser Computer übergibt ihnen das Geheimnis, und ein Programm dort kann es behalten und senden.`;
+      case "es":
+        return `También cubre todos los equipos que ejecutan trabajo, incluidos los que se añadan después. Este equipo les entrega el secreto, y un programa allí puede conservarlo y enviarlo.`;
+      case "fr":
+        return `Cela couvre aussi chaque ordinateur qui exécute du travail, y compris ceux ajoutés plus tard. Cet ordinateur leur remet le secret, et un programme sur place peut le conserver et l’envoyer.`;
+      case "ja":
+        return `後から追加されたものを含む、作業を実行するすべてのコンピュータにも適用されます。このコンピュータがシークレットを渡し、そこでのプログラムはそれを保持して送信できます。`;
+      case "ko":
+        return `나중에 추가된 컴퓨터를 포함해 작업을 실행하는 모든 컴퓨터에도 적용됩니다. 이 컴퓨터가 비밀 정보를 전달하며, 그곳의 프로그램은 이를 보관하고 보낼 수 있습니다.`;
+      case "pt-BR":
+        return `Também vale para todos os computadores que executam trabalho, inclusive os adicionados depois. Este computador entrega o segredo a eles, e um programa lá pode guardá-lo e enviá-lo.`;
+      case "zh-Hans":
+        return `它也适用于每台运行任务的电脑，包括之后添加的。这台电脑会把机密交给它们，那里的程序可以保留并发送它。`;
+      case "zh-Hant":
+        return `它也適用於每台執行任務的電腦，包括之後新增的。這台電腦會把機密交給它們，那裡的程式可以保留並傳送它。`;
+      case "en-XA":
+        return `[Îţ áļšö çöṽéŕš éṽéŕý çöɱþûţéŕ ţĥáţ ŕûñš ŵöŕķ, îñçļûðîñĝ áñý áððéð ļáţéŕ. Ţĥîš çöɱþûţéŕ ĥáñðš ţĥéɱ ţĥé šéçŕéţ, áñð á þŕöĝŕáɱ ţĥéŕé çáñ ķééþ áñð šéñð îţ. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮It also covers every computer that runs work, including any added later. This computer hands them the secret, and a program there can keep and send it.‬`;
+    }
+    return `It also covers every computer that runs work, including any added later. This computer hands them the secret, and a program there can keep and send it.`;
+  }
+  function settingsSecretsAccessAnyNoteChosen(input2) {
+    const computers = input2.computers;
+    switch (currentLanguage()) {
+      case "ar":
+        return `ويشمل أيضًا ${computers}. يسلّمها هذا الجهاز السر، ويمكن لبرنامج هناك أن يحتفظ به ويرسله.`;
+      case "de":
+        return `Es gilt auch für ${computers}. Dieser Computer übergibt ihnen das Geheimnis, und ein Programm dort kann es behalten und senden.`;
+      case "es":
+        return `También cubre ${computers}. Este equipo les entrega el secreto, y un programa allí puede conservarlo y enviarlo.`;
+      case "fr":
+        return `Cela couvre aussi ${computers}. Cet ordinateur leur remet le secret, et un programme sur place peut le conserver et l’envoyer.`;
+      case "ja":
+        return `${computers} にも適用されます。このコンピュータがシークレットを渡し、そこでのプログラムはそれを保持して送信できます。`;
+      case "ko":
+        return `${computers}에도 적용됩니다. 이 컴퓨터가 비밀 정보를 전달하며, 그곳의 프로그램은 이를 보관하고 보낼 수 있습니다.`;
+      case "pt-BR":
+        return `Também vale para ${computers}. Este computador entrega o segredo a eles, e um programa lá pode guardá-lo e enviá-lo.`;
+      case "zh-Hans":
+        return `它也适用于${computers}。这台电脑会把机密交给它们，那里的程序可以保留并发送它。`;
+      case "zh-Hant":
+        return `它也適用於${computers}。這台電腦會把機密交給它們，那裡的程式可以保留並傳送它。`;
+      case "en-XA":
+        return `[Îţ áļšö çöṽéŕš ${computers}. Ţĥîš çöɱþûţéŕ ĥáñðš ţĥéɱ ţĥé šéçŕéţ, áñð á þŕöĝŕáɱ ţĥéŕé çáñ ķééþ áñð šéñð îţ. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮It also covers ‬${computers}‮. This computer hands them the secret, and a program there can keep and send it.‬`;
+    }
+    return `It also covers ${computers}. This computer hands them the secret, and a program there can keep and send it.`;
+  }
   function settingsSecretsAccessAsk() {
     switch (currentLanguage()) {
       case "ar":
@@ -112770,6 +112825,60 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `‮Ask every time‬`;
     }
     return `Ask every time`;
+  }
+  function settingsSecretsAccessComputers() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `وعلى الأجهزة التي تشغّل العمل أيضًا`;
+      case "de":
+        return `Auch auf Computern, die Aufgaben ausführen`;
+      case "es":
+        return `También en equipos que ejecutan trabajo`;
+      case "fr":
+        return `Aussi sur les ordinateurs qui exécutent du travail`;
+      case "ja":
+        return `作業を実行するコンピュータでも`;
+      case "ko":
+        return `작업을 실행하는 컴퓨터에서도`;
+      case "pt-BR":
+        return `Também em computadores que executam trabalho`;
+      case "zh-Hans":
+        return `也包括运行任务的电脑`;
+      case "zh-Hant":
+        return `也包括執行任務的電腦`;
+      case "en-XA":
+        return `[Åļšö öñ çöɱþûţéŕš ţĥáţ ŕûñ ŵöŕķ ~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Also on computers that run work‬`;
+    }
+    return `Also on computers that run work`;
+  }
+  function settingsSecretsAccessComputersAll() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `كل الأجهزة`;
+      case "de":
+        return `Alle Computer`;
+      case "es":
+        return `Todos los equipos`;
+      case "fr":
+        return `Tous les ordinateurs`;
+      case "ja":
+        return `すべてのコンピュータ`;
+      case "ko":
+        return `모든 컴퓨터`;
+      case "pt-BR":
+        return `Todos os computadores`;
+      case "zh-Hans":
+        return `所有电脑`;
+      case "zh-Hant":
+        return `所有電腦`;
+      case "en-XA":
+        return `[Åļļ çöɱþûţéŕš ~~~~~]`;
+      case "ar-XB":
+        return `‮All computers‬`;
+    }
+    return `All computers`;
   }
   function settingsSecretsAccessConfirm() {
     switch (currentLanguage()) {
@@ -112934,6 +113043,62 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `‮Any program Infinitary runs on ‬${computer}‮, from any task, will receive this secret without asking you. A saved Never or Ask still wins.‬`;
     }
     return `Any program Infinitary runs on ${computer}, from any task, will receive this secret without asking you. A saved Never or Ask still wins.`;
+  }
+  function settingsSecretsAccessLineAnyAll(input2) {
+    const computer = input2.computer;
+    switch (currentLanguage()) {
+      case "ar":
+        return `أي برنامج يشغّله Infinitary على ${computer} وعلى كل جهاز يشغّل العمل، بما في ذلك ما يُضاف لاحقًا، ومن أي مهمة، سيستلم هذا السر دون أن يسألك. يبقى «أبدًا» أو «اسأل» المحفوظ هو الأولى.`;
+      case "de":
+        return `Jedes Programm, das Infinitary auf ${computer} und auf jedem Computer ausführt, der Aufgaben ausführt, auch auf später hinzugefügten, erhält dieses Geheimnis aus jeder Aufgabe ohne Rückfrage. Ein gespeichertes „Nie“ oder „Fragen“ gilt weiterhin vorrangig.`;
+      case "es":
+        return `Cualquier programa que Infinitary ejecute en ${computer} y en todos los equipos que ejecutan trabajo, incluidos los que se añadan después, desde cualquier tarea, recibirá este secreto sin preguntarte. Un No permitir o Preguntar guardado sigue teniendo prioridad.`;
+      case "fr":
+        return `Tout programme qu’Infinitary exécute sur ${computer} et sur chaque ordinateur qui exécute du travail, y compris ceux ajoutés plus tard, depuis n’importe quelle tâche, recevra ce secret sans vous demander. Un Jamais ou un Demander enregistré reste prioritaire.`;
+      case "ja":
+        return `Infinitary が ${computer} と、後から追加されたものを含む作業を実行するすべてのコンピュータで実行するどのプログラムも、どのタスクからでも、確認なしでこのシークレットを受け取ります。保存済みの「拒否」や「確認」が引き続き優先されます。`;
+      case "ko":
+        return `Infinitary가 ${computer}와 나중에 추가된 컴퓨터를 포함해 작업을 실행하는 모든 컴퓨터에서 실행하는 모든 프로그램은 어떤 작업에서든 묻지 않고 이 비밀 정보를 받습니다. 저장된 거부나 묻기는 계속 우선합니다.`;
+      case "pt-BR":
+        return `Qualquer programa que o Infinitary executar em ${computer} e em todos os computadores que executam trabalho, inclusive os adicionados depois, de qualquer tarefa, receberá este segredo sem perguntar. Um Nunca ou Perguntar salvo continua tendo prioridade.`;
+      case "zh-Hans":
+        return `Infinitary 在 ${computer} 以及每台运行任务的电脑（包括之后添加的）上运行的任何程序，无论来自哪个任务，都会不经询问地收到此机密。已保存的“从不”或“询问”仍然优先。`;
+      case "zh-Hant":
+        return `Infinitary 在 ${computer} 以及每台執行任務的電腦（包括之後新增的）上執行的任何程式，無論來自哪個任務，都會不經詢問地收到此機密。已儲存的「永不」或「詢問」仍然優先。`;
+      case "en-XA":
+        return `[Åñý þŕöĝŕáɱ Îñƒîñîţáŕý ŕûñš öñ ${computer}, áñð öñ éṽéŕý çöɱþûţéŕ ţĥáţ ŕûñš ŵöŕķ, îñçļûðîñĝ áñý áððéð ļáţéŕ, ƒŕöɱ áñý ţášķ, ŵîļļ ŕéçéîṽé ţĥîš šéçŕéţ ŵîţĥöûţ ášķîñĝ ýöû. Å šáṽéð Ñéṽéŕ öŕ Åšķ šţîļļ ŵîñš. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Any program Infinitary runs on ‬${computer}‮, and on every computer that runs work, including any added later, from any task, will receive this secret without asking you. A saved Never or Ask still wins.‬`;
+    }
+    return `Any program Infinitary runs on ${computer}, and on every computer that runs work, including any added later, from any task, will receive this secret without asking you. A saved Never or Ask still wins.`;
+  }
+  function settingsSecretsAccessLineAnyChosen(input2) {
+    const computer = input2.computer;
+    switch (currentLanguage()) {
+      case "ar":
+        return `أي برنامج يشغّله Infinitary على ${computer} وعلى الأجهزة التي اخترتها والتي تشغّل العمل، ومن أي مهمة، سيستلم هذا السر دون أن يسألك. يبقى «أبدًا» أو «اسأل» المحفوظ هو الأولى.`;
+      case "de":
+        return `Jedes Programm, das Infinitary auf ${computer} und auf den gewählten Computern ausführt, die Aufgaben ausführen, erhält dieses Geheimnis aus jeder Aufgabe ohne Rückfrage. Ein gespeichertes „Nie“ oder „Fragen“ gilt weiterhin vorrangig.`;
+      case "es":
+        return `Cualquier programa que Infinitary ejecute en ${computer} y en los equipos que ejecutan trabajo que elegiste, desde cualquier tarea, recibirá este secreto sin preguntarte. Un No permitir o Preguntar guardado sigue teniendo prioridad.`;
+      case "fr":
+        return `Tout programme qu’Infinitary exécute sur ${computer} et sur les ordinateurs que vous avez choisis qui exécutent du travail, depuis n’importe quelle tâche, recevra ce secret sans vous demander. Un Jamais ou un Demander enregistré reste prioritaire.`;
+      case "ja":
+        return `Infinitary が ${computer} と、選んだ作業を実行するコンピュータで実行するどのプログラムも、どのタスクからでも、確認なしでこのシークレットを受け取ります。保存済みの「拒否」や「確認」が引き続き優先されます。`;
+      case "ko":
+        return `Infinitary가 ${computer}와 선택한 작업 실행 컴퓨터에서 실행하는 모든 프로그램은 어떤 작업에서든 묻지 않고 이 비밀 정보를 받습니다. 저장된 거부나 묻기는 계속 우선합니다.`;
+      case "pt-BR":
+        return `Qualquer programa que o Infinitary executar em ${computer} e nos computadores que executam trabalho que você escolheu, de qualquer tarefa, receberá este segredo sem perguntar. Um Nunca ou Perguntar salvo continua tendo prioridade.`;
+      case "zh-Hans":
+        return `Infinitary 在 ${computer} 以及你选择的运行任务的电脑上运行的任何程序，无论来自哪个任务，都会不经询问地收到此机密。已保存的“从不”或“询问”仍然优先。`;
+      case "zh-Hant":
+        return `Infinitary 在 ${computer} 以及你選擇的執行任務的電腦上執行的任何程式，無論來自哪個任務，都會不經詢問地收到此機密。已儲存的「永不」或「詢問」仍然優先。`;
+      case "en-XA":
+        return `[Åñý þŕöĝŕáɱ Îñƒîñîţáŕý ŕûñš öñ ${computer}, áñð öñ ţĥé çöɱþûţéŕš ýöû çĥöšé ţĥáţ ŕûñ ŵöŕķ, ƒŕöɱ áñý ţášķ, ŵîļļ ŕéçéîṽé ţĥîš šéçŕéţ ŵîţĥöûţ ášķîñĝ ýöû. Å šáṽéð Ñéṽéŕ öŕ Åšķ šţîļļ ŵîñš. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Any program Infinitary runs on ‬${computer}‮, and on the computers you chose that run work, from any task, will receive this secret without asking you. A saved Never or Ask still wins.‬`;
+    }
+    return `Any program Infinitary runs on ${computer}, and on the computers you chose that run work, from any task, will receive this secret without asking you. A saved Never or Ask still wins.`;
   }
   function settingsSecretsAccessLineAsk() {
     switch (currentLanguage()) {
@@ -144971,13 +145136,19 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     settingsScreenSections,
     settingsSecretsAccessAny,
     settingsSecretsAccessAnyNote,
+    settingsSecretsAccessAnyNoteAll,
+    settingsSecretsAccessAnyNoteChosen,
     settingsSecretsAccessAsk,
+    settingsSecretsAccessComputers,
+    settingsSecretsAccessComputersAll,
     settingsSecretsAccessConfirm,
     settingsSecretsAccessConfirmLine,
     settingsSecretsAccessCurrent,
     settingsSecretsAccessKeep,
     settingsSecretsAccessLabel,
     settingsSecretsAccessLineAny,
+    settingsSecretsAccessLineAnyAll,
+    settingsSecretsAccessLineAnyChosen,
     settingsSecretsAccessLineAsk,
     settingsSecretsAccessLineCurrent,
     settingsSecretsAccessReason,
@@ -149557,13 +149728,19 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "settingsScreenSections": [],
     "settingsSecretsAccessAny": ["computer"],
     "settingsSecretsAccessAnyNote": ["computer"],
+    "settingsSecretsAccessAnyNoteAll": [],
+    "settingsSecretsAccessAnyNoteChosen": ["computers"],
     "settingsSecretsAccessAsk": [],
+    "settingsSecretsAccessComputers": [],
+    "settingsSecretsAccessComputersAll": [],
     "settingsSecretsAccessConfirm": [],
     "settingsSecretsAccessConfirmLine": ["computer"],
     "settingsSecretsAccessCurrent": [],
     "settingsSecretsAccessKeep": [],
     "settingsSecretsAccessLabel": [],
     "settingsSecretsAccessLineAny": ["computer"],
+    "settingsSecretsAccessLineAnyAll": ["computer"],
+    "settingsSecretsAccessLineAnyChosen": ["computer"],
     "settingsSecretsAccessLineAsk": [],
     "settingsSecretsAccessLineCurrent": [],
     "settingsSecretsAccessReason": ["computer", "name"],

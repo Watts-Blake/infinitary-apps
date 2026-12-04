@@ -61,6 +61,7 @@ import {
   type ApprovalDevice,
   type Authority,
   accessOf,
+  computersOf,
   liveGrants,
   type Rule,
 } from "./authority";
@@ -143,6 +144,8 @@ export type SecretsSettingsOptions = {
   changedElsewhere?: (change: SecretChangeElsewhere) => void;
   /** This computer's name, which a refusal sent to another window names; absent, its role. */
   homeName?: () => string | undefined;
+  /** The computers that run work, which a secret's Allow any program can also cover (docs/secrets.md, "Program access"). */
+  workComputers?: () => { id: string; label: string }[];
   approvingMac?: (paired: string) => boolean;
   now?: ProtectedSecretsOptions["now"];
 };
@@ -430,7 +433,14 @@ export class SecretsSettings {
           revision,
           updatedAt,
           environment: environment ?? "",
-          ...(discoverable && authority ? { access: accessOf(authority, ref, revision) } : {}),
+          ...(discoverable && authority
+            ? {
+                access: accessOf(authority, ref, revision),
+                ...(computersOf(authority, ref, revision)
+                  ? { computers: computersOf(authority, ref, revision) }
+                  : {}),
+              }
+            : {}),
           ...this.lastUse(history.filter((item) => item.secrets.includes(ref)).at(-1)),
           ...(discoverable
             ? {}
@@ -444,6 +454,7 @@ export class SecretsSettings {
               }),
         }),
       ),
+      ...(this.options.workComputers ? { workComputers: this.options.workComputers() } : {}),
       uses: owner.requests
         .receipts()
         .map((receipt) => receiptView(owner, receipt, historyByRequest)),
@@ -1378,6 +1389,7 @@ export class SecretsSettings {
 
   private offerAccess(owner: Owner, action: Extract<SecretAction, { kind: "set-access" }>) {
     return offerProgramAccess(owner, action, {
+      computers: () => this.options.workComputers?.() ?? [],
       say: (message) => {
         this.message = message;
       },

@@ -529,6 +529,10 @@ export const ACTION_FIELD_EXCEPTIONS: Partial<
     rules: ["consent", "Which tasks may use which secret"],
     ref: ["destructive", "The secret a forget deletes or a Program access choice covers"],
     mode: ["consent", "How programs may receive the secret: ask each time or allow any"],
+    computers: [
+      "consent",
+      "Which computers that run work may receive the secret without asking is the captain's consent",
+    ],
     device: ["destructive", "The computer a forget ends"],
     paired: ["credential", "The phone the captain approves on"],
     pass: ["credential", "The pass code the captain types"],

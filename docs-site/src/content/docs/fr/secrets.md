@@ -1,5 +1,5 @@
 ---
-source: bf47a7930d48a300
+source: 488ae2e79e642018
 title: Secrets
 description: Gardez les mots de passe et les clés dont votre équipage a besoin, autorisez chaque utilisation sur une carte et voyez ce qui les a utilisés.
 ---
@@ -128,7 +128,9 @@ Chaque secret que vous avez ajouté a, sur sa ligne dans Réglages → Secrets, 
 
 Choisir un autre réglage vous demande de confirmer sur votre ordinateur, et vous ne pouvez le changer que dans la fenêtre d’Infinitary sur cet ordinateur.
 Une décision **Jamais** ou **Demander** enregistrée reste prioritaire, et une exécution qui utilise plusieurs secrets doit passer pour chacun.
-Il ne couvre jamais un autre ordinateur, une copie que vous faites ni ce qu’un programme fait du secret, et un programme qui reçoit un secret peut le transmettre.
+Il ne couvre que cet ordinateur, sauf si vous choisissez aussi des ordinateurs qui exécutent du travail.
+Sous le réglage, **Aussi sur les ordinateurs qui exécutent du travail** propose **Tous les ordinateurs**, y compris ceux que vous ajoutez plus tard, et chaque ordinateur qui exécute du travail ; un programme sur place peut conserver et envoyer le secret.
+Il ne couvre jamais une copie que vous faites ni ce qu’un programme fait du secret, et un programme qui reçoit un secret peut le transmettre.
 Remplacer, oublier ou restaurer un secret met fin à son réglage, et une exécution qu’il a autorisée apparaît dans l’historique d’utilisation comme **Autorisé par son accès des programmes**.
 
 ## Approuver depuis votre téléphone {#approve-from-your-phone}

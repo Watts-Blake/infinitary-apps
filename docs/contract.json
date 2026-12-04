@@ -83833,6 +83833,23 @@
                     "any"
                   ]
                 },
+                "computers": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "const": "all"
+                    },
+                    {
+                      "minItems": 1,
+                      "maxItems": 32,
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "pattern": "^[A-Za-z0-9-]{1,64}$"
+                      }
+                    }
+                  ]
+                },
                 "lastRequest": {
                   "anyOf": [
                     {
@@ -83877,6 +83894,24 @@
                 "updatedAt",
                 "environment",
                 "lastRequest"
+              ]
+            }
+          },
+          "workComputers": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "label": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "id",
+                "label"
               ]
             }
           },
@@ -84659,6 +84694,23 @@
                     "any"
                   ]
                 },
+                "computers": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "const": "all"
+                    },
+                    {
+                      "minItems": 1,
+                      "maxItems": 32,
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "pattern": "^[A-Za-z0-9-]{1,64}$"
+                      }
+                    }
+                  ]
+                },
                 "lastRequest": {
                   "anyOf": [
                     {
@@ -84703,6 +84755,24 @@
                 "updatedAt",
                 "environment",
                 "lastRequest"
+              ]
+            }
+          },
+          "workComputers": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "label": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "id",
+                "label"
               ]
             }
           },
@@ -85509,6 +85579,23 @@
                       "ask",
                       "any"
                     ]
+                  },
+                  "computers": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "const": "all"
+                      },
+                      {
+                        "minItems": 1,
+                        "maxItems": 32,
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "pattern": "^[A-Za-z0-9-]{1,64}$"
+                        }
+                      }
+                    ]
                   }
                 },
                 "required": [
@@ -85981,6 +86068,23 @@
                     "any"
                   ]
                 },
+                "computers": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "const": "all"
+                    },
+                    {
+                      "minItems": 1,
+                      "maxItems": 32,
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "pattern": "^[A-Za-z0-9-]{1,64}$"
+                      }
+                    }
+                  ]
+                },
                 "lastRequest": {
                   "anyOf": [
                     {
@@ -86025,6 +86129,24 @@
                 "updatedAt",
                 "environment",
                 "lastRequest"
+              ]
+            }
+          },
+          "workComputers": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "label": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "id",
+                "label"
               ]
             }
           },

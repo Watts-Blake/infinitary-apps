@@ -1,5 +1,5 @@
 ---
-source: bf47a7930d48a300
+source: 488ae2e79e642018
 title: Secretos
 description: Guarda las contraseñas y claves que necesita tu tripulación, permite cada uso en una tarjeta y mira qué las usó.
 ---
@@ -128,7 +128,9 @@ Cada secreto que añadiste tiene en su fila de Ajustes → Secretos una opción 
 
 Elegir otra opción te pide confirmar en tu ordenador, y solo puedes cambiarla en la ventana de Infinitary en ese ordenador.
 Una decisión guardada **Nunca** o **Preguntar** sigue teniendo prioridad, y una ejecución con varios secretos debe pasar por cada uno.
-Nunca cubre otro ordenador, una copia que hagas ni lo que un programa haga con el secreto, y un programa que recibe un secreto puede enviarlo a otro sitio.
+Cubre solo este ordenador, salvo que elijas también equipos que ejecutan trabajo.
+Bajo la opción, **También en equipos que ejecutan trabajo** ofrece **Todos los equipos**, incluidos los que añadas después, y cada equipo que ejecuta trabajo; un programa allí puede conservar y enviar el secreto.
+Nunca cubre una copia que hagas ni lo que un programa haga con el secreto, y un programa que recibe un secreto puede enviarlo a otro sitio.
 Reemplazar, olvidar o restaurar un secreto termina su opción, y una ejecución que permitió aparece en el historial de uso como **Permitido por su acceso de programas**.
 
 ## Aprobar desde tu teléfono {#approve-from-your-phone}

@@ -1,5 +1,6 @@
 import { join } from "node:path";
 import { emptyTranscript } from "@shared/crewTranscript";
+import { deviceRunsWork } from "@shared/devices";
 import { settingFrom } from "@shared/envSettings";
 import { installSshHostName, type KnownForgeHost } from "@shared/forge";
 import { saidLine } from "@shared/i18n/said";
@@ -1094,6 +1095,11 @@ export async function createServices(
     emit,
     homeName,
     computerName: (device) => deviceById(device)?.name,
+    workComputers: () =>
+      devices
+        .list()
+        .filter((device) => deviceRunsWork(device.kind))
+        .map((device) => ({ id: device.id, label: device.name })),
     approvingMac: (id) =>
       workDevices.viewSupports(id, SIGNED_SECRET_REMOVALS) &&
       devices.list().some((device) => device.id === id && device.system === "macos"),

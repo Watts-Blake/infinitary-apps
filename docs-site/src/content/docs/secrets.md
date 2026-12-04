@@ -127,7 +127,9 @@ Each secret you added has a **Program access** choice on its row in Settings →
 
 Choosing another setting asks you to confirm on your computer, and you can change it only in Infinitary's window on that computer.
 A **Never** or **Ask** decision you saved still wins, and a run that uses several secrets must pass for each.
-It never covers another computer, a copy you make or something a program does with the secret, and a program that receives a secret can send it on.
+It covers this computer only, unless you also choose computers that run work.
+Under the setting, **Also on computers that run work** offers **All computers**, including any you add later, and each computer that runs work, and a program there can keep and send the secret.
+It never covers a copy you make or something a program does with the secret, and a program that receives a secret can send it on.
 Replacing, forgetting or restoring a secret ends its setting, and a run it allowed shows in Use history as **Allowed by its program access**.
 
 ## Approve from your phone

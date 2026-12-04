@@ -4805,13 +4805,19 @@ public enum PhoneMessages {
     public static func `settingsScreenSections`() -> String { PhoneWords.format("settingsScreenSections", []) }
     public static func `settingsSecretsAccessAny`(`computer`: String) -> String { PhoneWords.format("settingsSecretsAccessAny", [`computer`]) }
     public static func `settingsSecretsAccessAnyNote`(`computer`: String) -> String { PhoneWords.format("settingsSecretsAccessAnyNote", [`computer`]) }
+    public static func `settingsSecretsAccessAnyNoteAll`() -> String { PhoneWords.format("settingsSecretsAccessAnyNoteAll", []) }
+    public static func `settingsSecretsAccessAnyNoteChosen`(`computers`: String) -> String { PhoneWords.format("settingsSecretsAccessAnyNoteChosen", [`computers`]) }
     public static func `settingsSecretsAccessAsk`() -> String { PhoneWords.format("settingsSecretsAccessAsk", []) }
+    public static func `settingsSecretsAccessComputers`() -> String { PhoneWords.format("settingsSecretsAccessComputers", []) }
+    public static func `settingsSecretsAccessComputersAll`() -> String { PhoneWords.format("settingsSecretsAccessComputersAll", []) }
     public static func `settingsSecretsAccessConfirm`() -> String { PhoneWords.format("settingsSecretsAccessConfirm", []) }
     public static func `settingsSecretsAccessConfirmLine`(`computer`: String) -> String { PhoneWords.format("settingsSecretsAccessConfirmLine", [`computer`]) }
     public static func `settingsSecretsAccessCurrent`() -> String { PhoneWords.format("settingsSecretsAccessCurrent", []) }
     public static func `settingsSecretsAccessKeep`() -> String { PhoneWords.format("settingsSecretsAccessKeep", []) }
     public static func `settingsSecretsAccessLabel`() -> String { PhoneWords.format("settingsSecretsAccessLabel", []) }
     public static func `settingsSecretsAccessLineAny`(`computer`: String) -> String { PhoneWords.format("settingsSecretsAccessLineAny", [`computer`]) }
+    public static func `settingsSecretsAccessLineAnyAll`(`computer`: String) -> String { PhoneWords.format("settingsSecretsAccessLineAnyAll", [`computer`]) }
+    public static func `settingsSecretsAccessLineAnyChosen`(`computer`: String) -> String { PhoneWords.format("settingsSecretsAccessLineAnyChosen", [`computer`]) }
     public static func `settingsSecretsAccessLineAsk`() -> String { PhoneWords.format("settingsSecretsAccessLineAsk", []) }
     public static func `settingsSecretsAccessLineCurrent`() -> String { PhoneWords.format("settingsSecretsAccessLineCurrent", []) }
     public static func `settingsSecretsAccessReason`(`computer`: String, `name`: String) -> String { PhoneWords.format("settingsSecretsAccessReason", [`computer`, `name`]) }
@@ -10612,13 +10618,19 @@ extension PhoneWords {
         "settingsScreenSections": [],
         "settingsSecretsAccessAny": ["computer"],
         "settingsSecretsAccessAnyNote": ["computer"],
+        "settingsSecretsAccessAnyNoteAll": [],
+        "settingsSecretsAccessAnyNoteChosen": ["computers"],
         "settingsSecretsAccessAsk": [],
+        "settingsSecretsAccessComputers": [],
+        "settingsSecretsAccessComputersAll": [],
         "settingsSecretsAccessConfirm": [],
         "settingsSecretsAccessConfirmLine": ["computer"],
         "settingsSecretsAccessCurrent": [],
         "settingsSecretsAccessKeep": [],
         "settingsSecretsAccessLabel": [],
         "settingsSecretsAccessLineAny": ["computer"],
+        "settingsSecretsAccessLineAnyAll": ["computer"],
+        "settingsSecretsAccessLineAnyChosen": ["computer"],
         "settingsSecretsAccessLineAsk": [],
         "settingsSecretsAccessLineCurrent": [],
         "settingsSecretsAccessReason": ["computer", "name"],

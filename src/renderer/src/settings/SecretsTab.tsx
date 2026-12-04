@@ -29,7 +29,7 @@ import {
 } from "react";
 import { openIntegrations, openUsageConnection } from "../app/shellCommands";
 import { useShellStore } from "../app/store";
-import { Badge, Button, GroupedPills, Input, SecretField } from "../design";
+import { Badge, Button, GroupedChecks, GroupedPills, Input, SecretField } from "../design";
 import { thisDesktop } from "../design/core/desktop";
 import { isView } from "../devices/viewWords";
 import { SecretQuestion } from "./SecretQuestion";
@@ -859,6 +859,9 @@ function OwnSecret({
  * this secret is approved. Picking another choice asks on the row; the saved
  * choice stays drawn until Change access is confirmed.
  */
+/** The pill that stands for every computer that runs work, which no device id can be. */
+const ALL_COMPUTERS = "*";
+
 function ProgramAccess({
   entry,
   asking,
@@ -879,6 +882,8 @@ function ProgramAccess({
       ? view.question
       : null;
   const note = onlyThere(there);
+  const work = view.workComputers ?? [];
+  const shown = entry.computers === "all" ? [ALL_COMPUTERS] : (entry.computers ?? []);
   return (
     <div className="fm-secrets-access" data-secret-access={entry.ref}>
       <GroupedPills
@@ -903,6 +908,47 @@ function ProgramAccess({
       {note && <p className="fm-secrets-kept-note">{note}</p>}
       {entry.access === "any" && (
         <p className="fm-secrets-kept-note">{m.settingsSecretsAccessAnyNote({ computer })}</p>
+      )}
+      {entry.access === "any" && work.length > 0 && (
+        <div data-secret-computers={entry.ref}>
+          <GroupedChecks
+            name={m.settingsSecretsAccessComputers()}
+            values={shown}
+            disabled={busy || !canWrite || note !== undefined || question !== null}
+            options={[
+              { value: ALL_COMPUTERS, label: m.settingsSecretsAccessComputersAll() },
+              ...work.map((one) => ({ value: one.id, label: one.label })),
+            ]}
+            onChange={(next) => {
+              // Picking All replaces the list; picking one computer while All is on narrows to it.
+              const picked = next.includes(ALL_COMPUTERS) && entry.computers !== "all";
+              const ids = next.filter((id) => id !== ALL_COMPUTERS);
+              const computers = picked ? "all" : ids.length > 0 ? ids : undefined;
+              asking.ask(
+                {
+                  kind: "set-access",
+                  ref: entry.ref,
+                  revision: entry.revision,
+                  mode: "any",
+                  ...(computers ? { computers } : {}),
+                },
+                `access:${entry.ref}`,
+                at,
+              );
+            }}
+          />
+          {entry.computers === "all" ? (
+            <p className="fm-secrets-kept-note">{m.settingsSecretsAccessAnyNoteAll()}</p>
+          ) : entry.computers ? (
+            <p className="fm-secrets-kept-note">
+              {m.settingsSecretsAccessAnyNoteChosen({
+                computers: entry.computers
+                  .map((id) => work.find((one) => one.id === id)?.label ?? id)
+                  .join(", "),
+              })}
+            </p>
+          ) : null}
+        </div>
       )}
       {question && <SecretQuestion question={question} answering={busy} onAnswer={asking.answer} />}
     </div>

@@ -2,12 +2,20 @@ import { randomUUID } from "node:crypto";
 import * as m from "@shared/i18n/messages.generated";
 import { secretName } from "@shared/secretNames";
 import { SECRETS_WORDS, type SecretAction } from "@shared/secrets";
-import { type AnyProgramGrant, type ApprovalDevice, accessOf, type Rule } from "./authority";
+import {
+  type AnyProgramGrant,
+  type ApprovalDevice,
+  accessOf,
+  computersOf,
+  type Rule,
+} from "./authority";
 import type { ProtectedSecrets } from "./protected";
 import { identitiesOf } from "./settingsUseView";
 
 /** What the Settings controller lends Program access: its status line, its question on a row and its confirmed authority save. */
 export type ProgramAccessHost = {
+  /** The computers that run work, which Allow any program can also cover. */
+  computers: () => { id: string; label: string }[];
   say: (message: string) => void;
   ask: (
     ref: string,
@@ -44,13 +52,29 @@ export async function offerProgramAccess(
     host.say(SECRETS_WORDS.stale);
     return;
   }
-  if (accessOf(authority, entry.ref, entry.revision) === action.mode) return;
+  // A computer list means something only beside Allow any program, and only for computers that run work now.
+  const known = new Set(host.computers().map((one) => one.id));
+  const chosen = action.mode === "any" ? action.computers : undefined;
+  if (chosen !== undefined && chosen !== "all" && !chosen.every((id) => known.has(id))) {
+    host.say(SECRETS_WORDS.stale);
+    return;
+  }
+  if (
+    accessOf(authority, entry.ref, entry.revision) === action.mode &&
+    sameComputers(computersOf(authority, entry.ref, entry.revision), chosen)
+  )
+    return;
   const computer = m.placeThisComputer();
   const name = secretName(identitiesOf(entries), entry.ref);
   const lines = {
     current: m.settingsSecretsAccessLineCurrent(),
     ask: m.settingsSecretsAccessLineAsk(),
-    any: m.settingsSecretsAccessLineAny({ computer }),
+    any:
+      chosen === "all"
+        ? m.settingsSecretsAccessLineAnyAll({ computer })
+        : chosen
+          ? m.settingsSecretsAccessLineAnyChosen({ computer })
+          : m.settingsSecretsAccessLineAny({ computer }),
   }[action.mode];
   const confirm = async () => {
     const now = owner.protected.authority();
@@ -65,7 +89,12 @@ export async function offerProgramAccess(
         ? [...other, { id: randomUUID(), effect: "ask", secret: entry.ref, setting: true }]
         : other;
     const any = (now.any ?? []).filter((grant) => grant.secret !== entry.ref);
-    if (action.mode === "any") any.push({ secret: entry.ref, revision: entry.revision });
+    if (action.mode === "any")
+      any.push({
+        secret: entry.ref,
+        revision: entry.revision,
+        ...(chosen ? { computers: chosen } : {}),
+      });
     const saved = await host.save(
       rules,
       now.devices,
@@ -82,4 +111,10 @@ export async function offerProgramAccess(
     { label: m.settingsSecretsAccessConfirm(), run: confirm },
     m.settingsSecretsAccessKeep(),
   );
+}
+
+function sameComputers(saved: "all" | string[] | undefined, asked: "all" | string[] | undefined) {
+  if (saved === undefined || asked === undefined || saved === "all" || asked === "all")
+    return saved === asked;
+  return saved.length === asked.length && saved.every((id) => asked.includes(id));
 }

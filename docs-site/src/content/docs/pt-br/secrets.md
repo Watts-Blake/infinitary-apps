@@ -1,5 +1,5 @@
 ---
-source: bf47a7930d48a300
+source: 488ae2e79e642018
 title: Segredos
 description: Guarde as senhas e chaves de que sua tripulação precisa, permita cada uso em um cartão e veja o que as usou.
 ---
@@ -128,7 +128,9 @@ Cada segredo que você adicionou tem, na sua linha em Ajustes → Segredos, uma 
 
 Escolher outra opção pede que você confirme no seu computador, e você só pode mudá-la na janela do Infinitary nesse computador.
 Uma decisão salva **Nunca** ou **Perguntar** continua tendo prioridade, e uma execução com vários segredos precisa passar em cada um.
-Ela nunca cobre outro computador, uma cópia que você faz nem o que um programa faz com o segredo, e um programa que recebe um segredo pode enviá-lo adiante.
+Ela cobre só este computador, a menos que você escolha também computadores que executam trabalho.
+Sob a opção, **Também em computadores que executam trabalho** oferece **Todos os computadores**, inclusive os que você adicionar depois, e cada computador que executa trabalho; um programa lá pode guardar e enviar o segredo.
+Ela nunca cobre uma cópia que você faz nem o que um programa faz com o segredo, e um programa que recebe um segredo pode enviá-lo adiante.
 Substituir, esquecer ou restaurar um segredo encerra a sua opção, e uma execução que ela permitiu aparece no histórico de uso como **Permitido pelo acesso de programas**.
 
 ## Aprovar pelo celular {#approve-from-your-phone}

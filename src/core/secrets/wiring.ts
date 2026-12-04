@@ -96,6 +96,8 @@ export function startSecrets(options: {
   /** This computer's name, which a refusal sent to another window names. */
   homeName?: () => string | undefined;
   approvingMac?: (paired: string) => boolean;
+  /** The computers that run work, by device id and name. */
+  workComputers?: () => { id: string; label: string }[];
   /** A paired device's name, for the feed line a change from its window adds. */
   computerName?: (device: string) => string | undefined;
   /** Puts a line in the feed. */
@@ -140,6 +142,7 @@ export function startSecrets(options: {
     keyBrings: (nonce) => secretBrings.keyBrings(nonce),
     ...(options.approvingMac ? { approvingMac: options.approvingMac } : {}),
     ...(options.homeName ? { homeName: options.homeName } : {}),
+    ...(options.workComputers ? { workComputers: options.workComputers } : {}),
     changedElsewhere: (change) =>
       options.note?.(
         secretChangeLine(change, options.computerName?.(change.window) ?? change.window),
