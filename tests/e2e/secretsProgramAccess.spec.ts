@@ -119,7 +119,8 @@ test("Program access on a secret's row asks every time, allows any program, and 
           await (globalThis as SecretsJourneyGlobal).secretsJourney.core.services.secrets.view()
         ).rules.map((rule) => rule.effect),
       );
-    expect(await savedRules()).toEqual(["allow"]);
+    // The Allow is saved by its own authority write, after the run starts; wait for it.
+    await expect.poll(savedRules).toEqual(["allow"]);
     await runFromSearch(app, page, "settings.secrets");
     if (!(await choice(ask).isVisible())) await pressKey(row.locator("summary"), "Enter");
 
