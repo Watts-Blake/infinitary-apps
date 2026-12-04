@@ -964,7 +964,7 @@ export class ProtectedSecrets implements SecretsBackend {
   }
 
   /** Ends one task allowance by its id, or every allowance one task holds; true when one ended. */
-  endTaskAllowance(which: { id: string } | { task: string } | { ref: string }): boolean {
+  endTaskAllowance(which: { id: string } | { task: string }): boolean {
     return this.taskUses.end(which);
   }
 

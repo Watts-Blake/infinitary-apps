@@ -1,0 +1,161 @@
+import { existsSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
+import { basename, join } from "node:path";
+import { expect, test } from "@playwright/test";
+import * as m from "../../src/shared/i18n/messages.generated";
+import { secretName } from "../../src/shared/secretNames";
+import { SECRET_APPROVAL_CARD_WORDS, SECRETS_WORDS } from "../../src/shared/secrets";
+import { scratchDir } from "../helpers/scratchDirs";
+import { cardBody } from "./frames";
+import { regionShot } from "./pictures";
+import { launchSecrets, type SecretsJourneyGlobal } from "./secretsHarness";
+import { settingsSection } from "./settings";
+import { shownCard } from "./stack";
+import { focusOn, pressKey, runFromSearch } from "./windowKeys";
+
+const SH = basename(realpathSync("/bin/sh"));
+type SavedForTitle = readonly { ref: string; label: string; environment?: string }[];
+const titleNames = (saved: SavedForTitle) =>
+  saved.map((one) =>
+    secretName(
+      saved.map((entry) => ({ ...entry, environment: entry.environment ?? "" })),
+      one.ref,
+    ),
+  );
+const programTitle = (saved: SavedForTitle, program: string) =>
+  SECRET_APPROVAL_CARD_WORDS.titleProgram(titleNames(saved), program);
+// Intent: the captain's ask for "a setting per secret that makes the app always
+// ask or always need approval" (INA-3's approved plan, "Program access"). The
+// real renderer, IPC, controller, sealed files and recipient process run; only
+// platform custody and the human confirmation stand in. Prerequisites:
+// Electron, the built renderer and /bin/sh.
+test("Program access on a secret's row asks every time, allows any program, and ends on replace", async () => {
+  const cwd = realpathSync(scratchDir("secrets-program-access-"));
+  const marker = join(cwd, "executions");
+  const script = join(cwd, "deploy.sh");
+  writeFileSync(script, '#!/bin/sh\nprintf "ran\\n" >> "$PWD/executions"\n');
+  const entry = { ref: "website-staging", label: "Website deployment", environment: "Staging" };
+  const launched = await launchSecrets();
+  const { app, page } = launched;
+  const section = settingsSection(page, "secrets");
+  const run = (id: string) =>
+    app.evaluate(
+      async (_electron, use) =>
+        (globalThis as SecretsJourneyGlobal).secretsJourney.core.services.secrets
+          .commandFor({ task: "" })
+          .inject(use),
+      {
+        id,
+        reason: "Deploy the website to staging and check it",
+        env: { DEPLOY_TOKEN: entry.ref },
+        argv: ["/bin/sh", script, "--staging"],
+        cwd,
+      },
+    );
+  const state = (request: string) =>
+    app.evaluate(async (_electron, request) => {
+      const view = await (
+        globalThis as SecretsJourneyGlobal
+      ).secretsJourney.core.services.secrets.view();
+      return view.uses.find((use) => use.request === request)?.state;
+    }, request);
+  const title = programTitle([entry], SH);
+  const choice = (label: string) =>
+    section
+      .getByRole("listitem")
+      .filter({ hasText: entry.label })
+      .getByRole("radio", { name: label, exact: true });
+  const current = m.settingsSecretsAccessCurrent();
+  const ask = m.settingsSecretsAccessAsk();
+  const any = m.settingsSecretsAccessAny({ computer: m.placeThisComputer() });
+  /** The keyboard path: focus a choice, Space picks it, Keep has focus so Tab reaches the confirming answer. */
+  const pick = async (label: string) => {
+    await focusOn(choice(label));
+    await pressKey(choice(label), "Space");
+    const row = section.getByRole("listitem").filter({ hasText: entry.label });
+    const keep = row.getByRole("button", { name: m.settingsSecretsAccessKeep(), exact: true });
+    await expect(keep).toBeFocused();
+    await pressKey(keep, "Tab");
+    await pressKey(
+      row.getByRole("button", { name: m.settingsSecretsAccessConfirm(), exact: true }),
+      "Enter",
+    );
+    await expect(section.getByRole("status")).toHaveText(m.settingsSecretsAccessSaved());
+    await expect(choice(label)).toBeChecked();
+  };
+  try {
+    await app.evaluate(async (_electron, entry) => {
+      await (globalThis as SecretsJourneyGlobal).secretsJourney.core.services.secrets.put({
+        ...entry,
+        value: "invented-program-access-token",
+        expectedVersion: 0,
+        expectedRevision: null,
+      });
+    }, entry);
+    await runFromSearch(app, page, "settings.secrets");
+    const row = section.getByRole("listitem").filter({ hasText: entry.label });
+    await pressKey(row.locator("summary"), "Enter");
+    await expect(choice(current)).toBeChecked();
+
+    await pick(ask);
+    const first = await run("access-1");
+    expect(first.state).toBe("waiting");
+    const review = section.getByRole("button", { name: SECRETS_WORDS.waiting, exact: true });
+    await focusOn(review);
+    await pressKey(review, "Enter");
+    await expect(shownCard(page, title)).toBeVisible();
+    await expect(cardBody(shownCard(page, title), title).locator("body")).toBeVisible();
+    const offered = shownCard(page, title);
+    await expect(
+      offered.getByRole("button", { name: SECRETS_WORDS.once, exact: true }),
+    ).toBeVisible();
+    await expect(
+      offered.getByRole("button", { name: SECRETS_WORDS.deny, exact: true }),
+    ).toBeVisible();
+    for (const lasting of [SECRETS_WORDS.always, SECRETS_WORDS.task])
+      await expect(offered.getByRole("button", { name: lasting, exact: true })).toHaveCount(0);
+    await runFromSearch(app, page, "focus.card-actions");
+    await pressKey(offered.getByRole("button", { name: SECRETS_WORDS.deny, exact: true }), "Enter");
+    await expect.poll(() => state(first.request)).toBe("denied");
+    expect(existsSync(marker)).toBe(false);
+
+    // Answering the card leaves Settings; the row comes back as it was opened.
+    await runFromSearch(app, page, "settings.secrets");
+    if (!(await choice(any).isVisible())) await pressKey(row.locator("summary"), "Enter");
+    await pick(any);
+    await expect(
+      row.getByText(m.settingsSecretsAccessAnyNote({ computer: m.placeThisComputer() })),
+    ).toBeVisible();
+    await regionShot(row, test.info().outputPath("program-access-any.png"));
+    const second = await run("access-2");
+    await expect.poll(() => state(second.request)).toBe("completed");
+    await expect(shownCard(page, title)).toHaveCount(0);
+    expect(readFileSync(marker, "utf8")).toBe("ran\n");
+    const approval = await app.evaluate(async (_electron, request) => {
+      const view = await (
+        globalThis as SecretsJourneyGlobal
+      ).secretsJourney.core.services.secrets.view();
+      const used = view.history.find((item) => item.request === request);
+      return { anyProgram: used?.anyProgram, approval: used?.approval };
+    }, second.request);
+    expect(approval).toEqual({ anyProgram: true });
+
+    // Replacing the secret ends the grant: the same run asks again.
+    await app.evaluate(async (_electron, entry) => {
+      const secrets = (globalThis as SecretsJourneyGlobal).secretsJourney.core.services.secrets;
+      const [row] = (await secrets.view()).entries;
+      if (!row) throw new Error("No secret row.");
+      await secrets.put({
+        ...entry,
+        value: "invented-replacement-token",
+        expectedVersion: row.version,
+        expectedRevision: row.revision,
+      });
+    }, entry);
+    await expect(choice(current)).toBeChecked();
+    const third = await run("access-3");
+    expect(third.state).toBe("waiting");
+    expect(readFileSync(marker, "utf8")).toBe("ran\n");
+  } finally {
+    await launched.close();
+  }
+});

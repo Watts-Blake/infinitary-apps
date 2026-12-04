@@ -188,7 +188,8 @@ A fresh process first reads custody: a matching pending head finishes the save, 
 Locked or unreadable custody discards nothing.
 Restart recovery never retries the discarded proposal, needs no backup and permits a new freshly authenticated save.
 Rules apply to every required secret together: Never precedes Ask, then Allow, and no match asks.
-An Allow rule always names one operation key; there is no wildcard Allow rule. The one broader grant is a secret's Allow any program on this computer, kept apart from the rules (see "Program access").
+An Allow rule always names one operation key; there is no wildcard Allow rule.
+The one broader grant is a secret's Allow any program on this computer, kept apart from the rules (see "Program access").
 The crew's `check` evaluates a run against the rules without journaling, approving or running anything (see "The crew's pre-check").
 A person calls a rule a saved decision, and makes one only on a use's approval card (see "Saved decisions").
 

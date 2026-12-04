@@ -76,6 +76,7 @@ import {
   SIGNED_SECRET_REMOVALS,
 } from "./fromAWindow";
 import type { HistoryItem } from "./journal";
+import { offerProgramAccess } from "./programAccess";
 import type { ProtectedSecrets, ProtectedSecretsOptions, RecoveryRestore } from "./protected";
 import { receiptView } from "./receiptView";
 import type { RecoveryFiles } from "./recoveryArchive";
@@ -1375,70 +1376,16 @@ export class SecretsSettings {
     if (ended) this.options.changed();
   }
 
-  /**
-   * Program access on a secret's row (docs/secrets.md, "Program access"): asked
-   * in place, then saved as the next authority under this computer's own
-   * confirmation. The question binds the secret's record and the authority
-   * revision it was asked at, so a replaced secret or any other saved change
-   * since saves nothing.
-   */
-  private async offerAccess(
-    owner: Owner,
-    action: Extract<SecretAction, { kind: "set-access" }>,
-  ): Promise<void> {
-    const authority = owner.protected.authority();
-    const entries = await owner.protected.metadata();
-    const entry = entries.find((one) => one.ref === action.ref && one.discoverable);
-    if (!authority || !entry || entry.revision !== action.revision) {
-      this.message = SECRETS_WORDS.stale;
-      return;
-    }
-    if (accessOf(authority, entry.ref, entry.revision) === action.mode) return;
-    const computer = m.placeThisComputer();
-    const name = nameOf(identitiesOf(entries), entry.ref);
-    const lines = {
-      current: m.settingsSecretsAccessLineCurrent(),
-      ask: m.settingsSecretsAccessLineAsk(),
-      any: m.settingsSecretsAccessLineAny({ computer }),
-    }[action.mode];
-    this.askInPlace(
-      `access-${entry.ref}`,
-      { kind: "access", ref: entry.ref },
-      m.settingsSecretsAccessTitle({ name }),
-      [lines, m.settingsSecretsAccessConfirmLine({ computer })],
-      {
-        confirm: {
-          label: m.settingsSecretsAccessConfirm(),
-          run: async () => {
-            const now = owner.protected.authority();
-            const fresh = (await owner.protected.metadata()).find((one) => one.ref === entry.ref);
-            if (!now || now.revision !== authority.revision || fresh?.revision !== entry.revision) {
-              this.message = m.settingsSecretsAccessUnchanged();
-              return;
-            }
-            const other = now.rules.filter((rule) => !(rule.setting && rule.secret === entry.ref));
-            const rules: Rule[] =
-              action.mode === "ask"
-                ? [...other, { id: randomUUID(), effect: "ask", secret: entry.ref, setting: true }]
-                : other;
-            const any = (now.any ?? []).filter((grant) => grant.secret !== entry.ref);
-            if (action.mode === "any") any.push({ secret: entry.ref, revision: entry.revision });
-            const saved = await this.saveAuthority(
-              owner,
-              rules,
-              now.devices,
-              m.settingsSecretsAccessReason({ name, computer }),
-              now.revision,
-              any,
-            );
-            this.message = saved
-              ? m.settingsSecretsAccessSaved()
-              : m.settingsSecretsAccessUnchanged();
-          },
-        },
-        keep: m.settingsSecretsAccessKeep(),
+  private offerAccess(owner: Owner, action: Extract<SecretAction, { kind: "set-access" }>) {
+    return offerProgramAccess(owner, action, {
+      say: (message) => {
+        this.message = message;
       },
-    );
+      ask: (ref, title, lines, confirm, keep) =>
+        this.askInPlace(`access-${ref}`, { kind: "access", ref }, title, lines, { confirm, keep }),
+      save: (rules, devices, reason, revision, any) =>
+        this.saveAuthority(owner, rules, devices, reason, revision, any),
+    });
   }
 
   private async offerDecisions(

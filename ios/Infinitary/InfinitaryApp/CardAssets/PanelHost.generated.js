@@ -112900,6 +112900,418 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     }
     return `Settings sections`;
   }
+  function settingsSecretsAccessAny(input2) {
+    const computer = input2.computer;
+    switch (currentLanguage()) {
+      case "ar":
+        return `السماح لأي برنامج على ${computer}`;
+      case "de":
+        return `Jedes Programm auf ${computer} erlauben`;
+      case "es":
+        return `Permitir cualquier programa en ${computer}`;
+      case "fr":
+        return `Autoriser tout programme sur ${computer}`;
+      case "ja":
+        return `${computer} のどのプログラムも許可`;
+      case "ko":
+        return `${computer}의 모든 프로그램 허용`;
+      case "pt-BR":
+        return `Permitir qualquer programa em ${computer}`;
+      case "zh-Hans":
+        return `允许 ${computer} 上的任何程序`;
+      case "zh-Hant":
+        return `允許 ${computer} 上的任何程式`;
+      case "en-XA":
+        return `[Åļļöŵ áñý þŕöĝŕáɱ öñ ${computer} ~~~~~~~]`;
+      case "ar-XB":
+        return `‮Allow any program on ‬${computer}`;
+    }
+    return `Allow any program on ${computer}`;
+  }
+  function settingsSecretsAccessAnyNote(input2) {
+    const computer = input2.computer;
+    switch (currentLanguage()) {
+      case "ar":
+        return `يمكن لأي برنامج يشغّله Infinitary على ${computer}، من أي مهمة، أن يستلم هذا السر ويرسله دون أن يسألك أولًا.`;
+      case "de":
+        return `Jedes Programm, das Infinitary auf ${computer} ausführt, kann dieses Geheimnis aus jeder Aufgabe erhalten und senden, ohne vorher zu fragen.`;
+      case "es":
+        return `Cualquier programa que Infinitary ejecute en ${computer}, desde cualquier tarea, puede recibir y enviar este secreto sin preguntarte antes.`;
+      case "fr":
+        return `Tout programme qu’Infinitary exécute sur ${computer}, depuis n’importe quelle tâche, peut recevoir et envoyer ce secret sans vous demander d’abord.`;
+      case "ja":
+        return `Infinitary が ${computer} で実行するどのプログラムも、どのタスクからでも、事前に確認することなくこのシークレットを受け取り、送信できます。`;
+      case "ko":
+        return `Infinitary가 ${computer}에서 실행하는 모든 프로그램은 어떤 작업에서든 먼저 묻지 않고 이 비밀 정보를 받고 보낼 수 있습니다.`;
+      case "pt-BR":
+        return `Qualquer programa que o Infinitary executar em ${computer}, de qualquer tarefa, pode receber e enviar este segredo sem perguntar antes.`;
+      case "zh-Hans":
+        return `Infinitary 在 ${computer} 上运行的任何程序，无论来自哪个任务，都可以不经询问地接收并发送此机密。`;
+      case "zh-Hant":
+        return `Infinitary 在 ${computer} 上執行的任何程式，無論來自哪個任務，都可以不經詢問地接收並傳送此機密。`;
+      case "en-XA":
+        return `[Åñý þŕöĝŕáɱ Îñƒîñîţáŕý ŕûñš öñ ${computer}, ƒŕöɱ áñý ţášķ, çáñ ŕéçéîṽé áñð šéñð ţĥîš šéçŕéţ ŵîţĥöûţ ášķîñĝ ýöû ƒîŕšţ. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Any program Infinitary runs on ‬${computer}‮, from any task, can receive and send this secret without asking you first.‬`;
+    }
+    return `Any program Infinitary runs on ${computer}, from any task, can receive and send this secret without asking you first.`;
+  }
+  function settingsSecretsAccessAsk() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `اسأل في كل مرة`;
+      case "de":
+        return `Jedes Mal fragen`;
+      case "es":
+        return `Preguntar siempre`;
+      case "fr":
+        return `Toujours demander`;
+      case "ja":
+        return `毎回確認する`;
+      case "ko":
+        return `매번 묻기`;
+      case "pt-BR":
+        return `Perguntar sempre`;
+      case "zh-Hans":
+        return `每次都询问`;
+      case "zh-Hant":
+        return `每次都詢問`;
+      case "en-XA":
+        return `[Åšķ éṽéŕý ţîɱé ~~~~~]`;
+      case "ar-XB":
+        return `‮Ask every time‬`;
+    }
+    return `Ask every time`;
+  }
+  function settingsSecretsAccessConfirm() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `تغيير الوصول`;
+      case "de":
+        return `Zugriff ändern`;
+      case "es":
+        return `Cambiar acceso`;
+      case "fr":
+        return `Modifier l’accès`;
+      case "ja":
+        return `アクセスを変更`;
+      case "ko":
+        return `접근 바꾸기`;
+      case "pt-BR":
+        return `Mudar acesso`;
+      case "zh-Hans":
+        return `更改访问`;
+      case "zh-Hant":
+        return `變更存取`;
+      case "en-XA":
+        return `[Çĥáñĝé áççéšš ~~~~~]`;
+      case "ar-XB":
+        return `‮Change access‬`;
+    }
+    return `Change access`;
+  }
+  function settingsSecretsAccessConfirmLine(input2) {
+    const computer = input2.computer;
+    switch (currentLanguage()) {
+      case "ar":
+        return `أكّد على ${computer}.`;
+      case "de":
+        return `Bestätige auf ${computer}.`;
+      case "es":
+        return `Confirma en ${computer}.`;
+      case "fr":
+        return `Confirmez sur ${computer}.`;
+      case "ja":
+        return `${computer}で確認してください。`;
+      case "ko":
+        return `${computer}에서 확인하세요.`;
+      case "pt-BR":
+        return `Confirme em ${computer}.`;
+      case "zh-Hans":
+        return `请在${computer}上确认。`;
+      case "zh-Hant":
+        return `請在${computer}上確認。`;
+      case "en-XA":
+        return `[Çöñƒîŕɱ öñ ${computer}. ~~~~]`;
+      case "ar-XB":
+        return `‮Confirm on ‬${computer}‮.‬`;
+    }
+    return `Confirm on ${computer}.`;
+  }
+  function settingsSecretsAccessCurrent() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `استخدام الموافقات الحالية`;
+      case "de":
+        return `Aktuelle Freigaben nutzen`;
+      case "es":
+        return `Usar las aprobaciones actuales`;
+      case "fr":
+        return `Utiliser les accords actuels`;
+      case "ja":
+        return `現在の承認を使う`;
+      case "ko":
+        return `현재 승인 사용`;
+      case "pt-BR":
+        return `Usar as aprovações atuais`;
+      case "zh-Hans":
+        return `使用当前的批准`;
+      case "zh-Hant":
+        return `使用目前的核准`;
+      case "en-XA":
+        return `[Ûšé çûŕŕéñţ áþþŕöṽáļš ~~~~~~~]`;
+      case "ar-XB":
+        return `‮Use current approvals‬`;
+    }
+    return `Use current approvals`;
+  }
+  function settingsSecretsAccessKeep() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `إبقاؤه كما هو`;
+      case "de":
+        return `Unverändert lassen`;
+      case "es":
+        return `Dejarlo como está`;
+      case "fr":
+        return `Laisser tel quel`;
+      case "ja":
+        return `このままにする`;
+      case "ko":
+        return `그대로 두기`;
+      case "pt-BR":
+        return `Deixar como está`;
+      case "zh-Hans":
+        return `保持原样`;
+      case "zh-Hant":
+        return `維持原樣`;
+      case "en-XA":
+        return `[Ķééþ îţ áš îţ îš ~~~~~~]`;
+      case "ar-XB":
+        return `‮Keep it as it is‬`;
+    }
+    return `Keep it as it is`;
+  }
+  function settingsSecretsAccessLabel() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `وصول البرامج`;
+      case "de":
+        return `Programmzugriff`;
+      case "es":
+        return `Acceso de programas`;
+      case "fr":
+        return `Accès des programmes`;
+      case "ja":
+        return `プログラムのアクセス`;
+      case "ko":
+        return `프로그램 접근`;
+      case "pt-BR":
+        return `Acesso de programas`;
+      case "zh-Hans":
+        return `程序访问`;
+      case "zh-Hant":
+        return `程式存取`;
+      case "en-XA":
+        return `[Þŕöĝŕáɱ áççéšš ~~~~~]`;
+      case "ar-XB":
+        return `‮Program access‬`;
+    }
+    return `Program access`;
+  }
+  function settingsSecretsAccessLineAny(input2) {
+    const computer = input2.computer;
+    switch (currentLanguage()) {
+      case "ar":
+        return `أي برنامج يشغّله Infinitary على ${computer}، من أي مهمة، سيستلم هذا السر دون أن يسألك. يبقى «أبدًا» أو «اسأل» المحفوظ هو الأولى.`;
+      case "de":
+        return `Jedes Programm, das Infinitary auf ${computer} ausführt, erhält dieses Geheimnis aus jeder Aufgabe ohne Rückfrage. Ein gespeichertes „Nie“ oder „Fragen“ gilt weiterhin vorrangig.`;
+      case "es":
+        return `Cualquier programa que Infinitary ejecute en ${computer}, desde cualquier tarea, recibirá este secreto sin preguntarte. Un No permitir o Preguntar guardado sigue teniendo prioridad.`;
+      case "fr":
+        return `Tout programme qu’Infinitary exécute sur ${computer}, depuis n’importe quelle tâche, recevra ce secret sans vous demander. Un Jamais ou un Demander enregistré reste prioritaire.`;
+      case "ja":
+        return `Infinitary が ${computer} で実行するどのプログラムも、どのタスクからでも、確認なしでこのシークレットを受け取ります。保存済みの「拒否」や「確認」が引き続き優先されます。`;
+      case "ko":
+        return `Infinitary가 ${computer}에서 실행하는 모든 프로그램은 어떤 작업에서든 묻지 않고 이 비밀 정보를 받습니다. 저장된 거부나 묻기는 계속 우선합니다.`;
+      case "pt-BR":
+        return `Qualquer programa que o Infinitary executar em ${computer}, de qualquer tarefa, receberá este segredo sem perguntar. Um Nunca ou Perguntar salvo continua tendo prioridade.`;
+      case "zh-Hans":
+        return `Infinitary 在 ${computer} 上运行的任何程序，无论来自哪个任务，都会不经询问地收到此机密。已保存的“从不”或“询问”仍然优先。`;
+      case "zh-Hant":
+        return `Infinitary 在 ${computer} 上執行的任何程式，無論來自哪個任務，都會不經詢問地收到此機密。已儲存的「永不」或「詢問」仍然優先。`;
+      case "en-XA":
+        return `[Åñý þŕöĝŕáɱ Îñƒîñîţáŕý ŕûñš öñ ${computer}, ƒŕöɱ áñý ţášķ, ŵîļļ ŕéçéîṽé ţĥîš šéçŕéţ ŵîţĥöûţ ášķîñĝ ýöû. Å šáṽéð Ñéṽéŕ öŕ Åšķ šţîļļ ŵîñš. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Any program Infinitary runs on ‬${computer}‮, from any task, will receive this secret without asking you. A saved Never or Ask still wins.‬`;
+    }
+    return `Any program Infinitary runs on ${computer}, from any task, will receive this secret without asking you. A saved Never or Ask still wins.`;
+  }
+  function settingsSecretsAccessLineAsk() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `كل استخدام يسألك، ولا يُعرض إلا «هذه المرة فقط» أو «ليس الآن». لا تسري الأذونات المحفوظة ولا أذونات المهام.`;
+      case "de":
+        return `Jede Nutzung fragt dich, und nur „Nur dieses Mal“ oder „Nicht jetzt“ stehen zur Wahl. Gespeicherte und Aufgabenfreigaben gelten nicht.`;
+      case "es":
+        return `Cada uso te pregunta y solo se ofrece Solo esta vez o Ahora no. Los permisos guardados y los de tarea no se aplican.`;
+      case "fr":
+        return `Chaque utilisation vous demande, et seuls Seulement cette fois ou Pas maintenant sont proposés. Les autorisations enregistrées et celles d’une tâche ne s’appliquent pas.`;
+      case "ja":
+        return `使用のたびに確認し、「今回のみ」か「今はしない」だけが表示されます。保存した許可やタスクの許可は適用されません。`;
+      case "ko":
+        return `사용할 때마다 묻고, 이번만 또는 나중에만 제공됩니다. 저장된 허용과 작업 허용은 적용되지 않습니다.`;
+      case "pt-BR":
+        return `Cada uso pergunta a você, e só Só desta vez ou Agora não são oferecidos. Permissões salvas e de tarefa não se aplicam.`;
+      case "zh-Hans":
+        return `每次使用都会询问你，只提供“仅此一次”或“暂不”。已保存的允许和任务允许不适用。`;
+      case "zh-Hant":
+        return `每次使用都會詢問你，只提供「僅此一次」或「暫時不要」。已儲存的允許與任務允許不適用。`;
+      case "en-XA":
+        return `[Éṽéŕý ûšé ášķš ýöû, áñð öñļý Öñļý ţĥîš ţîɱé öŕ Ñöţ ñöŵ îš öƒƒéŕéð. Šáṽéð áñð ţášķ áļļöŵáñçéš ðö ñöţ áþþļý. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Every use asks you, and only Only this time or Not now is offered. Saved and task allowances do not apply.‬`;
+    }
+    return `Every use asks you, and only Only this time or Not now is offered. Saved and task allowances do not apply.`;
+  }
+  function settingsSecretsAccessLineCurrent() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `كل استخدام يسألك، إلا إذا حفظت «السماح دائمًا» لهذا التشغيل نفسه.`;
+      case "de":
+        return `Jede Nutzung fragt dich, außer du hast für genau diesen Lauf „Immer erlauben“ gespeichert.`;
+      case "es":
+        return `Cada uso te pregunta, salvo que hayas guardado Permitir siempre para esa ejecución exacta.`;
+      case "fr":
+        return `Chaque utilisation vous demande, sauf si vous avez enregistré Toujours autoriser pour cette exécution exacte.`;
+      case "ja":
+        return `使用のたびに確認します。その実行そのものに「常に許可」を保存している場合を除きます。`;
+      case "ko":
+        return `사용할 때마다 묻습니다. 그 실행 그대로에 항상 허용을 저장한 경우는 예외입니다.`;
+      case "pt-BR":
+        return `Cada uso pergunta a você, a menos que você tenha salvado Permitir sempre para essa execução exata.`;
+      case "zh-Hans":
+        return `每次使用都会询问你，除非你已为这次完全相同的运行保存了“始终允许”。`;
+      case "zh-Hant":
+        return `每次使用都會詢問你，除非你已為這次完全相同的執行儲存了「一律允許」。`;
+      case "en-XA":
+        return `[Éáçĥ ûšé ášķš ýöû, ûñļéšš ýöû šáṽéð Åļŵáýš áļļöŵ ƒöŕ ţĥáţ éẋáçţ ŕûñ. ~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Each use asks you, unless you saved Always allow for that exact run.‬`;
+    }
+    return `Each use asks you, unless you saved Always allow for that exact run.`;
+  }
+  function settingsSecretsAccessReason(input2) {
+    const computer = input2.computer;
+    const name = input2.name;
+    switch (currentLanguage()) {
+      case "ar":
+        return `أكّد وصول البرامج إلى ${name} على ${computer}.`;
+      case "de":
+        return `Programmzugriff für ${name} auf ${computer} bestätigen.`;
+      case "es":
+        return `Confirma el acceso de programas para ${name} en ${computer}.`;
+      case "fr":
+        return `Confirmez l’accès des programmes pour ${name} sur ${computer}.`;
+      case "ja":
+        return `${computer} での ${name} のプログラムのアクセスを確認してください。`;
+      case "ko":
+        return `${computer}에서 ${name}의 프로그램 접근을 확인하세요.`;
+      case "pt-BR":
+        return `Confirme o acesso de programas para ${name} em ${computer}.`;
+      case "zh-Hans":
+        return `确认 ${computer} 上 ${name} 的程序访问。`;
+      case "zh-Hant":
+        return `確認 ${computer} 上 ${name} 的程式存取。`;
+      case "en-XA":
+        return `[Çöñƒîŕɱ þŕöĝŕáɱ áççéšš ƒöŕ ${name} öñ ${computer}. ~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Confirm program access for ‬${name}‮ on ‬${computer}‮.‬`;
+    }
+    return `Confirm program access for ${name} on ${computer}.`;
+  }
+  function settingsSecretsAccessSaved() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `تم حفظ وصول البرامج.`;
+      case "de":
+        return `Programmzugriff gespeichert.`;
+      case "es":
+        return `Acceso de programas guardado.`;
+      case "fr":
+        return `Accès des programmes enregistré.`;
+      case "ja":
+        return `プログラムのアクセスを保存しました。`;
+      case "ko":
+        return `프로그램 접근을 저장했습니다.`;
+      case "pt-BR":
+        return `Acesso de programas salvo.`;
+      case "zh-Hans":
+        return `程序访问已保存。`;
+      case "zh-Hant":
+        return `程式存取已儲存。`;
+      case "en-XA":
+        return `[Þŕöĝŕáɱ áççéšš šáṽéð. ~~~~~~~]`;
+      case "ar-XB":
+        return `‮Program access saved.‬`;
+    }
+    return `Program access saved.`;
+  }
+  function settingsSecretsAccessTitle(input2) {
+    const name = input2.name;
+    switch (currentLanguage()) {
+      case "ar":
+        return `تغيير وصول البرامج إلى ${name}؟`;
+      case "de":
+        return `Programmzugriff für ${name} ändern?`;
+      case "es":
+        return `¿Cambiar el acceso de programas para ${name}?`;
+      case "fr":
+        return `Modifier l’accès des programmes pour ${name} ?`;
+      case "ja":
+        return `${name} のプログラムのアクセスを変更しますか？`;
+      case "ko":
+        return `${name}의 프로그램 접근을 바꿀까요?`;
+      case "pt-BR":
+        return `Mudar o acesso de programas para ${name}?`;
+      case "zh-Hans":
+        return `更改 ${name} 的程序访问？`;
+      case "zh-Hant":
+        return `變更 ${name} 的程式存取？`;
+      case "en-XA":
+        return `[Çĥáñĝé þŕöĝŕáɱ áççéšš ƒöŕ ${name}? ~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Change program access for ‬${name}‮?‬`;
+    }
+    return `Change program access for ${name}?`;
+  }
+  function settingsSecretsAccessUnchanged() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `لم يتغير وصول البرامج. فشل التأكيد، أو تغيّر السر أو قراراتك المحفوظة أثناء اتخاذك القرار.`;
+      case "de":
+        return `Der Programmzugriff hat sich nicht geändert. Die Bestätigung ist fehlgeschlagen, oder das Geheimnis oder deine gespeicherten Entscheidungen haben sich geändert.`;
+      case "es":
+        return `El acceso de programas no cambió. Falló la confirmación, o el secreto o tus decisiones guardadas cambiaron mientras decidías.`;
+      case "fr":
+        return `L’accès des programmes n’a pas changé. La confirmation a échoué, ou le secret ou vos décisions enregistrées ont changé pendant que vous décidiez.`;
+      case "ja":
+        return `プログラムのアクセスは変更されませんでした。確認に失敗したか、決める間にシークレットや保存済みの判断が変わりました。`;
+      case "ko":
+        return `프로그램 접근이 바뀌지 않았습니다. 확인에 실패했거나 결정하는 동안 비밀 정보나 저장된 결정이 바뀌었습니다.`;
+      case "pt-BR":
+        return `O acesso de programas não mudou. A confirmação falhou, ou o segredo ou suas decisões salvas mudaram enquanto você decidia.`;
+      case "zh-Hans":
+        return `程序访问没有更改。确认失败，或在你决定期间机密或已保存的决定发生了变化。`;
+      case "zh-Hant":
+        return `程式存取沒有變更。確認失敗，或在你決定期間機密或已儲存的決定發生了變化。`;
+      case "en-XA":
+        return `[Þŕöĝŕáɱ áççéšš ðîð ñöţ çĥáñĝé. Çöñƒîŕɱáţîöñ ƒáîļéð, öŕ ţĥé šéçŕéţ öŕ ýöûŕ šáṽéð ðéçîšîöñš çĥáñĝéð ŵĥîļé ýöû ŵéŕé ðéçîðîñĝ. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Program access did not change. Confirmation failed, or the secret or your saved decisions changed while you were deciding.‬`;
+    }
+    return `Program access did not change. Confirmation failed, or the secret or your saved decisions changed while you were deciding.`;
+  }
   function settingsSecretsAdd() {
     switch (currentLanguage()) {
       case "ar":
@@ -112953,6 +113365,33 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `‮Added with the program‬`;
     }
     return `Added with the program`;
+  }
+  function settingsSecretsAllowedByProgramAccess() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `مسموح بوصول البرامج`;
+      case "de":
+        return `Durch den Programmzugriff erlaubt`;
+      case "es":
+        return `Permitido por su acceso de programas`;
+      case "fr":
+        return `Autorisé par son accès des programmes`;
+      case "ja":
+        return `プログラムのアクセスで許可済み`;
+      case "ko":
+        return `프로그램 접근으로 허용됨`;
+      case "pt-BR":
+        return `Permitido pelo acesso de programas`;
+      case "zh-Hans":
+        return `已由程序访问允许`;
+      case "zh-Hant":
+        return `已由程式存取允許`;
+      case "en-XA":
+        return `[Åļļöŵéð ƀý îţš þŕöĝŕáɱ áççéšš ~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Allowed by its program access‬`;
+    }
+    return `Allowed by its program access`;
   }
   function settingsSecretsAllowedForItsTask() {
     switch (currentLanguage()) {
@@ -144742,8 +145181,24 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     settingsSaveRecoveryHint,
     settingsSaveReloadFailed,
     settingsScreenSections,
+    settingsSecretsAccessAny,
+    settingsSecretsAccessAnyNote,
+    settingsSecretsAccessAsk,
+    settingsSecretsAccessConfirm,
+    settingsSecretsAccessConfirmLine,
+    settingsSecretsAccessCurrent,
+    settingsSecretsAccessKeep,
+    settingsSecretsAccessLabel,
+    settingsSecretsAccessLineAny,
+    settingsSecretsAccessLineAsk,
+    settingsSecretsAccessLineCurrent,
+    settingsSecretsAccessReason,
+    settingsSecretsAccessSaved,
+    settingsSecretsAccessTitle,
+    settingsSecretsAccessUnchanged,
     settingsSecretsAdd,
     settingsSecretsAddedWithProgram,
+    settingsSecretsAllowedByProgramAccess,
     settingsSecretsAllowedForItsTask,
     settingsSecretsAllowedForTaskRow,
     settingsSecretsBackupNote,
@@ -149312,8 +149767,24 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "settingsSaveRecoveryHint": [],
     "settingsSaveReloadFailed": ["hint", "message"],
     "settingsScreenSections": [],
+    "settingsSecretsAccessAny": ["computer"],
+    "settingsSecretsAccessAnyNote": ["computer"],
+    "settingsSecretsAccessAsk": [],
+    "settingsSecretsAccessConfirm": [],
+    "settingsSecretsAccessConfirmLine": ["computer"],
+    "settingsSecretsAccessCurrent": [],
+    "settingsSecretsAccessKeep": [],
+    "settingsSecretsAccessLabel": [],
+    "settingsSecretsAccessLineAny": ["computer"],
+    "settingsSecretsAccessLineAsk": [],
+    "settingsSecretsAccessLineCurrent": [],
+    "settingsSecretsAccessReason": ["computer", "name"],
+    "settingsSecretsAccessSaved": [],
+    "settingsSecretsAccessTitle": ["name"],
+    "settingsSecretsAccessUnchanged": [],
     "settingsSecretsAdd": [],
     "settingsSecretsAddedWithProgram": [],
+    "settingsSecretsAllowedByProgramAccess": [],
     "settingsSecretsAllowedForItsTask": [],
     "settingsSecretsAllowedForTaskRow": ["program", "task"],
     "settingsSecretsBackupNote": [],
