@@ -338,6 +338,11 @@ describe("protected recovery restore", () => {
     expect(second.state).not.toBe("waiting");
     await vi.waitFor(async () => expect(await ran()).toHaveLength(1));
     expect(handed).toEqual([`${TOKEN}${TOKEN}-ledger`]);
+    // A restore refuses while a use is still running, so both must have ended.
+    await vi.waitFor(() => {
+      expect(f.requests.status(first.request)?.state).toBe("completed");
+      expect(f.requests.status(second.request)?.state).toBe("completed");
+    });
 
     expect(await f.owner.restoreRecovery(f.files, () => f.requests.pauseForRecovery())).toBe(
       "restored",
