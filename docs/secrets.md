@@ -188,7 +188,8 @@ A fresh process first reads custody: a matching pending head finishes the save, 
 Locked or unreadable custody discards nothing.
 Restart recovery never retries the discarded proposal, needs no backup and permits a new freshly authenticated save.
 Rules apply to every required secret together: Never precedes Ask, then Allow, and no match asks.
-An Allow rule always names one operation key; there is no wildcard Allow.
+An Allow rule always names one operation key; there is no wildcard Allow rule.
+The one broader grant is a secret's Allow any program on this computer, kept apart from the rules (see "Program access").
 The crew's `check` evaluates a run against the rules without journaling, approving or running anything (see "The crew's pre-check").
 A person calls a rule a saved decision, and makes one only on a use's approval card (see "Saved decisions").
 
@@ -477,6 +478,41 @@ A run inside the copy also answers to that folder-bound key (`PreparedRecipient.
 Always allow saves the project key and drops an Ask on either key that covers the run.
 The card, the history and a rule's sentence still name the paths as bound in the task that asked.
 A run on a computer that runs work keeps its computer-bound key (`elsewhereOperation`), which names its folder there.
+
+### Program access
+
+Each secret the person added has a Program access setting on its row in Settings → Secrets, a keyboard-reachable choice of three (`ProgramAccess` in `SecretsTab.tsx`): Use current approvals, Ask every time and Allow any program on this computer.
+Use current approvals is the default and changes nothing described above.
+Picking another choice asks on the row, names the secret and the computer, and saves under this computer's own fresh confirmation, as removing a decision does (`offerAccess` in `settings.ts`); the question binds the secret's sealed record and the authority revision it was asked at, so a replaced secret or any other saved change since saves nothing.
+Use current approvals still lets a task allowance or a short read stand where no saved rule meets the use.
+The companion phone offers approvals and does not show the Program access row.
+The change is made only in the first mate's own window (`set-access` in `ONLY_IN_ITS_OWN_WINDOW`); another Mac's window shows the choice and sends nothing, and the phone does not show it.
+
+Ask every time saves an Ask rule for the secret with no operation and `setting: true`.
+It is an ordinary Ask to any build that predates the setting, so such a build still asks; only Settings lists it, as the setting, and not among the saved decisions.
+A use that meets it offers only Only this time and Not now, never Always allow, Allow for this task or a short read (`everyTime` in `answersForUse.ts` and `approvalCard.ts`), and an Always allow that would drop it leaves it saved.
+
+Allow any program on this computer saves a grant in the authority's `any` list that names the secret and its sealed record's revision (`AnyProgramGrant`).
+It meets a run only when every secret the run names is allowed one of three ways, and it stands only in place of the no-match Ask: a Never, an explicit Ask or an Allow saved for the run still decides first, and a secret that has neither a matching rule nor a grant still asks, so every secret in a use must pass.
+It covers a program the first mate's computer starts, from any task and across restarts, and nothing else unless the grant names computers: not a bring, not a brokered use, not a short read, not Copy value and not a use that another consent covers, such as a sign-in.
+A grant may also name computers that run work (`computers` on `AnyProgramGrant`): `all`, which includes any paired later, or a list of their device ids.
+Beside Allow any program the row then offers Also on computers that run work, a keyboard-reachable group with All computers and one choice per computer that runs work (the view's `workComputers`), and picking one asks and confirms on this computer as any Program access change does.
+A grant that names no computers covers this computer alone, as one saved before the group did.
+A run on a computer that runs work meets the grant in `checkElsewhere` and in `offerUse`, with the saved decisions, the grant's record revision and that computer's device id, and a Never, an Ask or an Allow saved for the run still decides first.
+The home hands the values to that computer as it does for an approved use, and a program there can keep and send them, which the row says.
+A choice that names a device that does not run work saves nothing.
+Its consent is per secret, so a program that receives a broadly allowed secret can transmit it; the row says so beside the choice.
+The grant is checked again at each of the use's checks, with the saved decisions, so a grant that changed since the card went up ends a waiting use as any saved change does.
+A run it allows starts with no card, no confirmation and no approval line; its journal request carries `anyProgram`, history says Allowed by its program access, and a build that predates the field reads a use with no approval.
+
+A grant names a record, so replacing a secret, forgetting it, restoring Secrets or starting over leaves it matching nothing, and the next authority save drops it (`liveGrants`).
+End access on a row ends that row's task allowances and short reads, which live in memory, at once.
+A row under Allow any program on this computer has its own End program access beside the choice, which keeps focus on the row's checked choice; it asks and saves as choosing Use current approvals does, because ending authority saved on disk needs this computer's confirmation, and it makes no temporary access wait.
+Every save of Program access also advances the secret's write count, so a use prepared before a change away and back asks again.
+Replacing a secret ends its grant, and its Ask every time rule stays saved until the person changes it.
+A use that meets Ask every time is never covered by a task allowance or a short read, since each needs a use no saved rule meets.
+A restore starts from an empty authority, so every secret reads Use current approvals afterward.
+Move from another tool brings in new secrets, which start at Use current approvals.
 
 ## Brokered uses and bounded reads
 
