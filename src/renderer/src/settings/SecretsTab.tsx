@@ -29,7 +29,7 @@ import {
 } from "react";
 import { openIntegrations, openUsageConnection } from "../app/shellCommands";
 import { useShellStore } from "../app/store";
-import { Badge, Button, Input, SecretField } from "../design";
+import { Badge, Button, GroupedChecks, GroupedPills, Input, SecretField } from "../design";
 import { thisDesktop } from "../design/core/desktop";
 import { isView } from "../devices/viewWords";
 import { SecretQuestion } from "./SecretQuestion";
@@ -149,13 +149,13 @@ function SecretsPage() {
   );
   useLayoutEffect(() => {
     const pick = focusAfter.current;
-    if (!pick || question) return;
+    if (!pick || question || busy) return;
     focusAfter.current = null;
     // Only focus the question took with it: a person who moved on keeps where they are.
     const active = root.current?.ownerDocument.activeElement;
     if (active && active !== active.ownerDocument.body && active.isConnected) return;
     pick()?.focus();
-  }, [question]);
+  }, [question, busy]);
   useLayoutEffect(() => {
     if (editing !== null || !returnEntryFocus.current) return;
     returnEntryFocus.current = false;
@@ -242,9 +242,9 @@ function SecretsPage() {
           root.current?.querySelector<HTMLElement>("[data-secret-add]")
       : () =>
           (asks
-            ? root.current?.querySelector<HTMLElement>(
-                `[data-secret-asks="${CSS.escape(asks)}"] button`,
-              )
+            ? // A control that ended its own access or scope is gone; the row's choice stands in.
+              (focusIn(askArea(root.current, asks)) ??
+              focusIn(askArea(root.current, `access:${asks.split(":")[1]}`)))
             : null) ?? root.current?.querySelector<HTMLElement>("[data-secrets-heading]");
     void act({ kind: "answer", pass });
   };
@@ -815,6 +815,7 @@ function OwnSecret({
       : null;
   return (
     <>
+      <ProgramAccess entry={entry} asking={asking} canWrite={canWrite} at={at} />
       {question ? (
         <SecretQuestion question={question} answering={busy} onAnswer={asking.answer} />
       ) : (
@@ -850,6 +851,150 @@ function OwnSecret({
       )}
       {rules.length > 0 && <Decisions rules={rules} at={at} asking={asking} />}
     </>
+  );
+}
+
+function askArea(root: ParentNode | null | undefined, key: string): Element | null {
+  return root?.querySelector(`[data-secret-asks="${CSS.escape(key)}"]`) ?? null;
+}
+
+/** Where focus returns inside a row's asking area: its button, else the checked choice, else the first choice. */
+function focusIn(area: Element | null | undefined): HTMLElement | null {
+  return (
+    area?.querySelector<HTMLElement>("button") ??
+    area?.querySelector<HTMLElement>("input:checked") ??
+    area?.querySelector<HTMLElement>("input") ??
+    null
+  );
+}
+
+/** The pill that stands for every computer that runs work, which no device id can be. */
+const ALL_COMPUTERS = "*";
+
+/**
+ * Program access (docs/secrets.md, "Program access"): how a program's use of
+ * this secret is approved. Picking another choice asks on the row; the saved
+ * choice stays drawn until Change access is confirmed.
+ */
+function ProgramAccess({
+  entry,
+  asking,
+  canWrite,
+  at,
+}: {
+  entry: Entry;
+  asking: Asking;
+  canWrite: boolean;
+  at: string;
+}) {
+  const { view, busy } = asking;
+  const there = useThere();
+  if (entry.access === undefined) return null;
+  const computer = there ?? m.placeThisComputer();
+  const question =
+    view.question?.about.kind === "access" && view.question.about.ref === entry.ref
+      ? view.question
+      : null;
+  const note =
+    there === null
+      ? view.allows === "here"
+        ? undefined
+        : SECRETS_CREW_OFF_WORDS.note
+      : onlyThere(there);
+  const work = view.workComputers ?? [];
+  const shown = entry.computers === "all" ? [ALL_COMPUTERS] : (entry.computers ?? []);
+  return (
+    <div className="fm-secrets-access" data-secret-access={entry.ref}>
+      <div data-secret-asks={`access:${entry.ref}`}>
+        <GroupedPills
+          name={m.settingsSecretsAccessLabel()}
+          htmlName={`secret-access-${entry.ref}`}
+          value={entry.access}
+          disabled={busy || !canWrite || note !== undefined || question !== null}
+          options={[
+            { value: "current", label: m.settingsSecretsAccessCurrent() },
+            { value: "ask", label: m.settingsSecretsAccessAsk() },
+            { value: "any", label: m.settingsSecretsAccessAny({ computer }) },
+          ]}
+          onChange={(mode) =>
+            asking.ask(
+              { kind: "set-access", ref: entry.ref, revision: entry.revision, mode },
+              `access:${entry.ref}`,
+              at,
+            )
+          }
+        />
+      </div>
+      {note && <p className="fm-secrets-kept-note">{note}</p>}
+      {entry.access === "any" && (
+        <p className="fm-secrets-kept-note">{m.settingsSecretsAccessAnyNote({ computer })}</p>
+      )}
+      {entry.access === "any" && (
+        <div className="fm-secrets-actions">
+          <span data-secret-asks={`end-access:${entry.ref}`}>
+            <Button
+              variant="secondary"
+              off={busy || !canWrite || note !== undefined || question !== null}
+              onClick={() =>
+                asking.ask(
+                  { kind: "set-access", ref: entry.ref, revision: entry.revision, mode: "current" },
+                  `end-access:${entry.ref}`,
+                  at,
+                )
+              }
+            >
+              {m.settingsSecretsAccessEnd()}
+            </Button>
+          </span>
+        </div>
+      )}
+      {entry.access === "any" && (work.length > 0 || entry.computers !== undefined) && (
+        <div data-secret-computers={entry.ref} data-secret-asks={`computers:${entry.ref}`}>
+          {/* The group names itself to a screen reader; this line is the same words for the eye. */}
+          <p className="fm-secrets-kept-note" aria-hidden="true">
+            {m.settingsSecretsAccessComputers()}
+          </p>
+          <GroupedChecks
+            name={m.settingsSecretsAccessComputers()}
+            values={shown}
+            disabled={busy || !canWrite || note !== undefined || question !== null}
+            options={[
+              { value: ALL_COMPUTERS, label: m.settingsSecretsAccessComputersAll() },
+              ...work.map((one) => ({ value: one.id, label: one.label })),
+            ]}
+            onChange={(next) => {
+              // Picking All replaces the list; picking one computer while All is on narrows to it.
+              const picked = next.includes(ALL_COMPUTERS) && entry.computers !== "all";
+              const ids = next.filter((id) => id !== ALL_COMPUTERS);
+              const computers = picked ? "all" : ids.length > 0 ? ids : undefined;
+              asking.ask(
+                {
+                  kind: "set-access",
+                  ref: entry.ref,
+                  revision: entry.revision,
+                  mode: "any",
+                  ...(computers ? { computers } : {}),
+                },
+                `computers:${entry.ref}`,
+                at,
+              );
+            }}
+          />
+          {entry.computers === "all" ? (
+            <p className="fm-secrets-kept-note">{m.settingsSecretsAccessAnyNoteAll()}</p>
+          ) : entry.computers ? (
+            <p className="fm-secrets-kept-note">
+              {m.settingsSecretsAccessAnyNoteChosen({
+                computers: entry.computers
+                  .map((id) => work.find((one) => one.id === id)?.label ?? id)
+                  .join(", "),
+              })}
+            </p>
+          ) : null}
+        </div>
+      )}
+      {question && <SecretQuestion question={question} answering={busy} onAnswer={asking.answer} />}
+    </div>
   );
 }
 
@@ -1384,6 +1529,7 @@ function History({ asking, refresh }: { asking: Asking; refresh: () => Promise<v
               {item.signIn ? ` · ${SECRETS_WORDS.yourSignIn}` : ""}
               {item.given ? ` · ${m.settingsSecretsAddedWithProgram()}` : ""}
               {item.forTask ? ` · ${m.settingsSecretsAllowedForItsTask()}` : ""}
+              {item.anyProgram ? ` · ${m.settingsSecretsAllowedByProgramAccess()}` : ""}
               {item.brought ? ` · ${m.settingsSecretsBroughtFrom({ tool: item.brought })}` : ""}
               {item.reconciled && !item.recoveredFrom
                 ? ` · ${SECRETS_RECOVERY_WORDS.reconciledAfterRestart}`
