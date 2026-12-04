@@ -2,10 +2,17 @@ import { mkdir, readFile, realpath, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import type { Card } from "@shared/cards";
 import * as m from "@shared/i18n/messages.generated";
-import { SECRETS_WORDS } from "@shared/secrets";
+import {
+  SECRETS_WORDS,
+  secretHistorySchema,
+  secretMetadataSchema,
+  secretsViewSchema,
+} from "@shared/secrets";
 import { describe, expect, it, vi } from "vitest";
+import { z } from "zod";
 import { disposableCustody } from "../../../tests/helpers/disposableCustody";
 import { scratchDir } from "../../../tests/helpers/scratchDirs";
+import { asAView } from "../askedFromAView";
 import { ProtectedSecrets } from "./protected";
 import {
   clearRecovery,
@@ -245,9 +252,54 @@ describe("Program access", () => {
     expect(other.state).not.toBe("waiting");
     expect(f.cards).toHaveLength(cards);
     expect(f.confirms()).toBe(confirms);
-    const used = (await f.settings.view()).history.find((item) => item.request === first.request);
-    expect(used).toMatchObject({ anyProgram: true });
-    expect(used?.approval).toBeUndefined();
+    for (const request of [first.request, other.request]) {
+      await vi.waitFor(async () =>
+        expect(
+          (await f.settings.view()).history.find((item) => item.request === request),
+        ).toMatchObject({ state: "completed", anyProgram: true }),
+      );
+    }
+    const history = (await f.settings.view()).history;
+    for (const request of [first.request, other.request]) {
+      expect(history.find((item) => item.request === request)?.approval).toBeUndefined();
+    }
+  });
+
+  // Intent: INA-19 finding 1: Secrets Settings keeps working on an older paired desktop, which
+  // reads the Secrets view and its replies in the shape it already knows (`secret-program-access.md`).
+  it("an older paired view reads the Secrets view in the shape it already knows", async () => {
+    const f = fixture();
+    const { run } = await deployRun(f);
+    await setAccess(f, "any");
+    const used = await run("older-view-1");
+    await vi.waitFor(async () =>
+      expect(
+        (await f.settings.view()).history.find((item) => item.request === used.request),
+      ).toMatchObject({ state: "completed", anyProgram: true }),
+    );
+
+    // The strict shape an older desktop parses: the same view with the change's own additions removed.
+    const OLDER_VIEW = secretsViewSchema.omit({ workComputers: true }).extend({
+      entries: z.array(secretMetadataSchema.omit({ access: true, computers: true })),
+      history: z.array(secretHistorySchema.omit({ anyProgram: true })),
+    });
+    const older = await asAView(() => f.settings.view(), {
+      view: "older-desktop",
+      version: "16.0.0",
+      changes: [],
+    });
+    const parsed = OLDER_VIEW.parse(older);
+    expect(parsed.entries.length).toBeGreaterThan(0);
+    expect(older.workComputers).toBeUndefined();
+    expect(older.entries.every((entry) => !("access" in entry) && !("computers" in entry))).toBe(
+      true,
+    );
+    expect(older.history.some((item) => "anyProgram" in item)).toBe(false);
+
+    // The window of this computer, which always has this build, still gets the new fields.
+    const local = await f.settings.view();
+    expect(local.entries.some((entry) => entry.access === "any")).toBe(true);
+    expect(local.history.some((item) => item.anyProgram === true)).toBe(true);
   });
 
   // Intent: the compatibility review requires recovery archives to keep older history readers working.

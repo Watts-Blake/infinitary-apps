@@ -73,6 +73,7 @@ import {
   fromAnotherWindow,
   ONLY_IN_ITS_OWN_WINDOW,
   PAIRED_SECRET_COPY,
+  programAccessShown,
   type SecretChangeElsewhere,
   SIGNED_SECRET_REMOVALS,
 } from "./fromAWindow";
@@ -411,6 +412,7 @@ export class SecretsSettings {
         : undefined;
     const history = owner.protected.history();
     const historyByRequest = new Map(history.map((item) => [item.request, item]));
+    const workComputers = programAccessShown() ? this.options.workComputers?.() : undefined;
     const snapshot: SecretsView = {
       ...empty,
       availability,
@@ -433,7 +435,7 @@ export class SecretsSettings {
           revision,
           updatedAt,
           environment: environment ?? "",
-          ...(discoverable && authority
+          ...(discoverable && authority && programAccessShown()
             ? {
                 access: accessOf(authority, ref, revision),
                 ...(computersOf(authority, ref, revision)
@@ -454,12 +456,12 @@ export class SecretsSettings {
               }),
         }),
       ),
-      ...(this.options.workComputers ? { workComputers: this.options.workComputers() } : {}),
+      ...(workComputers ? { workComputers } : {}),
       uses: owner.requests
         .receipts()
         .map((receipt) => receiptView(owner, receipt, historyByRequest)),
       rules: withoutKept(authority?.rules ?? [], metadata).filter((rule) => !rule.setting),
-      history,
+      history: programAccessShown() ? history : history.map(({ anyProgram: _a, ...item }) => item),
       historyBytes: await owner.protected.storageUse(),
       reads: owner.protected.readPermissions(),
       allowances: owner.protected.taskAllowances().map((kept) => ({
