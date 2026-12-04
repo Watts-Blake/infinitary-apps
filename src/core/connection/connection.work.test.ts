@@ -599,6 +599,35 @@ describe("the home's connection", () => {
     expect(at.asked).toEqual([]);
   });
 
+  // Intent: INA-3's approved plan, Allow any program on computers that run
+  // work: a device that only views is no computer to choose and never starts
+  // or takes a Secrets use. The connection's own role gate refuses both, so
+  // the home's Secrets are never asked.
+  it("refuses a Secrets use and a Secrets take from a view, and hands the same use from a computer that runs work to the home", async () => {
+    const at = await home();
+    const view = await connectClient(await at.join("view"));
+    const use = [
+      { task: "t1", callId: "use-1", input: { op: "status" as const, request: "r1" } },
+    ] as const;
+    const take = [{ task: "t1", callId: "take-1", request: "r1" }] as const;
+    await expect(view.invoke("inf:work:secret-use", [...use])).rejects.toThrow(
+      "asked only by a computer that runs work",
+    );
+    await expect(view.invoke("inf:work:secret-take", [...take])).rejects.toThrow(
+      "asked only by a computer that runs work",
+    );
+    expect(at.asked).toEqual([]);
+
+    const grant = await at.join("work", "Mini");
+    const work = await connectClient(grant);
+    // The stand-in home rejects what it was not set up to answer, so a computer's
+    // request is told apart from a view's by reaching it at all.
+    await expect(work.invoke("inf:work:secret-use", [...use])).rejects.toThrow("malformed request");
+    expect(at.asked.map(({ channel, actor }) => ({ channel, actor }))).toEqual([
+      { channel: "inf:work:secret-use", actor: { kind: "device", deviceId: grant.deviceId } },
+    ]);
+  });
+
   it("forwards a work request as the computer that asked it, and refuses it from a view", async () => {
     const at = await home();
     const grant = await at.join("work", "Mini");

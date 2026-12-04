@@ -331,8 +331,9 @@ describe("Allow any program on computers that run work, over the paired work rou
     expect(home.cards).toHaveLength(cards + 1);
     expect(await run.lines()).toEqual([TOKEN, TOKEN]);
 
-    // The device that only views reaches the same authenticated work entry as
-    // a computer does, borrowing a computer's task, and is refused before the
+    // The connection's own refusal of a view is proved in connection.work.test.ts.
+    // This is the second door, the home's work entry: a device that only views,
+    // borrowing a computer's task, is refused on task ownership before the
     // Secrets of this home hear of it: no card, nothing delivered.
     const borrowed = `t-run-${runs - 2}`;
     await expect(

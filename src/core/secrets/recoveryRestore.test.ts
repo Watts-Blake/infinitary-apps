@@ -184,7 +184,7 @@ describe("protected recovery restore", () => {
   });
 
   it("restores the credential with fresh authority, keeps local history and labels archive history without replay", async () => {
-    const f = await fixture();
+    const f = await fixture(true);
     const original = (await f.owner.metadata())[0];
     if (!original) throw new Error("No original entry.");
     const home = f.owner.authority()?.home;
@@ -196,7 +196,7 @@ describe("protected recovery restore", () => {
     if (!live) throw new Error("No live entry.");
     const proposal = f.owner.proposeAuthority({
       // Another secret's rule, so nothing outranks the calendar's grant.
-      rules: [{ id: "old-rule", secret: "other-secret", effect: "ask", setting: true }],
+      rules: [{ id: "old-rule", secret: "notes", effect: "ask", setting: true }],
       any: [{ secret: "calendar", revision: live.revision, computers: "all" }],
       devices: [
         {
@@ -267,8 +267,8 @@ describe("protected recovery restore", () => {
 
   // Intent: INA-3's approved plan, "clear broad access on ... restore": a
   // program that ran under Allow any program before a restore asks after it.
-  // Each scope of Allow any program is proved alone, beside an Ask the Settings
-  // wrote for another secret: the grant runs a real program before the restore,
+  // Each scope of Allow any program is proved alone, beside a setting-marked Ask
+  // on another secret the backup holds: the grant runs a real program before the restore,
   // and after it that program waits and receives nothing. A combined run could
   // wait because one grant was missing while another survived.
   const BUILD = "work-mac-1";
@@ -283,6 +283,8 @@ describe("protected recovery restore", () => {
       const entries = await f.owner.metadata();
       const revision = entries.find((one) => one.ref === ref)?.revision;
       if (!revision) throw new Error(`No ${ref}.`);
+      // The Ask is on another secret the backup holds, so it outranks nothing here.
+      const asked = ref === "calendar" ? "ledger" : "calendar";
       const grant =
         scope === "every computer"
           ? { secret: ref, revision, computers: "all" as const }
@@ -290,7 +292,7 @@ describe("protected recovery restore", () => {
             ? { secret: ref, revision, computers: [BUILD] }
             : { secret: ref, revision };
       const proposal = f.owner.proposeAuthority({
-        rules: [{ id: "ask-setting", secret: "other-secret", effect: "ask", setting: true }],
+        rules: [{ id: "ask-setting", secret: asked, effect: "ask", setting: true }],
         any: [grant],
         devices: [],
       });
@@ -302,6 +304,9 @@ describe("protected recovery restore", () => {
       );
       expect(await f.owner.saveAuthority(proposal.authority, proof)).toBe("stored");
       expect(f.owner.authority()?.any).toEqual([grant]);
+      expect(f.owner.authority()?.rules).toEqual([
+        { id: "ask-setting", secret: asked, effect: "ask", setting: true },
+      ]);
 
       const cwd = await realpath(scratchDir("secrets-restore-task-"));
       const marker = join(cwd, "ran.txt");
