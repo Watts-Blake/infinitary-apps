@@ -1,5 +1,5 @@
 ---
-source: d1606a057a235d76
+source: e5849c59173df71f
 title: Secrets
 description: Gardez les mots de passe et les clés dont votre équipage a besoin, autorisez chaque utilisation sur une carte et voyez ce qui les a utilisés.
 ---
@@ -116,6 +116,25 @@ Chaque décision que vous avez enregistrée avec **Toujours autoriser** est list
 
 Vous n’enregistrez une décision que sur la carte d’une demande.
 Ici, vous pouvez en **Retirer** une : votre ordinateur vous demande de confirmer, et l’équipage vous redemande avant sa prochaine utilisation.
+
+## Accès des programmes {#program-access}
+
+Chaque secret que vous avez ajouté a, sur sa ligne dans Réglages → Secrets, un choix **Accès des programmes** :
+
+- **Utiliser les accords actuels** ne change rien : chaque exécution demande, sauf si vous avez enregistré **Toujours autoriser** pour elle ou l’avez autorisée pour une tâche ou une lecture courte.
+- **Toujours demander** fait demander chaque utilisation, et une carte ne propose alors que **Seulement cette fois** et **Pas maintenant**.
+  Aucune autorisation enregistrée, autorisation de tâche ni lecture courte ne s’y applique, et un **Jamais** enregistré refuse toujours.
+- **Autoriser tout programme sur cet ordinateur** laisse tout programme qu’Infinitary lance sur cet ordinateur utiliser le secret depuis n’importe quelle tâche, sans carte, jusqu’à ce que vous choisissiez un autre réglage.
+
+Choisir un autre réglage vous demande de confirmer sur votre ordinateur, et vous ne pouvez le changer que dans la fenêtre d’Infinitary sur cet ordinateur.
+Une décision **Jamais** ou **Demander** enregistrée reste prioritaire, et une exécution qui utilise plusieurs secrets doit passer pour chacun.
+Il ne couvre que cet ordinateur, sauf si vous choisissez aussi des ordinateurs qui exécutent du travail.
+Sous le réglage, **Aussi sur les ordinateurs qui exécutent du travail** propose **Tous les ordinateurs**, y compris ceux que vous ajoutez plus tard, et chaque ordinateur qui exécute du travail ; un programme sur place peut conserver et envoyer le secret.
+Il ne couvre jamais une copie que vous faites ni ce qu’un programme fait du secret, et un programme qui reçoit un secret peut le transmettre.
+Remplacer un secret met fin à **Autoriser tout programme** pour son enregistrement actuel, mais **Toujours demander** reste enregistré. Oublier le secret met aussi fin à **Autoriser tout programme**, tandis que **Toujours demander** reste associé à son nom ; le restaurer met fin aux deux réglages.
+**Mettre fin à l’accès des programmes** sur la ligne met aussi fin à **Autoriser tout programme**, une fois que vous avez confirmé sur votre ordinateur.
+Une exécution qu’il a autorisée apparaît dans l’historique d’utilisation comme **Autorisé par son accès des programmes**.
+Votre téléphone propose des approbations et n’affiche pas le choix d’accès des programmes.
 
 ## Approuver depuis votre téléphone {#approve-from-your-phone}
 

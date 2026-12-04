@@ -1,5 +1,5 @@
 ---
-source: d1606a057a235d76
+source: e5849c59173df71f
 title: Secretos
 description: Guarda las contraseñas y claves que necesita tu tripulación, permite cada uso en una tarjeta y mira qué las usó.
 ---
@@ -116,6 +116,25 @@ Cada decisión que guardaste con **Permitir siempre** aparece como una frase.
 
 Solo guardas una decisión en la tarjeta de una petición.
 Aquí puedes **Quitar** una: tu computadora te pide confirmar, y la tripulación vuelve a preguntarte antes de su próximo uso.
+
+## Acceso de programas {#program-access}
+
+Cada secreto que añadiste tiene en su fila de Ajustes → Secretos una opción de **Acceso de programas**:
+
+- **Usar las aprobaciones actuales** no cambia nada: cada ejecución pregunta, salvo que hayas guardado **Permitir siempre** para ella o la hayas permitido para una tarea o una lectura breve.
+- **Preguntar siempre** hace que cada uso pregunte, y una tarjeta ofrece entonces solo **Solo esta vez** y **Ahora no**.
+  No se aplica ningún permiso guardado, permiso de tarea ni lectura breve, y un **No permitir** guardado sigue rechazando.
+- **Permitir cualquier programa en este ordenador** deja que cualquier programa que Infinitary inicie en este ordenador use el secreto desde cualquier tarea, sin tarjeta, hasta que elijas otra opción.
+
+Elegir otra opción te pide confirmar en tu ordenador, y solo puedes cambiarla en la ventana de Infinitary en ese ordenador.
+Una decisión guardada **Nunca** o **Preguntar** sigue teniendo prioridad, y una ejecución con varios secretos debe pasar por cada uno.
+Cubre solo este ordenador, salvo que elijas también equipos que ejecutan trabajo.
+Bajo la opción, **También en equipos que ejecutan trabajo** ofrece **Todos los equipos**, incluidos los que añadas después, y cada equipo que ejecuta trabajo; un programa allí puede conservar y enviar el secreto.
+Nunca cubre una copia que hagas ni lo que un programa haga con el secreto, y un programa que recibe un secreto puede enviarlo a otro sitio.
+Reemplazar un secreto termina **Permitir cualquier programa** para su registro actual, pero **Preguntar siempre** sigue guardado. Olvidarlo también termina **Permitir cualquier programa**, mientras que **Preguntar siempre** permanece asociado al nombre; restaurarlo termina cualquiera de las dos opciones.
+**Terminar acceso de programas** en la fila también termina **Permitir cualquier programa**, después de que confirmes en tu ordenador.
+Una ejecución que permitió aparece en el historial de uso como **Permitido por su acceso de programas**.
+Tu teléfono ofrece aprobaciones y no muestra la opción de acceso de programas.
 
 ## Aprobar desde tu teléfono {#approve-from-your-phone}
 

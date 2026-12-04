@@ -116,6 +116,25 @@ Each decision you saved with **Always allow** is listed as one sentence.
 You save a decision only on a request's card.
 Here you can **Remove** one: your computer asks you to confirm, and the crew asks you again before its next use.
 
+## Program access
+
+Each secret you added has a **Program access** choice on its row in Settings → Secrets:
+
+- **Use current approvals** changes nothing: each run asks, unless you saved **Always allow** for it or allowed it for a task or a short read.
+- **Ask every time** makes every use ask, and a card then offers only **Only this time** and **Not now**.
+  No saved decision, task allowance or short read applies to it, and a **Never** you saved still refuses.
+- **Allow any program on this computer** lets any program Infinitary starts on this computer use the secret from any task, with no card, until you choose another setting.
+
+Choosing another setting asks you to confirm on your computer, and you can change it only in Infinitary's window on that computer.
+A **Never** or **Ask** decision you saved still wins, and a run that uses several secrets must pass for each.
+It covers this computer only, unless you also choose computers that run work.
+Under the setting, **Also on computers that run work** offers **All computers**, including any you add later, and each computer that runs work, and a program there can keep and send the secret.
+It never covers a copy you make or something a program does with the secret, and a program that receives a secret can send it on.
+Replacing a secret ends **Allow any program** for its current record, but **Ask every time** stays saved. Forgetting also ends **Allow any program**, while **Ask every time** stays with the name; restoring ends either setting.
+**End program access** on the row also ends **Allow any program**, after you confirm on your computer.
+A run it allowed shows in Use history as **Allowed by its program access**.
+Your phone offers approvals and does not show the Program access choice.
+
 ## Approve from your phone
 
 You can allow a use from your iPhone or iPad while you are away from your computer.
