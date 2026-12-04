@@ -1,6 +1,6 @@
 import { type Said, said } from "@shared/i18n/said";
 import type { SecretAction } from "@shared/secrets";
-import { askingView } from "../askedFromAView";
+import { askingView, askingViewLists } from "../askedFromAView";
 import type { ContractChangeName } from "../connection/contractChanges";
 
 /**
@@ -23,6 +23,12 @@ export const PAIRED_SECRET_COPY = "paired-secret-copy" as ContractChangeName;
 
 export const SECRETS_FROM_A_VIEW = "secrets-from-a-view" as ContractChangeName;
 
+/**
+ * Program access (`secret-program-access.md`): a view that did not list it
+ * reads the Secrets view and its replies in the shape it already knows.
+ */
+export const SECRET_PROGRAM_ACCESS = "secret-program-access" as ContractChangeName;
+
 /** The window this request came from: a paired view's device id, or "" for this computer's own window. */
 export function askingWindow(): string {
   return askingView() ?? "";
@@ -31,6 +37,14 @@ export function askingWindow(): string {
 /** Whether this request came from a window on another computer. */
 export function fromAnotherWindow(): boolean {
   return askingView() !== undefined;
+}
+
+/**
+ * Whether the window that asked lists Program access, or is this computer's
+ * own window, which is always this build (`secret-program-access.md`).
+ */
+export function programAccessShown(): boolean {
+  return !fromAnotherWindow() || askingViewLists(SECRET_PROGRAM_ACCESS);
 }
 
 /**
