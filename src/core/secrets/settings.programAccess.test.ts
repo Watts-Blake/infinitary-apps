@@ -1,4 +1,4 @@
-import { realpath, writeFile } from "node:fs/promises";
+import { mkdir, realpath, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import type { Card } from "@shared/cards";
 import * as m from "@shared/i18n/messages.generated";
@@ -74,6 +74,7 @@ function fixture() {
   };
   return {
     settings,
+    custody,
     cards,
     click,
     answer,
@@ -144,6 +145,17 @@ async function deployRun(f: ReturnType<typeof fixture>) {
       env: { DEPLOY_TOKEN: "website-staging" },
     });
   return { run };
+}
+
+function runInput(f: ReturnType<typeof fixture>, id: string) {
+  const cwd = f.dir;
+  return {
+    id,
+    reason: "Deploy the website to staging and check it",
+    cwd,
+    argv: ["/bin/sh", join(cwd, "deploy.sh")],
+    env: { DEPLOY_TOKEN: "website-staging" },
+  };
 }
 
 // Intent: the captain's ask for "a setting per secret that makes the app always
@@ -429,5 +441,114 @@ describe("Program access", () => {
     expect(f.confirms()).toBe(1);
     expect(after.message).toBe(m.settingsSecretsAccessUnchanged());
     expect(after.entries[0]?.access).toBe("current");
+  });
+
+  /** The same home opened again by a fresh controller, as after the app restarts. */
+  const restarted = (f: ReturnType<typeof fixture>) =>
+    new SecretsSettings({
+      open: (initialize) =>
+        ProtectedSecrets.open({
+          dir: f.dir,
+          custody: f.custody,
+          initialize,
+          environment: () => ({}),
+          authentication: { available: async () => true, confirm: async () => true },
+        }),
+      raise: (card) => {
+        f.cards.push(card);
+      },
+      withdraw: () => {},
+      changed: () => {},
+      taskTitle: () => "Deploy the site",
+    });
+
+  // Intent: INA-3's approved plan, "Use current approvals is unchanged": a saved
+  // Allow covers its exact run only, and the setting never widens it.
+  it("Use current approvals lets only the identical saved run pass, not an edited script, other arguments or another folder", async () => {
+    const f = fixture();
+    const { run } = await deployRun(f);
+    expect((await run("exact-1", ["--staging"])).state).toBe("waiting");
+    await f.click(SECRETS_WORDS.always);
+    const same = await run("exact-2", ["--staging"]);
+    expect(same.state).not.toBe("waiting");
+    const history = (await f.settings.view()).history.find((item) => item.request === same.request);
+    expect(history?.anyProgram).toBeUndefined();
+    expect((await run("exact-3", ["--production"])).state).toBe("waiting");
+    const cwd = await realpath(f.dir);
+    await writeFile(join(cwd, "deploy.sh"), 'test -n "$DEPLOY_TOKEN" && true\n');
+    expect((await run("exact-4", ["--staging"])).state).toBe("waiting");
+    const other = join(cwd, "other");
+    await mkdir(other, { recursive: true });
+    await writeFile(join(other, "deploy.sh"), 'test -n "$DEPLOY_TOKEN"\n');
+    const elsewhere = await f.settings.commandFor({ task: "deploy-task" }).inject({
+      id: "exact-5",
+      reason: "Deploy the website to staging and check it",
+      cwd: other,
+      argv: ["/bin/sh", join(other, "deploy.sh"), "--staging"],
+      env: { DEPLOY_TOKEN: "website-staging" },
+    });
+    expect(elsewhere.state).toBe("waiting");
+  });
+
+  // Intent: INA-3's approved plan: Ask every time is never covered by a task allowance.
+  it("Ask every time ignores a live Allow for this task and asks again", async () => {
+    const f = fixture();
+    const { run } = await deployRun(f);
+    expect((await run("task-1", ["--staging"])).state).toBe("waiting");
+    await f.click(SECRETS_WORDS.task);
+    expect((await run("task-2", ["--other"])).state).not.toBe("waiting");
+    await setAccess(f, "ask");
+    const cards = f.cards.length;
+    expect((await run("task-3", ["--again"])).state).toBe("waiting");
+    expect(f.cards).toHaveLength(cards + 1);
+    expect(f.cards.at(-1)?.actions.map((action) => action.label)).toEqual([
+      SECRETS_WORDS.once,
+      SECRETS_WORDS.deny,
+    ]);
+  });
+
+  // Intent: INA-3's approved plan, "tasks and restarts": the choice is saved authority.
+  it("keeps Ask every time and Allow any program across a restart", async () => {
+    const f = fixture();
+    await deployRun(f);
+    await setAccess(f, "ask");
+    const afterAsk = restarted(f);
+    expect((await afterAsk.view()).entries[0]?.access).toBe("ask");
+    const askRun = await afterAsk
+      .commandFor({ task: "deploy-task" })
+      .inject(runInput(f, "restart-ask"));
+    expect(askRun.state).toBe("waiting");
+    await setAccess(f, "any");
+    const afterAny = restarted(f);
+    expect((await afterAny.view()).entries[0]?.access).toBe("any");
+    const cards = f.cards.length;
+    const anyRun = await afterAny
+      .commandFor({ task: "deploy-task" })
+      .inject(runInput(f, "restart-any"));
+    expect(anyRun.state).not.toBe("waiting");
+    expect(f.cards).toHaveLength(cards);
+  });
+
+  // Intent: INA-3's approved plan, "clear broad access on ... forgetting".
+  it("a forgotten secret delivers nothing, and the same reference recreated asks on its first use", async () => {
+    const f = fixture();
+    const { run } = await deployRun(f);
+    await setAccess(f, "any");
+    expect((await run("forget-before")).state).not.toBe("waiting");
+    const forgotten = await f.settings.action({ kind: "forget", ref: "website-staging" });
+    const pass = forgotten.question?.confirm.pass;
+    if (pass) await f.settings.action({ kind: "answer", pass });
+    expect((await f.settings.view()).entries).toEqual([]);
+    expect((await run("forget-absent")).state).toBe("unavailable");
+    await f.settings.put({
+      ref: "website-staging",
+      label: "Website deployment",
+      value: "ya29.invented-recreated-token",
+      expectedVersion: 0,
+      expectedRevision: null,
+      environment: "Staging",
+    });
+    expect((await f.settings.view()).entries[0]?.access).toBe("current");
+    expect((await run("forget-recreated")).state).toBe("waiting");
   });
 });

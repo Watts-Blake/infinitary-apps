@@ -250,6 +250,39 @@ describe("the post-quantum half in a move", () => {
     taken.dispose();
   });
 
+  // Intent: INA-3's approved plan, "clear broad access on ... home move": a grant
+  // saved here names this home's sealed record, so the moved secret on the new
+  // home starts on Use current approvals and asks.
+  it("leaves a moved secret on Use current approvals, with the old home's Allow any program not carried", async () => {
+    const { oldSecrets, lock, to, outgoing, progress } = await secretsMove();
+    const row = (await oldSecrets.settings.view()).entries[0];
+    if (!row) throw new Error("No secret row.");
+    const asked = (
+      await oldSecrets.settings.action({
+        kind: "set-access",
+        ref: row.ref,
+        revision: row.revision,
+        mode: "any",
+      })
+    ).question;
+    if (!asked) throw new Error("No Program access question.");
+    await oldSecrets.settings.action({ kind: "answer", pass: asked.confirm.pass });
+    expect((await oldSecrets.settings.view()).entries[0]?.access).toBe("any");
+
+    expect(await outgoing.start("mini")).toEqual({
+      ok: true,
+      text: HOME_MOVE_WORDS.started("Mac mini"),
+    });
+    expect(await finished(progress)).toMatchObject({ stage: "moved" });
+    const newSecrets = secretsAt(join(to.homeData, "secrets"), disposableCustody());
+    const taken = takingOver(to.homeData, newSecrets, lock, { pollMs: 5 });
+    await taken.adopt();
+    const moved = (await newSecrets.settings.view()).entries[0];
+    expect(moved?.access).toBe("current");
+    expect(moved?.computers).toBeUndefined();
+    taken.dispose();
+  });
+
   it("drops both items the destination made for a move that does not happen", async () => {
     const { oldSecrets, lock, outgoing } = await secretsMove({}, undefined, true);
     oldSecrets.confirmation.answer = false;

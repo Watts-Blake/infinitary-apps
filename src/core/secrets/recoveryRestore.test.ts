@@ -186,6 +186,7 @@ describe("protected recovery restore", () => {
     const { publicKey } = generateKeyPairSync("ec", { namedCurve: "prime256v1" });
     const proposal = f.owner.proposeAuthority({
       rules: [{ id: "old-rule", secret: "calendar", effect: "ask" }],
+      any: [{ secret: "calendar", revision: original.revision, computers: "all" }],
       devices: [
         {
           device: "fixture-device",
@@ -212,6 +213,7 @@ describe("protected recovery restore", () => {
     expect(await restored.status()).toBe("available");
     expect(restored.authority()?.home).not.toBe(home);
     expect(restored.authority()?.rules).toEqual([]);
+    expect(restored.authority()?.any).toBeUndefined();
     expect(restored.authority()?.devices).toEqual([]);
     expect((await restored.metadata())[0]?.revision).not.toBe(original.revision);
     expect(
