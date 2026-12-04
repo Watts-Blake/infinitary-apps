@@ -352,106 +352,109 @@ export function signedInTo(
     startSignIns({ ...start, accounts: async () => held, forges: () => forges });
 }
 
+/** What a computer in a placed world is built with. */
+export type WorldOptions = {
+  /** The name the computer joins under; Mac mini unless named. */
+  name?: string;
+  remoteLogin?: string;
+  /** This Mac's own subscriptions, for a home that routes. */
+  routing?: Parameters<typeof startPlacedHome>[0]["routing"];
+  /** The accounts the computer lists as its own sign-ins. */
+  signedInTo?: AccountView[];
+  /** The models each of those accounts serves there, as that computer reads them. */
+  served?: ServedThere[];
+  /** Those accounts' allowance as that computer reads it now; absent, none is read. */
+  allowance?: () => QuotaSnapshotView | null;
+  /** The computer's own sign-ins where projects live, as it lists them. */
+  forges?: () => ComputerForges;
+  /** Whether the computer's clone is refused by GitHub for want of its own sign-in there. */
+  refuseClone?: () => boolean | string;
+  /** What the computer's conversations run on; this file's stub unless named. */
+  runtime?: ModelRuntime;
+  /**
+   * Claude's factory on a scripted client (`scriptedClaudeWorld`), which the
+   * computer's Claude conversations run on, and every task's crew binds to.
+   */
+  claude?: ContractWorld;
+  scheduleCopy?: Parameters<typeof startPlacedHome>[0]["scheduleCopy"];
+  scheduleRequestLimit?: Parameters<typeof startPlacedHome>[0]["scheduleRequestLimit"];
+  /** Whether Firstmate there runs work for another Firstmate now, as the home's SSH connection found. */
+  runsForAnotherFirstmate?: (deviceId: string) => boolean;
+  /**
+   * Its work starts in Firstmate 3000's folder, as a computer's does
+   * before its first update to Infinitary (`moveComputer`).
+   */
+  inOlderFolder?: boolean;
+  /**
+   * Its crewmates' long commands are background jobs there, kept as the
+   * work mode keeps them (`startConversations`); otherwise Pi's own bash.
+   * `counted`: it tells the home how many run but names none, as a
+   * computer built before it named the job (included in the current work major) does.
+   */
+  jobs?: boolean | "counted";
+  /** The contract the computer's hello names; this build's own unless a test stands in an older one. */
+  protocolVersion?: string;
+  /** The contract changes the computer's hello lists; this build's own unless a test stands in an older one. */
+  changes?: readonly string[];
+  tools?: readonly CrewmateTool[];
+  /** The home's github.com sign-in, whose integrations its crew there reaches through its task channel. */
+  github?: Parameters<typeof startPlacedHome>[0]["github"];
+  secrets?: Parameters<typeof startPlacedHome>[0]["secrets"];
+  runbooks?: Parameters<typeof startPlacedHome>[0]["runbooks"];
+  /** Google's stand-in, which the home's integrations reach. */
+  google?: Parameters<typeof startPlacedHome>[0]["google"];
+  /** The home's knowledge, whose standing directions its crew is told. */
+  knowledge?: boolean;
+  /** A task that moves home runs its conversation here on real Pi. */
+  runsHere?: boolean;
+  /** Where the computer's task browsers report on the home. */
+  browsers?: Parameters<typeof startPlacedHome>[0]["browsers"];
+  /** The home's files command, over a scratch home folder (docs/files.md). */
+  files?: Parameters<typeof startPlacedHome>[0]["files"];
+  /** The program process the home's crew runs programs in (docs/programs.md). */
+  programProcess?: Parameters<typeof startPlacedHome>[0]["programProcess"];
+  /**
+   * The computer's task channel, as the work mode opens it
+   * (`ComputerBrowsers`), over the command process bundled at this path;
+   * otherwise it keeps none, and its roster says so.
+   */
+  taskChannel?: string;
+  /**
+   * The computer's own folder for a Secrets use's private copies, as
+   * `startConversations` gives it, so its Secrets command takes uses and
+   * asks the home lets it take; otherwise it lists the catalog alone.
+   */
+  secretRuns?: boolean;
+  /**
+   * The computer gives its crewmates the stops command over that task
+   * channel and runs a closed task's stops and keeps at its close order,
+   * as the work mode does (docs/leftover-programs.md, "On a computer that
+   * runs work"); otherwise a close there sweeps nothing.
+   */
+  leftovers?: boolean;
+  /**
+   * The home's personal set, read from this folder as the home's home
+   * folder, which the computer keeps as the work mode does (`PersonalCopy`).
+   */
+  personal?: Parameters<typeof startPlacedHome>[0]["personal"];
+  /**
+   * It runs Infinitary from its Ubuntu package, on this version, joined from
+   * another computer: its run takes the package install order with this
+   * stand-in sudo, and this background starts it again once installed
+   * (tests/helpers/ubuntuPackage.ts). `build` is the deb this Mac sends it.
+   */
+  ubuntu?: {
+    app: string;
+    sudo: string;
+    /** The user's background over the computer's work folder. */
+    background: (dataDir: string) => BackgroundContext;
+    build: Parameters<typeof startPlacedHome>[0]["build"];
+  };
+};
+
 /** A home and a computer joined to it as another user, running work with real Pi. */
-export async function world(
-  forgeFor?: ForgeFor,
-  options: {
-    remoteLogin?: string;
-    /** This Mac's own subscriptions, for a home that routes. */
-    routing?: Parameters<typeof startPlacedHome>[0]["routing"];
-    /** The accounts the computer lists as its own sign-ins. */
-    signedInTo?: AccountView[];
-    /** The models each of those accounts serves there, as that computer reads them. */
-    served?: ServedThere[];
-    /** Those accounts' allowance as that computer reads it now; absent, none is read. */
-    allowance?: () => QuotaSnapshotView | null;
-    /** The computer's own sign-ins where projects live, as it lists them. */
-    forges?: () => ComputerForges;
-    /** Whether the computer's clone is refused by GitHub for want of its own sign-in there. */
-    refuseClone?: () => boolean | string;
-    /** What the computer's conversations run on; this file's stub unless named. */
-    runtime?: ModelRuntime;
-    /**
-     * Claude's factory on a scripted client (`scriptedClaudeWorld`), which the
-     * computer's Claude conversations run on, and every task's crew binds to.
-     */
-    claude?: ContractWorld;
-    scheduleCopy?: Parameters<typeof startPlacedHome>[0]["scheduleCopy"];
-    scheduleRequestLimit?: Parameters<typeof startPlacedHome>[0]["scheduleRequestLimit"];
-    /** Whether Firstmate there runs work for another Firstmate now, as the home's SSH connection found. */
-    runsForAnotherFirstmate?: (deviceId: string) => boolean;
-    /**
-     * Its work starts in Firstmate 3000's folder, as a computer's does
-     * before its first update to Infinitary (`moveComputer`).
-     */
-    inOlderFolder?: boolean;
-    /**
-     * Its crewmates' long commands are background jobs there, kept as the
-     * work mode keeps them (`startConversations`); otherwise Pi's own bash.
-     * `counted`: it tells the home how many run but names none, as a
-     * computer built before it named the job (included in the current work major) does.
-     */
-    jobs?: boolean | "counted";
-    /** The contract the computer's hello names; this build's own unless a test stands in an older one. */
-    protocolVersion?: string;
-    /** The contract changes the computer's hello lists; this build's own unless a test stands in an older one. */
-    changes?: readonly string[];
-    tools?: readonly CrewmateTool[];
-    /** The home's github.com sign-in, whose integrations its crew there reaches through its task channel. */
-    github?: Parameters<typeof startPlacedHome>[0]["github"];
-    secrets?: Parameters<typeof startPlacedHome>[0]["secrets"];
-    runbooks?: Parameters<typeof startPlacedHome>[0]["runbooks"];
-    /** Google's stand-in, which the home's integrations reach. */
-    google?: Parameters<typeof startPlacedHome>[0]["google"];
-    /** The home's knowledge, whose standing directions its crew is told. */
-    knowledge?: boolean;
-    /** A task that moves home runs its conversation here on real Pi. */
-    runsHere?: boolean;
-    /** Where the computer's task browsers report on the home. */
-    browsers?: Parameters<typeof startPlacedHome>[0]["browsers"];
-    /** The home's files command, over a scratch home folder (docs/files.md). */
-    files?: Parameters<typeof startPlacedHome>[0]["files"];
-    /** The program process the home's crew runs programs in (docs/programs.md). */
-    programProcess?: Parameters<typeof startPlacedHome>[0]["programProcess"];
-    /**
-     * The computer's task channel, as the work mode opens it
-     * (`ComputerBrowsers`), over the command process bundled at this path;
-     * otherwise it keeps none, and its roster says so.
-     */
-    taskChannel?: string;
-    /**
-     * The computer's own folder for a Secrets use's private copies, as
-     * `startConversations` gives it, so its Secrets command takes uses and
-     * asks the home lets it take; otherwise it lists the catalog alone.
-     */
-    secretRuns?: boolean;
-    /**
-     * The computer gives its crewmates the stops command over that task
-     * channel and runs a closed task's stops and keeps at its close order,
-     * as the work mode does (docs/leftover-programs.md, "On a computer that
-     * runs work"); otherwise a close there sweeps nothing.
-     */
-    leftovers?: boolean;
-    /**
-     * The home's personal set, read from this folder as the home's home
-     * folder, which the computer keeps as the work mode does (`PersonalCopy`).
-     */
-    personal?: Parameters<typeof startPlacedHome>[0]["personal"];
-    /**
-     * It runs Infinitary from its Ubuntu package, on this version, joined from
-     * another computer: its run takes the package install order with this
-     * stand-in sudo, and this background starts it again once installed
-     * (tests/helpers/ubuntuPackage.ts). `build` is the deb this Mac sends it.
-     */
-    ubuntu?: {
-      app: string;
-      sudo: string;
-      /** The user's background over the computer's work folder. */
-      background: (dataDir: string) => BackgroundContext;
-      build: Parameters<typeof startPlacedHome>[0]["build"];
-    };
-  } = {},
-) {
+export async function world(forgeFor?: ForgeFor, worldOptions: WorldOptions = {}) {
+  const options = worldOptions;
   const userData = scratchDir("infinitary-placed-home-");
   let pairing: DevicePairing | undefined;
   const pairingNow = () => {
@@ -469,329 +472,333 @@ export async function world(
   const homeOptions = { ...options, ...(options.ubuntu ? { build: options.ubuntu.build } : {}) };
   let home = startHome(userData, port, pairingNow, forgeFor, homeOptions);
   await home.listen();
-  const { link } = pairingNow().invite(
-    { kind: "work", at: `127.0.0.1:${port}` },
-    // Added by its address, as the home does over Remote Login.
-    options.remoteLogin ? { remoteLogin: options.remoteLogin } : {},
-  );
-  await home.settled();
-  // The application-data folder that holds both apps' folders, for a computer
-  // whose work starts in Firstmate 3000's.
-  const appData = options.inOlderFolder ? scratchDir("infinitary-placed-app-data-") : undefined;
-  let dataDir = appData ? olderWorkFolder(appData) : scratchDir("infinitary-placed-computer-");
-  if (appData) mkdirSync(dataDir, { recursive: true, mode: 0o700 });
-  const joined = await joinHome({
-    text: link,
-    dataDir,
-    io: { say: () => {}, ask: async () => "yes" },
-    device: { name: "Mac mini", user: BUILDER },
-    timeoutMs: 2_000,
-  });
-  if (!joined.ok) throw new Error(joined.reason);
-  const deviceId = joined.grant.deviceId;
-
-  let run: HelperRun | undefined;
-  /** The computer refuses to open a conversation, as one with no sign-in for its provider does. */
-  let refusing = false;
-  let workOrderRefusal: Error | undefined;
-  /** The contract the running computer's hello names. */
-  let protocolVersion = options.protocolVersion;
-  /** The contract changes the running computer's hello lists. */
-  let changes = options.changes;
-  /** The version of Infinitary the running Ubuntu computer's hello names. */
-  let appVersion = options.ubuntu?.app;
-  const ubuntu = options.ubuntu;
-  /** Every binding the home asked the computer to resolve with its own sign-ins. */
-  const bound: PlacedSpec["binding"][] = [];
-  /** Every order the computer was sent, oldest first, by its channel. */
-  const ordered: string[] = [];
-  const startComputer = (
-    tools: readonly CrewmateTool[] | undefined = options.tools,
-    version = protocolVersion,
-  ) => {
-    const started = startHelper({
-      dataDir,
-      say: () => {},
-      retryMs: [20],
-      ...(version ? { protocolVersion: version } : {}),
-      ...(changes ? { changes } : {}),
-      ...(ubuntu
-        ? {
-            appVersion,
-            systemPackage: true,
-            packageKind: "deb" as const,
-            sudo: ubuntu.sudo,
-            system: { system: "linux" as const, chip: "x64" as const },
-            background: { context: ubuntu.background(dataDir), env: {} },
-          }
-        : {}),
-      ...(options.signedInTo
-        ? {
-            signIns: signedInTo(
-              options.signedInTo,
-              options.forges,
-              options.served,
-              options.allowance,
-            ),
-          }
-        : {}),
-      // Removed, it removes what Firstmate set up here; no agent was set up.
-      cleanUp: () => cleanUp({ dataDir, background: null }),
-      conversations: async ({ dataDir: dir, ask, tell, homeChanges, homeVersion }) => {
-        const copies = new WorkingCopies(dir, { pool: false });
-        if (options.refuseClone) {
-          // GitHub refuses the clone for want of this computer's own sign-in,
-          // as its git would say it (`forgeAuthRequired`).
-          const prepare = copies.prepare.bind(copies);
-          copies.prepare = async (task, project, seed) => {
-            const refused = options.refuseClone?.();
-            if (refused === true)
-              throw new ForgeAuthRequiredError("GitHub requires sign-in to fetch this project.");
-            if (typeof refused === "string") {
-              // That address's host refused it, read the way this computer reads
-              // its git's words, by the hosts it knows (`computerKnownHosts`).
-              const said = forgeAuthRequired(
-                refused,
-                {
-                  stderr: `remote: HTTP Basic: Access denied\nfatal: Authentication failed for '${refused}/'`,
-                },
-                computerKnownHosts(dir),
-              );
-              throw said ?? new Error(`${refused} was not read as wanting a sign-in`);
-            }
-            return prepare(task, project, seed);
-          };
-        }
-        const tasks = new PlacedTasks(dir, copies.worktreesDir);
-        let host: SessionHost | undefined;
-        const jobs = options.jobs
-          ? new JobManager({
-              rows: tasks.jobRows,
-              onChange: () => host?.jobsChanged(),
-              onExit: (exit) => host?.jobExit(exit),
-              belowUi: false,
-            })
-          : undefined;
-        // Its task channel, as `startConversations` opens it; no page opens here.
-        const entry = options.taskChannel;
-        const channel = entry
-          ? await ComputerBrowsers.open({
-              host: {
-                open: async () => {
-                  throw new Error("No page opens on this computer here.");
-                },
-              },
-              spawner: forkChildProcess(entry),
-              binDir: AXI_BIN_DIR,
-              version: "9.9.9-test",
-              keysDir: join(dir, "task-channel"),
-              evidenceDir: (task) => tasks.folders(task).evidence,
-              ...(options.leftovers
-                ? { taskFolder: (task: string) => tasks.folders(task).root }
-                : {}),
-              ...(jobs ? { answering: (shell: string) => jobs.answering(shell) } : {}),
-              tell,
-              ask,
-              log: (line) =>
-                process.env.PLACED_DEBUG && process.stderr.write(`[channel] ${line}\n`),
-            })
-          : undefined;
-        host = new SessionHost({
-          tasks,
-          copies,
-          ask,
-          ...(homeChanges ? { homeChanges } : {}),
-          ...(options.secretRuns ? { secretRunsDir: join(dir, "secret-runs") } : {}),
-          // Work compatibility reads the real welcome, as startConversations does;
-          // omitting it incorrectly refuses supported artifact and branch operations.
-          ...(homeVersion ? { homeVersion } : {}),
-          ...(options.personal ? { personal: new PersonalCopy(join(dir, "personal")) } : {}),
-          factories: {
-            pi: createPiSessionFactory({
-              agentDir: join(dir, "pi-agent"),
-              ...(jobs ? { runBash: (input) => jobs.run(input) } : {}),
-            }),
-            ...(options.claude ? { claude: options.claude.factory } : {}),
-          },
-          ...(jobs
-            ? {
-                runningJobCount: (task: string) => jobs.runningJobCount(task),
-                ...(options.jobs === "counted"
-                  ? {}
-                  : { oldestRunningJob: (task: string) => jobs.oldestRunningJob(task) }),
-                killJobs: (task: string) => jobs.killForOwner(task),
-              }
-            : {}),
-          bind: async (binding) => {
-            bound.push(binding);
-            if (refusing) throw new Error(`This computer has no sign-in for ${PROVIDER} here.`);
-            if (binding.backend === "claude" && options.claude) return options.claude.binding;
-            // Signed in there, it binds the account of its own the home named.
-            const own = options.signedInTo?.find((account) => account.id === binding.accountId);
-            return {
-              backend: "pi",
-              runtime: options.runtime ?? runtime,
-              ...(own ? { accountId: own.id } : {}),
-            };
-          },
-          // A conversation bound to an account of its own says so, as a computer's does.
-          ...(options.signedInTo
-            ? { accounts: { of: (binding) => binding.accountId, noteCutOff: () => {} } }
-            : {}),
-          ...(tools ? { tools } : {}),
-          ...(options.leftovers ? { leftovers: placedLeftovers(tasks) } : {}),
-          ...(channel
-            ? {
-                commands: {
-                  grant: (task, granted) => channel.grant(task, granted),
-                  close: (task) => channel.close(task),
-                },
-              }
-            : {}),
-          log: (line) => process.env.PLACED_DEBUG && process.stderr.write(`[computer] ${line}\n`),
-        });
-        const held = host;
-        // The orders the computer is still answering when it stops, such as a
-        // keep running git in a working copy, whose answer is then written to
-        // its task's folder. Its own process ends with them; here that process
-        // is the test's, which goes on, so the computer's stop waits for them
-        // instead, and nothing writes into its folder after its test returns.
-        const answering = new Set<Promise<unknown>>();
-        const answer = held.answer.bind(held);
-        held.answer = (channel, args) => {
-          ordered.push(channel);
-          if (workOrderRefusal) return Promise.reject(workOrderRefusal);
-          const answered = answer(channel, args);
-          answering.add(answered);
-          const settle = () => answering.delete(answered);
-          answered.then(settle, settle);
-          return answered;
-        };
-        return {
-          host: held,
-          close: async () => {
-            await held.close();
-            await Promise.allSettled(answering);
-            channel?.closeAll();
-            jobs?.disposeAll();
-          },
-        };
-      },
-    });
-    if (!started.ok) throw new Error(started.reason);
-    run = started.run;
-  };
-  stops.push(() => run?.stop());
-  startComputer();
-
-  /** Resolves once the computer is in reach and its roster read. */
-  const inReach = async (taskId = "none") => {
-    await until(() => home.placed.ready(deviceId, taskId), `${taskId} in reach`);
-  };
-  if (options.protocolVersion && options.protocolVersion !== PROTOCOL_VERSION)
-    await until(
-      () => home.devices.version(deviceId)?.contract === options.protocolVersion,
-      "the computer's contract",
+  const addComputer = async (options: WorldOptions = worldOptions) => {
+    const { link } = pairingNow().invite(
+      { kind: "work", at: `127.0.0.1:${port}` },
+      // Added by its address, as the home does over Remote Login.
+      options.remoteLogin ? { remoteLogin: options.remoteLogin } : {},
     );
-  else await inReach();
-  return {
-    deviceId,
-    /** The computer's work folder now: Infinitary's once `moveComputer` moved it. */
-    get dataDir() {
-      return dataDir;
-    },
-    home: () => home,
-    pairing: pairingNow,
-    running: () => run,
-    inReach,
-    /** A queued task placed on the computer, started now that it is in reach. */
-    start: async (
-      id: string,
-      prompt = "Fix the footer.",
-      repoId?: string,
-      where: "here" | "there" = "there",
+    await home.settled();
+    // The application-data folder that holds both apps' folders, for a computer
+    // whose work starts in Firstmate 3000's.
+    const appData = options.inOlderFolder ? scratchDir("infinitary-placed-app-data-") : undefined;
+    let dataDir = appData ? olderWorkFolder(appData) : scratchDir("infinitary-placed-computer-");
+    if (appData) mkdirSync(dataDir, { recursive: true, mode: 0o700 });
+    const joined = await joinHome({
+      text: link,
+      dataDir,
+      io: { say: () => {}, ask: async () => "yes" },
+      device: { name: options.name ?? "Mac mini", user: BUILDER },
+      timeoutMs: 2_000,
+    });
+    if (!joined.ok) throw new Error(joined.reason);
+    const deviceId = joined.grant.deviceId;
+
+    let run: HelperRun | undefined;
+    /** The computer refuses to open a conversation, as one with no sign-in for its provider does. */
+    let refusing = false;
+    let workOrderRefusal: Error | undefined;
+    /** The contract the running computer's hello names. */
+    let protocolVersion = options.protocolVersion;
+    /** The contract changes the running computer's hello lists. */
+    let changes = options.changes;
+    /** The version of Infinitary the running Ubuntu computer's hello names. */
+    let appVersion = options.ubuntu?.app;
+    const ubuntu = options.ubuntu;
+    /** Every binding the home asked the computer to resolve with its own sign-ins. */
+    const bound: PlacedSpec["binding"][] = [];
+    /** Every order the computer was sent, oldest first, by its channel. */
+    const ordered: string[] = [];
+    const startComputer = (
+      tools: readonly CrewmateTool[] | undefined = options.tools,
+      version = protocolVersion,
     ) => {
-      seedTask(home.tasks, {
-        id,
-        title: "website",
-        prompt,
-        status: "queued",
-        ...(where === "there" ? { deviceId } : {}),
-        ...(repoId ? { repoId } : {}),
+      const started = startHelper({
+        dataDir,
+        say: () => {},
+        retryMs: [20],
+        ...(version ? { protocolVersion: version } : {}),
+        ...(changes ? { changes } : {}),
+        ...(ubuntu
+          ? {
+              appVersion,
+              systemPackage: true,
+              packageKind: "deb" as const,
+              sudo: ubuntu.sudo,
+              system: { system: "linux" as const, chip: "x64" as const },
+              background: { context: ubuntu.background(dataDir), env: {} },
+            }
+          : {}),
+        ...(options.signedInTo
+          ? {
+              signIns: signedInTo(
+                options.signedInTo,
+                options.forges,
+                options.served,
+                options.allowance,
+              ),
+            }
+          : {}),
+        // Removed, it removes what Firstmate set up here; no agent was set up.
+        cleanUp: () => cleanUp({ dataDir, background: null }),
+        conversations: async ({ dataDir: dir, ask, tell, homeChanges, homeVersion }) => {
+          const copies = new WorkingCopies(dir, { pool: false });
+          if (options.refuseClone) {
+            // GitHub refuses the clone for want of this computer's own sign-in,
+            // as its git would say it (`forgeAuthRequired`).
+            const prepare = copies.prepare.bind(copies);
+            copies.prepare = async (task, project, seed) => {
+              const refused = options.refuseClone?.();
+              if (refused === true)
+                throw new ForgeAuthRequiredError("GitHub requires sign-in to fetch this project.");
+              if (typeof refused === "string") {
+                // That address's host refused it, read the way this computer reads
+                // its git's words, by the hosts it knows (`computerKnownHosts`).
+                const said = forgeAuthRequired(
+                  refused,
+                  {
+                    stderr: `remote: HTTP Basic: Access denied\nfatal: Authentication failed for '${refused}/'`,
+                  },
+                  computerKnownHosts(dir),
+                );
+                throw said ?? new Error(`${refused} was not read as wanting a sign-in`);
+              }
+              return prepare(task, project, seed);
+            };
+          }
+          const tasks = new PlacedTasks(dir, copies.worktreesDir);
+          let host: SessionHost | undefined;
+          const jobs = options.jobs
+            ? new JobManager({
+                rows: tasks.jobRows,
+                onChange: () => host?.jobsChanged(),
+                onExit: (exit) => host?.jobExit(exit),
+                belowUi: false,
+              })
+            : undefined;
+          // Its task channel, as `startConversations` opens it; no page opens here.
+          const entry = options.taskChannel;
+          const channel = entry
+            ? await ComputerBrowsers.open({
+                host: {
+                  open: async () => {
+                    throw new Error("No page opens on this computer here.");
+                  },
+                },
+                spawner: forkChildProcess(entry),
+                binDir: AXI_BIN_DIR,
+                version: "9.9.9-test",
+                keysDir: join(dir, "task-channel"),
+                evidenceDir: (task) => tasks.folders(task).evidence,
+                ...(options.leftovers
+                  ? { taskFolder: (task: string) => tasks.folders(task).root }
+                  : {}),
+                ...(jobs ? { answering: (shell: string) => jobs.answering(shell) } : {}),
+                tell,
+                ask,
+                log: (line) =>
+                  process.env.PLACED_DEBUG && process.stderr.write(`[channel] ${line}\n`),
+              })
+            : undefined;
+          host = new SessionHost({
+            tasks,
+            copies,
+            ask,
+            ...(homeChanges ? { homeChanges } : {}),
+            ...(options.secretRuns ? { secretRunsDir: join(dir, "secret-runs") } : {}),
+            // Work compatibility reads the real welcome, as startConversations does;
+            // omitting it incorrectly refuses supported artifact and branch operations.
+            ...(homeVersion ? { homeVersion } : {}),
+            ...(options.personal ? { personal: new PersonalCopy(join(dir, "personal")) } : {}),
+            factories: {
+              pi: createPiSessionFactory({
+                agentDir: join(dir, "pi-agent"),
+                ...(jobs ? { runBash: (input) => jobs.run(input) } : {}),
+              }),
+              ...(options.claude ? { claude: options.claude.factory } : {}),
+            },
+            ...(jobs
+              ? {
+                  runningJobCount: (task: string) => jobs.runningJobCount(task),
+                  ...(options.jobs === "counted"
+                    ? {}
+                    : { oldestRunningJob: (task: string) => jobs.oldestRunningJob(task) }),
+                  killJobs: (task: string) => jobs.killForOwner(task),
+                }
+              : {}),
+            bind: async (binding) => {
+              bound.push(binding);
+              if (refusing) throw new Error(`This computer has no sign-in for ${PROVIDER} here.`);
+              if (binding.backend === "claude" && options.claude) return options.claude.binding;
+              // Signed in there, it binds the account of its own the home named.
+              const own = options.signedInTo?.find((account) => account.id === binding.accountId);
+              return {
+                backend: "pi",
+                runtime: options.runtime ?? runtime,
+                ...(own ? { accountId: own.id } : {}),
+              };
+            },
+            // A conversation bound to an account of its own says so, as a computer's does.
+            ...(options.signedInTo
+              ? { accounts: { of: (binding) => binding.accountId, noteCutOff: () => {} } }
+              : {}),
+            ...(tools ? { tools } : {}),
+            ...(options.leftovers ? { leftovers: placedLeftovers(tasks) } : {}),
+            ...(channel
+              ? {
+                  commands: {
+                    grant: (task, granted) => channel.grant(task, granted),
+                    close: (task) => channel.close(task),
+                  },
+                }
+              : {}),
+            log: (line) => process.env.PLACED_DEBUG && process.stderr.write(`[computer] ${line}\n`),
+          });
+          const held = host;
+          // The orders the computer is still answering when it stops, such as a
+          // keep running git in a working copy, whose answer is then written to
+          // its task's folder. Its own process ends with them; here that process
+          // is the test's, which goes on, so the computer's stop waits for them
+          // instead, and nothing writes into its folder after its test returns.
+          const answering = new Set<Promise<unknown>>();
+          const answer = held.answer.bind(held);
+          held.answer = (channel, args) => {
+            ordered.push(channel);
+            if (workOrderRefusal) return Promise.reject(workOrderRefusal);
+            const answered = answer(channel, args);
+            answering.add(answered);
+            const settle = () => answering.delete(answered);
+            answered.then(settle, settle);
+            return answered;
+          };
+          return {
+            host: held,
+            close: async () => {
+              await held.close();
+              await Promise.allSettled(answering);
+              channel?.closeAll();
+              jobs?.disposeAll();
+            },
+          };
+        },
       });
-      await home.supervisor.starts.dispatchQueuedTask(id);
-      const status = home.tasks.get(id)?.status;
-      if (status !== "active") throw new Error(`${id} is ${status}, not active`);
-    },
-    /**
-     * Firstmate on the home quits and starts again over the same folder and
-     * port, after `whileStopped` runs on what it left; `beforeListen` sees
-     * the new home before the computer can reach it.
-     */
-    restartHome: async (
-      whileStopped?: () => void | Promise<void>,
-      beforeListen?: (home: PlacedHome) => void,
-    ) => {
-      await home.quit();
-      pairing?.dispose();
-      pairing = undefined;
-      await whileStopped?.();
-      home = startHome(userData, port, pairingNow, forgeFor, homeOptions);
-      beforeListen?.(home);
-      await home.listen();
-    },
-    /**
-     * The computer's own process quits, and starts again from the same
-     * folder; updated, with the crewmate tools its new version binds.
-     */
-    restartComputer: async (updated?: {
-      tools?: readonly CrewmateTool[];
-      protocolVersion?: string;
-      /** The contract changes its new version lists. */
-      changes?: readonly string[];
-      /** The version of Infinitary an Ubuntu computer's new run names. */
-      appVersion?: string;
-    }) => {
-      if (updated?.protocolVersion) protocolVersion = updated.protocolVersion;
-      if (updated?.changes) changes = updated.changes;
-      if (updated?.appVersion) appVersion = updated.appVersion;
-      await run?.stop();
-      startComputer(updated?.tools);
-    },
-    /** The computer's own process quits, as when nobody is logged in there. */
-    stopComputer: async () => {
-      await run?.stop();
-    },
-    /**
-     * The computer's first update to Infinitary: its work stops, the
-     * one-time move brings Firstmate 3000's folder into Infinitary's, and its
-     * work runs again from there (docs/helper.md, "Under the other name"),
-     * after `moved` runs on the work folder the move made.
-     */
-    moveComputer: async (moved?: (work: string) => void) => {
-      if (!appData) throw new Error("This computer's work is in no older folder.");
-      await run?.stop();
-      dataDir = await moveWorkFolder(appData);
-      moved?.(dataDir);
-      startComputer();
-    },
-    folders: (taskId: string) =>
-      placedTaskFolders(join(dataDir, "tasks"), taskId, join(dataDir, "worktrees")),
-    /** Every binding the home asked the computer to resolve, oldest first. */
-    bound,
-    ordered,
-    refuseOpens: (on: boolean) => {
-      refusing = on;
-    },
-    refuseWorkOrders: (reason: string) => {
-      workOrderRefusal = new Error(reason);
-    },
-    /** What the computer holds: a folder per task, and a working copy per task. */
-    holds: () => ({
-      tasks: listed(join(dataDir, "tasks")),
-      workingCopies: listed(join(dataDir, "worktrees")),
-    }),
+      if (!started.ok) throw new Error(started.reason);
+      run = started.run;
+    };
+    stops.push(() => run?.stop());
+    startComputer();
+
+    /** Resolves once the computer is in reach and its roster read. */
+    const inReach = async (taskId = "none") => {
+      await until(() => home.placed.ready(deviceId, taskId), `${taskId} in reach`);
+    };
+    if (options.protocolVersion && options.protocolVersion !== PROTOCOL_VERSION)
+      await until(
+        () => home.devices.version(deviceId)?.contract === options.protocolVersion,
+        "the computer's contract",
+      );
+    else await inReach();
+    return {
+      deviceId,
+      /** The computer's work folder now: Infinitary's once `moveComputer` moved it. */
+      get dataDir() {
+        return dataDir;
+      },
+      home: () => home,
+      pairing: pairingNow,
+      running: () => run,
+      inReach,
+      /** A queued task placed on the computer, started now that it is in reach. */
+      start: async (
+        id: string,
+        prompt = "Fix the footer.",
+        repoId?: string,
+        where: "here" | "there" = "there",
+      ) => {
+        seedTask(home.tasks, {
+          id,
+          title: "website",
+          prompt,
+          status: "queued",
+          ...(where === "there" ? { deviceId } : {}),
+          ...(repoId ? { repoId } : {}),
+        });
+        await home.supervisor.starts.dispatchQueuedTask(id);
+        const status = home.tasks.get(id)?.status;
+        if (status !== "active") throw new Error(`${id} is ${status}, not active`);
+      },
+      /**
+       * Firstmate on the home quits and starts again over the same folder and
+       * port, after `whileStopped` runs on what it left; `beforeListen` sees
+       * the new home before the computer can reach it.
+       */
+      restartHome: async (
+        whileStopped?: () => void | Promise<void>,
+        beforeListen?: (home: PlacedHome) => void,
+      ) => {
+        await home.quit();
+        pairing?.dispose();
+        pairing = undefined;
+        await whileStopped?.();
+        home = startHome(userData, port, pairingNow, forgeFor, homeOptions);
+        beforeListen?.(home);
+        await home.listen();
+      },
+      /**
+       * The computer's own process quits, and starts again from the same
+       * folder; updated, with the crewmate tools its new version binds.
+       */
+      restartComputer: async (updated?: {
+        tools?: readonly CrewmateTool[];
+        protocolVersion?: string;
+        /** The contract changes its new version lists. */
+        changes?: readonly string[];
+        /** The version of Infinitary an Ubuntu computer's new run names. */
+        appVersion?: string;
+      }) => {
+        if (updated?.protocolVersion) protocolVersion = updated.protocolVersion;
+        if (updated?.changes) changes = updated.changes;
+        if (updated?.appVersion) appVersion = updated.appVersion;
+        await run?.stop();
+        startComputer(updated?.tools);
+      },
+      /** The computer's own process quits, as when nobody is logged in there. */
+      stopComputer: async () => {
+        await run?.stop();
+      },
+      /**
+       * The computer's first update to Infinitary: its work stops, the
+       * one-time move brings Firstmate 3000's folder into Infinitary's, and its
+       * work runs again from there (docs/helper.md, "Under the other name"),
+       * after `moved` runs on the work folder the move made.
+       */
+      moveComputer: async (moved?: (work: string) => void) => {
+        if (!appData) throw new Error("This computer's work is in no older folder.");
+        await run?.stop();
+        dataDir = await moveWorkFolder(appData);
+        moved?.(dataDir);
+        startComputer();
+      },
+      folders: (taskId: string) =>
+        placedTaskFolders(join(dataDir, "tasks"), taskId, join(dataDir, "worktrees")),
+      /** Every binding the home asked the computer to resolve, oldest first. */
+      bound,
+      ordered,
+      refuseOpens: (on: boolean) => {
+        refusing = on;
+      },
+      refuseWorkOrders: (reason: string) => {
+        workOrderRefusal = new Error(reason);
+      },
+      /** What the computer holds: a folder per task, and a working copy per task. */
+      holds: () => ({
+        tasks: listed(join(dataDir, "tasks")),
+        workingCopies: listed(join(dataDir, "worktrees")),
+      }),
+    };
   };
+  /** The first computer, and `another` to pair one more with this same home. */
+  return { ...(await addComputer()), another: addComputer };
 }
 
 /** This Mac signed in to Codex alone, with allowance to spare, and the catalog it lists. */
