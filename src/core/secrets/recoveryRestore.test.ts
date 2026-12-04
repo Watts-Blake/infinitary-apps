@@ -184,9 +184,11 @@ describe("protected recovery restore", () => {
     const later = await f.read("after-backup");
     const waiting = await f.requests.broker(f.input("waiting-at-restore"));
     const { publicKey } = generateKeyPairSync("ec", { namedCurve: "prime256v1" });
+    const live = (await f.owner.metadata())[0];
+    if (!live) throw new Error("No live entry.");
     const proposal = f.owner.proposeAuthority({
       rules: [{ id: "old-rule", secret: "calendar", effect: "ask" }],
-      any: [{ secret: "calendar", revision: original.revision, computers: "all" }],
+      any: [{ secret: "calendar", revision: live.revision, computers: "all" }],
       devices: [
         {
           device: "fixture-device",
@@ -203,6 +205,10 @@ describe("protected recovery restore", () => {
       "Save fixture authority",
     );
     expect(await f.owner.saveAuthority(proposal.authority, proof)).toBe("stored");
+    // The grant is live for the record the backup is about to replace.
+    expect(f.owner.authority()?.any).toEqual([
+      { secret: "calendar", revision: live.revision, computers: "all" },
+    ]);
     const beforeHistory = await readFile(join(f.dir, "history.jsonl"));
     expect(await f.owner.restoreRecovery(f.files, () => f.requests.pauseForRecovery())).toBe(
       "restored",
@@ -233,8 +239,10 @@ describe("protected recovery restore", () => {
     expect(requests.receipts().every((receipt) => !receipt.request.startsWith("recovered:"))).toBe(
       true,
     );
+    const delivered = f.received.length;
     const receipt = await requests.broker(f.input("read-restored"));
     expect(receipt.state).toBe("waiting");
+    expect(f.received).toHaveLength(delivered);
     expect((await f.approve(restored, requests, receipt.request))?.state).toBe("completed");
     restored.takeBrokerResult(receipt.request);
     expect(f.received.at(-1)).toBe(TOKEN);

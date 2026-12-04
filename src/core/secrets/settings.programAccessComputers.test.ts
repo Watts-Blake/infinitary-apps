@@ -193,6 +193,27 @@ describe("Allow any program on computers that run work", () => {
     expect(there.state).toBe("waiting");
   });
 
+  it("a forgotten secret recreated under the same reference keeps neither the grant nor its computers", async () => {
+    const h = await setup();
+    await h.choose([BUILD_MAC.id]);
+    const forgotten = await h.settings.action({ kind: "forget", ref: "deploy-token" });
+    const pass = forgotten.question?.confirm.pass;
+    if (pass) await h.settings.action({ kind: "answer", pass });
+    expect((await h.settings.view()).entries).toEqual([]);
+    await h.settings.put({
+      ref: "deploy-token",
+      label: "Deploy token",
+      value: "recreated-value",
+      expectedVersion: 0,
+      expectedRevision: null,
+      environment: "Production",
+    });
+    expect((await h.settings.view()).entries[0]?.computers).toBeUndefined();
+    const there = await workComputer(h.settings, BUILD_MAC).inject(h.run.use("recreated"));
+    expect(there.state).toBe("waiting");
+    expect(await h.run.lines()).toEqual([]);
+  });
+
   it("says the computers in its question and saves them only after confirmation", async () => {
     const h = await setup();
     const row = (await h.settings.view()).entries[0];

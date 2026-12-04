@@ -1,4 +1,4 @@
-import { mkdir, realpath, writeFile } from "node:fs/promises";
+import { mkdir, readFile, realpath, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import type { Card } from "@shared/cards";
 import * as m from "@shared/i18n/messages.generated";
@@ -135,7 +135,7 @@ async function deployRun(f: ReturnType<typeof fixture>) {
   });
   const cwd = await realpath(f.dir);
   const script = join(cwd, "deploy.sh");
-  await writeFile(script, 'test -n "$DEPLOY_TOKEN"\n');
+  await writeFile(script, `test -n "$DEPLOY_TOKEN" && echo ran >> '${join(cwd, "ran.log")}'\n`);
   const run = (id: string, args: string[] = [], task = "deploy-task") =>
     f.settings.commandFor({ task }).inject({
       id,
@@ -145,6 +145,12 @@ async function deployRun(f: ReturnType<typeof fixture>) {
       env: { DEPLOY_TOKEN: "website-staging" },
     });
   return { run };
+}
+
+/** How many times a program reached the secret: each run appends one line. */
+async function ran(f: ReturnType<typeof fixture>) {
+  const text = await readFile(join(f.dir, "ran.log"), "utf8").catch(() => "");
+  return text.split("\n").filter(Boolean).length;
 }
 
 function runInput(f: ReturnType<typeof fixture>, id: string) {
@@ -464,30 +470,40 @@ describe("Program access", () => {
 
   // Intent: INA-3's approved plan, "Use current approvals is unchanged": a saved
   // Allow covers its exact run only, and the setting never widens it.
-  it("Use current approvals lets only the identical saved run pass, not an edited script, other arguments or another folder", async () => {
+  it("Use current approvals lets only the identical saved run pass, whatever else changes one thing at a time", async () => {
     const f = fixture();
     const { run } = await deployRun(f);
     expect((await run("exact-1", ["--staging"])).state).toBe("waiting");
     await f.click(SECRETS_WORDS.always);
+    await vi.waitFor(async () => expect((await f.settings.view()).rules).toHaveLength(1));
     const same = await run("exact-2", ["--staging"]);
     expect(same.state).not.toBe("waiting");
-    const history = (await f.settings.view()).history.find((item) => item.request === same.request);
-    expect(history?.anyProgram).toBeUndefined();
+    await vi.waitFor(async () =>
+      expect(
+        (await f.settings.view()).history.find((item) => item.request === same.request),
+      ).toMatchObject({ state: "completed", approval: "rule" }),
+    );
+    expect(
+      (await f.settings.view()).history.find((item) => item.request === same.request)?.anyProgram,
+    ).toBeUndefined();
+    await vi.waitFor(async () => expect(await ran(f)).toBe(2));
+
+    // Each change alone: other arguments, another working folder with the same program, then edited script bytes.
     expect((await run("exact-3", ["--production"])).state).toBe("waiting");
     const cwd = await realpath(f.dir);
-    await writeFile(join(cwd, "deploy.sh"), 'test -n "$DEPLOY_TOKEN" && true\n');
-    expect((await run("exact-4", ["--staging"])).state).toBe("waiting");
     const other = join(cwd, "other");
     await mkdir(other, { recursive: true });
-    await writeFile(join(other, "deploy.sh"), 'test -n "$DEPLOY_TOKEN"\n');
     const elsewhere = await f.settings.commandFor({ task: "deploy-task" }).inject({
-      id: "exact-5",
+      id: "exact-4",
       reason: "Deploy the website to staging and check it",
       cwd: other,
-      argv: ["/bin/sh", join(other, "deploy.sh"), "--staging"],
+      argv: ["/bin/sh", join(cwd, "deploy.sh"), "--staging"],
       env: { DEPLOY_TOKEN: "website-staging" },
     });
     expect(elsewhere.state).toBe("waiting");
+    await writeFile(join(cwd, "deploy.sh"), `echo edited >> '${join(cwd, "ran.log")}'\n`);
+    expect((await run("exact-5", ["--staging"])).state).toBe("waiting");
+    expect(await ran(f)).toBe(2);
   });
 
   // Intent: INA-3's approved plan: Ask every time is never covered by a task allowance.
@@ -508,7 +524,7 @@ describe("Program access", () => {
   });
 
   // Intent: INA-3's approved plan, "tasks and restarts": the choice is saved authority.
-  it("keeps Ask every time and Allow any program across a restart", async () => {
+  it("keeps Ask every time and Allow any program across a restart, and the program still runs only under the grant", async () => {
     const f = fixture();
     await deployRun(f);
     await setAccess(f, "ask");
@@ -518,6 +534,11 @@ describe("Program access", () => {
       .commandFor({ task: "deploy-task" })
       .inject(runInput(f, "restart-ask"));
     expect(askRun.state).toBe("waiting");
+    expect(f.cards.at(-1)?.actions.map((action) => action.label)).toEqual([
+      SECRETS_WORDS.once,
+      SECRETS_WORDS.deny,
+    ]);
+    expect(await ran(f)).toBe(0);
     await setAccess(f, "any");
     const afterAny = restarted(f);
     expect((await afterAny.view()).entries[0]?.access).toBe("any");
@@ -526,7 +547,82 @@ describe("Program access", () => {
       .commandFor({ task: "deploy-task" })
       .inject(runInput(f, "restart-any"));
     expect(anyRun.state).not.toBe("waiting");
+    await vi.waitFor(async () =>
+      expect(
+        (await afterAny.view()).history.find((item) => item.request === anyRun.request),
+      ).toMatchObject({ state: "completed", anyProgram: true }),
+    );
+    expect(
+      (await afterAny.view()).history.find((item) => item.request === anyRun.request)?.approval,
+    ).toBeUndefined();
     expect(f.cards).toHaveLength(cards);
+    expect(await ran(f)).toBe(1);
+  });
+
+  // Intent: INA-3's approved plan, "changing policy invalidates pending authorizations", for Ask too.
+  it("a use waiting across Ask every time and back is invalidated, and its old card runs nothing", async () => {
+    const f = fixture();
+    const { run } = await deployRun(f);
+    const waiting = await run("ask-trip-1", ["--staging"]);
+    expect(waiting.state).toBe("waiting");
+    await setAccess(f, "ask");
+    await setAccess(f, "current");
+    await f.click(SECRETS_WORDS.once);
+    await vi.waitFor(async () =>
+      expect(
+        (await f.settings.view()).history.find((item) => item.request === waiting.request)?.state,
+      ).toBe("invalidated"),
+    );
+    expect(await ran(f)).toBe(0);
+  });
+
+  it("a use prepared while Ask every time is turned on and off asks again, and its old card runs nothing", async () => {
+    const f = fixture();
+    const { run } = await deployRun(f);
+    await run("ask-warm-up", ["--staging"]);
+    await f.click(SECRETS_WORDS.deny);
+    const hold = f.holdNextAvailability();
+    const preparing = run("ask-prepare-1", ["--staging"]);
+    try {
+      await hold.reached;
+      await setAccess(f, "ask");
+      await setAccess(f, "current");
+    } finally {
+      hold.release();
+    }
+    const waiting = await preparing;
+    expect(waiting.state).toBe("waiting");
+    await f.click(SECRETS_WORDS.once);
+    await vi.waitFor(async () =>
+      expect(
+        (await f.settings.view()).history.find((item) => item.request === waiting.request)?.state,
+      ).toBe("invalidated"),
+    );
+    expect(await ran(f)).toBe(0);
+  });
+
+  // Intent: INA-3's approved plan: replacing a secret ends a grant, never the Ask rule that stays.
+  it("a replaced secret keeps Ask every time, and the next run still asks", async () => {
+    const f = fixture();
+    const { run } = await deployRun(f);
+    await setAccess(f, "ask");
+    const row = (await f.settings.view()).entries[0];
+    if (!row) throw new Error("No secret row.");
+    await f.settings.put({
+      ref: "website-staging",
+      label: "Website deployment",
+      environment: "Staging",
+      value: "replacement-value",
+      expectedVersion: row.version,
+      expectedRevision: row.revision,
+    });
+    expect(await accessOfRow(f)).toBe("ask");
+    expect((await run("ask-replaced")).state).toBe("waiting");
+    expect(f.cards.at(-1)?.actions.map((action) => action.label)).toEqual([
+      SECRETS_WORDS.once,
+      SECRETS_WORDS.deny,
+    ]);
+    expect(await ran(f)).toBe(0);
   });
 
   // Intent: INA-3's approved plan, "clear broad access on ... forgetting".
@@ -535,11 +631,14 @@ describe("Program access", () => {
     const { run } = await deployRun(f);
     await setAccess(f, "any");
     expect((await run("forget-before")).state).not.toBe("waiting");
+    await vi.waitFor(async () => expect(await ran(f)).toBe(1));
     const forgotten = await f.settings.action({ kind: "forget", ref: "website-staging" });
     const pass = forgotten.question?.confirm.pass;
     if (pass) await f.settings.action({ kind: "answer", pass });
     expect((await f.settings.view()).entries).toEqual([]);
+    const delivered = 1;
     expect((await run("forget-absent")).state).toBe("unavailable");
+    expect(await ran(f)).toBe(delivered);
     await f.settings.put({
       ref: "website-staging",
       label: "Website deployment",
@@ -550,5 +649,6 @@ describe("Program access", () => {
     });
     expect((await f.settings.view()).entries[0]?.access).toBe("current");
     expect((await run("forget-recreated")).state).toBe("waiting");
+    expect(await ran(f)).toBe(delivered);
   });
 });

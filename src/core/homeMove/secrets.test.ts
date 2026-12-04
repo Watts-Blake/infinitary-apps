@@ -65,9 +65,10 @@ function secretsAt(dir: string, custody: DisposableCustody) {
   const cards: { title: string; actions: { label: string; effect?: unknown }[] }[] = [];
   const withdrawn: string[] = [];
   const confirmation = { answer: true, available: true, reasons: [] as string[] };
+  let opened: ProtectedSecrets | undefined;
   const settings = new SecretsSettings({
-    open: (initialize) =>
-      ProtectedSecrets.open({
+    open: async (initialize) => {
+      opened = await ProtectedSecrets.open({
         dir,
         custody,
         initialize,
@@ -79,7 +80,9 @@ function secretsAt(dir: string, custody: DisposableCustody) {
             return confirmation.answer;
           },
         },
-      }),
+      });
+      return opened;
+    },
     raise: (card) => {
       cards.push(card);
     },
@@ -147,7 +150,17 @@ function secretsAt(dir: string, custody: DisposableCustody) {
     if (effect?.kind !== "host" || !effect.arg) throw new Error(`No ${label} on ${title}.`);
     await settings.decide(effect.arg);
   };
-  return { settings, sent, put, use, cards, withdrawn, press, confirmation };
+  return {
+    settings,
+    sent,
+    put,
+    use,
+    cards,
+    withdrawn,
+    press,
+    confirmation,
+    authority: () => opened?.authority(),
+  };
 }
 
 /** The old home with one secret kept, the destination with its own lock's custody, and the move between them. */
@@ -268,6 +281,7 @@ describe("the post-quantum half in a move", () => {
     if (!asked) throw new Error("No Program access question.");
     await oldSecrets.settings.action({ kind: "answer", pass: asked.confirm.pass });
     expect((await oldSecrets.settings.view()).entries[0]?.access).toBe("any");
+    expect(oldSecrets.authority()?.any).toHaveLength(1);
 
     expect(await outgoing.start("mini")).toEqual({
       ok: true,
@@ -280,6 +294,11 @@ describe("the post-quantum half in a move", () => {
     const moved = (await newSecrets.settings.view()).entries[0];
     expect(moved?.access).toBe("current");
     expect(moved?.computers).toBeUndefined();
+    // The new home's own authority holds no grant, not merely a grant its row hides.
+    expect(newSecrets.authority()?.any).toBeUndefined();
+    expect(newSecrets.authority()?.rules).toEqual([]);
+    await newSecrets.use("after-move-asks");
+    expect(newSecrets.sent).toEqual([`Bearer ${MOVED_TOKEN}`]);
     taken.dispose();
   });
 
