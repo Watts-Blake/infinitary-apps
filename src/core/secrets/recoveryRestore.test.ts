@@ -348,6 +348,7 @@ describe("protected recovery restore", () => {
       "restored",
     );
     const restored = await ProtectedSecrets.open(f.options);
+    expect(restored.authority()?.any).toBeUndefined();
     const requests = new SecretRequests(restored);
     expect((await requests.inject(here("local-after"), asker)).state).toBe("waiting");
     expect(

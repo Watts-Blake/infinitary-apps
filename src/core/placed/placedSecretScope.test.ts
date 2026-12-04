@@ -1,4 +1,4 @@
-import { symlinkSync } from "node:fs";
+import { existsSync, symlinkSync, writeFileSync } from "node:fs";
 import { readFile, realpath, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import type { Card } from "@shared/cards";
@@ -6,7 +6,7 @@ import { deviceRunsWork, parsePairingLink } from "@shared/devices";
 import * as m from "@shared/i18n/messages.generated";
 import type { SecretComputers } from "@shared/secrets";
 import { decode } from "@toon-format/toon";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { bundleAxiProcess } from "../../../tests/helpers/axiProcessBundle";
 import { shown } from "../../../tests/helpers/computersHome";
 import { disposableCustody } from "../../../tests/helpers/disposableCustody";
@@ -42,14 +42,26 @@ vi.mock("../utilityQos", async (importOriginal) =>
 // hostEnv also appends installer directories, so only the shell's own PATH,
 // with git for the working copies, keeps a Secrets command installed on this
 // machine from answering in place of the task channel's.
+let startupMarker = "";
+afterEach(() => {
+  expect(existsSync(startupMarker)).toBe(false);
+});
 beforeEach(() => {
   const bin = scratchDir("secrets-scope-host-bin-");
+  startupMarker = join(bin, "startup-ran");
   symlinkSync("/usr/bin/git", join(bin, "git"));
   const inheritedHostEnv = hostEnvironment.hostEnv;
-  const environment = vi.spyOn(hostEnvironment, "hostEnv").mockImplementation((extra) => ({
-    ...inheritedHostEnv(extra),
-    PATH: bin,
-  }));
+  // A shell that reads a startup file from the real machine would run what
+  // this fixture never installed; the poisoned files below prove the shell is
+  // handed neither, because running one writes a marker.
+  const startup = join(bin, "startup.sh");
+  writeFileSync(startup, `: > '${startupMarker}'\n`);
+  vi.stubEnv("BASH_ENV", startup);
+  vi.stubEnv("ENV", startup);
+  const environment = vi.spyOn(hostEnvironment, "hostEnv").mockImplementation((extra) => {
+    const { BASH_ENV: _bash, ENV: _env, ...rest } = inheritedHostEnv(extra);
+    return { ...rest, PATH: bin, HOME: bin };
+  });
   // A run inside a crewmate's own session inherits that session's command
   // channel and its installed command; neither may answer for this home.
   for (const name of ["INFINITARY_AXI_ADDRESS", "INFINITARY_AXI_KEY", "INFINITARY_AXI_VERSION"])

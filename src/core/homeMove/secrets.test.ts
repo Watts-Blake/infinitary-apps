@@ -58,6 +58,7 @@ vi.setConfig({ testTimeout: 15_000 });
 // with no restore by hand. Native custody and the confirmation are stand-ins;
 // the real owner, archive, sealing, orders and record files run.
 const MOVED_TOKEN = "ya29.invented-moved-token";
+const BUILD_MAC = "work-mac-1";
 
 /** A first mate's Secrets on one computer, as Settings drives them, with a calendar broker that records what it sends. */
 function secretsAt(dir: string, custody: DisposableCustody) {
@@ -91,6 +92,7 @@ function secretsAt(dir: string, custody: DisposableCustody) {
     },
     changed: () => {},
     taskTitle: () => "Plan the week",
+    workComputers: () => [{ id: BUILD_MAC, label: "Build Mac" }],
   });
   settings.registerBroker(
     httpSecretBroker({
@@ -292,51 +294,59 @@ describe("the post-quantum half in a move", () => {
   // Intent: INA-3's approved plan, "clear broad access on ... home move": a grant
   // saved here names this home's sealed record, so the moved secret on the new
   // home starts on Use current approvals and asks.
-  it("leaves a moved secret on Use current approvals, with the old home's Allow any program not carried", async () => {
-    const { oldSecrets, lock, to, outgoing, progress } = await secretsMove();
-    const row = (await oldSecrets.settings.view()).entries[0];
-    if (!row) throw new Error("No secret row.");
-    const asked = (
-      await oldSecrets.settings.action({
-        kind: "set-access",
-        ref: row.ref,
-        revision: row.revision,
-        mode: "any",
-      })
-    ).question;
-    if (!asked) throw new Error("No Program access question.");
-    await oldSecrets.settings.action({ kind: "answer", pass: asked.confirm.pass });
-    expect((await oldSecrets.settings.view()).entries[0]?.access).toBe("any");
-    expect(oldSecrets.authority()?.any).toHaveLength(1);
-    // Before the move the grant is recognised: the program runs with no card.
-    const cards = oldSecrets.cards.length;
-    const before = oldSecrets.program();
-    expect((await before.run("before-move")).state).not.toBe("waiting");
-    await vi.waitFor(() => expect(before.received()).toEqual([MOVED_TOKEN]));
-    expect(oldSecrets.cards).toHaveLength(cards);
+  it.each([
+    ["this computer only", undefined],
+    ["selected computers", [BUILD_MAC]],
+  ])(
+    "leaves a moved secret on Use current approvals, with the old home's Allow any program for %s not carried",
+    async (_scope, computers) => {
+      const { oldSecrets, lock, to, outgoing, progress } = await secretsMove();
+      const row = (await oldSecrets.settings.view()).entries[0];
+      if (!row) throw new Error("No secret row.");
+      const asked = (
+        await oldSecrets.settings.action({
+          kind: "set-access",
+          ref: row.ref,
+          revision: row.revision,
+          mode: "any",
+          ...(computers ? { computers } : {}),
+        })
+      ).question;
+      if (!asked) throw new Error("No Program access question.");
+      await oldSecrets.settings.action({ kind: "answer", pass: asked.confirm.pass });
+      expect((await oldSecrets.settings.view()).entries[0]?.access).toBe("any");
+      expect((await oldSecrets.settings.view()).entries[0]?.computers).toEqual(computers);
+      expect(oldSecrets.authority()?.any).toHaveLength(1);
+      // Before the move the grant is recognised: the program runs with no card.
+      const cards = oldSecrets.cards.length;
+      const before = oldSecrets.program();
+      expect((await before.run("before-move")).state).not.toBe("waiting");
+      await vi.waitFor(() => expect(before.received()).toEqual([MOVED_TOKEN]));
+      expect(oldSecrets.cards).toHaveLength(cards);
 
-    expect(await outgoing.start("mini")).toEqual({
-      ok: true,
-      text: HOME_MOVE_WORDS.started("Mac mini"),
-    });
-    expect(await finished(progress)).toMatchObject({ stage: "moved" });
-    const newSecrets = secretsAt(join(to.homeData, "secrets"), disposableCustody());
-    const taken = takingOver(to.homeData, newSecrets, lock, { pollMs: 5 });
-    await taken.adopt();
-    const moved = (await newSecrets.settings.view()).entries[0];
-    expect(moved?.access).toBe("current");
-    expect(moved?.computers).toBeUndefined();
-    // The new home's own authority holds no grant, not merely a grant its row hides.
-    expect(newSecrets.authority()?.any).toBeUndefined();
-    expect(newSecrets.authority()?.rules).toEqual([]);
-    // After it, the same program waits and the new home hands it nothing.
-    const after = newSecrets.program();
-    expect((await after.run("after-move")).state).toBe("waiting");
-    expect(after.received()).toEqual([]);
-    await newSecrets.use("after-move-asks");
-    expect(newSecrets.sent).toEqual([`Bearer ${MOVED_TOKEN}`]);
-    taken.dispose();
-  });
+      expect(await outgoing.start("mini")).toEqual({
+        ok: true,
+        text: HOME_MOVE_WORDS.started("Mac mini"),
+      });
+      expect(await finished(progress)).toMatchObject({ stage: "moved" });
+      const newSecrets = secretsAt(join(to.homeData, "secrets"), disposableCustody());
+      const taken = takingOver(to.homeData, newSecrets, lock, { pollMs: 5 });
+      await taken.adopt();
+      const moved = (await newSecrets.settings.view()).entries[0];
+      expect(moved?.access).toBe("current");
+      expect(moved?.computers).toBeUndefined();
+      // The new home's own authority holds no grant, not merely a grant its row hides.
+      expect(newSecrets.authority()?.any).toBeUndefined();
+      expect(newSecrets.authority()?.rules).toEqual([]);
+      // After it, the same program waits and the new home hands it nothing.
+      const after = newSecrets.program();
+      expect((await after.run("after-move")).state).toBe("waiting");
+      expect(after.received()).toEqual([]);
+      await newSecrets.use("after-move-asks");
+      expect(newSecrets.sent).toEqual([`Bearer ${MOVED_TOKEN}`]);
+      taken.dispose();
+    },
+  );
 
   it("drops both items the destination made for a move that does not happen", async () => {
     const { oldSecrets, lock, outgoing } = await secretsMove({}, undefined, true);
