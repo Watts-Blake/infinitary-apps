@@ -29,7 +29,7 @@ type Raised = Omit<Card, "author" | "priority" | "status" | "createdAt">;
 // asked from the pairing and the test never names it. The roster the grant is
 // checked against is read from the pairing, as the app does. The home's Secrets
 // are the real controller over disposable custody; each program is a /bin/sh run.
-vi.setConfig({ testTimeout: 30_000 });
+vi.setConfig({ testTimeout: 45_000 });
 placedWorldHooks({ now: () => Date.now(), reset: () => {} });
 
 // A Mac runs every git below the UI at utility priority, where it yields to a

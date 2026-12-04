@@ -268,9 +268,11 @@ describe("protected recovery restore", () => {
   // Intent: INA-3's approved plan, "clear broad access on ... restore": a
   // program that ran under Allow any program before a restore asks after it.
   // Each scope of Allow any program is proved alone, beside a setting-marked Ask
-  // on another secret the backup holds: the grant runs a real program before the restore,
-  // and after it that program waits and receives nothing. A combined run could
-  // wait because one grant was missing while another survived.
+  // on another secret the backup holds. The local scope runs a real program
+  // before the restore; the every-computer and chosen-computer scopes hand the
+  // values to a recording callback standing in for the other computer's
+  // recipient. After the restore each waits and receives nothing. A combined run
+  // could wait because one grant was missing while another survived.
   const BUILD = "work-mac-1";
   it.each([
     { scope: "this computer only", ref: "notes", env: "NOTE", there: false },

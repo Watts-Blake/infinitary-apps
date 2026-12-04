@@ -191,7 +191,7 @@ A file whose slowest test fits the 5 s default under the rule carries none.
 | `src/core/placed/placedJobs.test.ts` | real git on both sides of a placed task's working copy, at the run's own priority | 10 s |
 | `src/core/placed/placedWorkingCopies.test.ts` | real git on both sides of a placed task's working copy, at the run's own priority | 10 s |
 | `src/core/placed/placedStuckStop.test.ts` | real git on both sides of a placed task's working copy and a computer's stop held halfway, at the run's own priority | 10 s (Mac slowest case 2.8 s) |
-| `src/core/placed/placedSecretScope.test.ts` | up to four real paired computers, each with a real working copy (git at the run's own priority) and a crewmate's real Secrets command through its task channel, and a real program process per use | 30 s (Mac whole file 21 s of tests, slowest case 9 s) |
+| `src/core/placed/placedSecretScope.test.ts` | up to four real paired computers, each with a real working copy (git at the run's own priority) and a crewmate's real Secrets command through its task channel, and a real program process per use | 45 s (fastest of four quiet Linux runs per case: 8.5 s, 5.5 s and 3.6 s; five times the slowest, rounded up to 5 s; Mac slowest case 9 s) |
 | `src/core/placed/placedLostStarts.test.ts` | real git on both sides of a placed task's working copy and a connection that goes and comes back, at the run's own priority | 10 s |
 | `src/core/placed/placedSignIns.test.ts` | real git on both sides of a placed task's working copy, at the run's own priority | 10 s |
 | `src/core/placed/placedOutside.test.ts` | real git on both sides of a placed task's working copy, at the run's own priority; a vite build and the forked command process of a computer's task channel | 10 s |
