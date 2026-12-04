@@ -1,5 +1,5 @@
 ---
-source: f37c5ac4782b9c53
+source: 274a4142d9938bd9
 title: Secrets
 description: Gardez les mots de passe et les clés dont votre équipage a besoin, autorisez chaque utilisation sur une carte et voyez ce qui les a utilisés.
 ---
@@ -132,7 +132,7 @@ Il ne couvre que cet ordinateur, sauf si vous choisissez aussi des ordinateurs q
 Sous le réglage, **Aussi sur les ordinateurs qui exécutent du travail** propose **Tous les ordinateurs**, y compris ceux que vous ajoutez plus tard, et chaque ordinateur qui exécute du travail ; un programme sur place peut conserver et envoyer le secret.
 Il ne couvre jamais une copie que vous faites ni ce qu’un programme fait du secret, et un programme qui reçoit un secret peut le transmettre.
 Remplacer un secret met fin à **Autoriser tout programme** pour lui, mais **Toujours demander** reste enregistré ; l’oublier ou le restaurer met fin à l’un comme à l’autre.
-**Mettre fin à l’accès** sur la ligne met aussi fin à **Autoriser tout programme**, une fois que vous avez confirmé sur votre ordinateur.
+**Mettre fin à l’accès des programmes** sur la ligne met aussi fin à **Autoriser tout programme**, une fois que vous avez confirmé sur votre ordinateur.
 Une exécution qu’il a autorisée apparaît dans l’historique d’utilisation comme **Autorisé par son accès des programmes**.
 Votre téléphone propose des approbations et n’affiche pas le choix d’accès des programmes.
 

@@ -149,13 +149,13 @@ function SecretsPage() {
   );
   useLayoutEffect(() => {
     const pick = focusAfter.current;
-    if (!pick || question) return;
+    if (!pick || question || busy) return;
     focusAfter.current = null;
     // Only focus the question took with it: a person who moved on keeps where they are.
     const active = root.current?.ownerDocument.activeElement;
     if (active && active !== active.ownerDocument.body && active.isConnected) return;
     pick()?.focus();
-  }, [question]);
+  }, [question, busy]);
   useLayoutEffect(() => {
     if (editing !== null || !returnEntryFocus.current) return;
     returnEntryFocus.current = false;

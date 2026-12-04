@@ -18,22 +18,33 @@ function fixture() {
   const cards: Raised[] = [];
   let confirms = 0;
   let during: (() => Promise<void>) | undefined;
+  let opened: ProtectedSecrets | undefined;
+  let refusing = false;
+  let availableGate: Promise<void> | undefined;
   const settings = new SecretsSettings({
-    open: (initialize) =>
-      ProtectedSecrets.open({
+    open: async (initialize) => {
+      const protectedSecrets = await ProtectedSecrets.open({
         dir,
         custody,
         initialize,
         environment: () => ({}),
         authentication: {
-          available: async () => true,
+          available: async () => {
+            const gate = availableGate;
+            availableGate = undefined;
+            await gate;
+            return true;
+          },
           confirm: async () => {
             confirms += 1;
             await during?.();
-            return true;
+            return !refusing;
           },
         },
-      }),
+      });
+      opened = protectedSecrets;
+      return protectedSecrets;
+    },
     raise: (card) => {
       cards.push(card);
     },
@@ -67,6 +78,36 @@ function fixture() {
     answer,
     dir,
     confirms: () => confirms,
+    /** The person declines the native confirmation. */
+    refuseConfirmation: () => {
+      refusing = true;
+    },
+    /** Holds the next asynchronous availability check, which a use under preparation awaits. */
+    holdNextAvailability: () => {
+      let release = () => {};
+      availableGate = new Promise<void>((resolve) => {
+        release = resolve;
+      });
+      return release;
+    },
+    /** Holds the next read of the saved secrets' metadata until released. */
+    holdNextMetadata: () => {
+      let release = () => {};
+      const gate = new Promise<void>((resolve) => {
+        release = resolve;
+      });
+      const target = opened;
+      if (!target) throw new Error("Secrets are not open.");
+      const real = target.metadata.bind(target);
+      const spy = vi.spyOn(target, "metadata").mockImplementationOnce(async () => {
+        await gate;
+        return real();
+      });
+      return () => {
+        release();
+        void spy;
+      };
+    },
     /** Runs while the native confirmation is open, as the person would act elsewhere. */
     whileConfirming: (act: () => Promise<void>) => {
       during = act;
@@ -327,19 +368,51 @@ describe("Program access", () => {
     expect(after.entries[0]?.access).toBe("current");
   });
 
-  it("removing a saved decision cannot undo an Ask every time chosen while its question was open", async () => {
+  it("a use prepared while Allow any program is turned on and off asks again, however late its preparation resumes", async () => {
+    const f = fixture();
+    const { run } = await deployRun(f);
+    await run("warm-up", ["--staging"]);
+    await f.click(SECRETS_WORDS.deny);
+    const release = f.holdNextAvailability();
+    const preparing = run("prepare-1", ["--staging"]);
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    await setAccess(f, "any");
+    await setAccess(f, "current");
+    release();
+    const waiting = await preparing;
+    expect(waiting.state).toBe("waiting");
+    await f.click(SECRETS_WORDS.once);
+    await vi.waitFor(async () =>
+      expect(
+        (await f.settings.view()).history.find((item) => item.request === waiting.request)?.state,
+      ).toBe("invalidated"),
+    );
+  });
+
+  it("a rule removal question built while Ask every time is chosen cannot undo that choice", async () => {
     const f = fixture();
     const { run } = await deployRun(f);
     await run("remove-1", ["--staging"]);
     await f.click(SECRETS_WORDS.always);
     await vi.waitFor(async () => expect((await f.settings.view()).rules).toHaveLength(1));
-    const asked = (await f.settings.action({ kind: "save-rules", rules: [] })).question;
-    expect(asked).toBeTruthy();
+    const release = f.holdNextMetadata();
+    const removing = f.settings.action({ kind: "save-rules", rules: [] });
+    await new Promise((resolve) => setTimeout(resolve, 50));
     await setAccess(f, "ask");
-    const pass = asked?.confirm.pass;
-    if (!pass) throw new Error("No confirmation to answer.");
-    const after = await f.settings.action({ kind: "answer", pass });
+    release();
+    const asked = (await removing).question;
+    expect(asked).toBeTruthy();
+    const after = await f.answer(asked?.confirm.label ?? "", asked);
     expect(after.rules).toHaveLength(1);
     expect(after.entries[0]?.access).toBe("ask");
+  });
+
+  it("a declined native confirmation saves no Program access", async () => {
+    const f = fixture();
+    await deployRun(f);
+    f.refuseConfirmation();
+    const after = await setAccess(f, "any");
+    expect(after.message).toBe(m.settingsSecretsAccessUnchanged());
+    expect(after.entries[0]?.access).toBe("current");
   });
 });

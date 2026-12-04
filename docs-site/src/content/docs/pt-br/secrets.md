@@ -1,5 +1,5 @@
 ---
-source: f37c5ac4782b9c53
+source: 274a4142d9938bd9
 title: Segredos
 description: Guarde as senhas e chaves de que sua tripulação precisa, permita cada uso em um cartão e veja o que as usou.
 ---
@@ -132,7 +132,7 @@ Ela cobre só este computador, a menos que você escolha também computadores qu
 Sob a opção, **Também em computadores que executam trabalho** oferece **Todos os computadores**, inclusive os que você adicionar depois, e cada computador que executa trabalho; um programa lá pode guardar e enviar o segredo.
 Ela nunca cobre uma cópia que você faz nem o que um programa faz com o segredo, e um programa que recebe um segredo pode enviá-lo adiante.
 Substituir um segredo encerra **Permitir qualquer programa** para ele, mas **Perguntar sempre** continua salvo; esquecê-lo ou restaurá-lo encerra qualquer um dos dois.
-**Encerrar acesso** na linha também encerra **Permitir qualquer programa**, depois que você confirmar no seu computador.
+**Encerrar acesso de programas** na linha também encerra **Permitir qualquer programa**, depois que você confirmar no seu computador.
 Uma execução que ela permitiu aparece no histórico de uso como **Permitido pelo acesso de programas**.
 Seu telefone oferece aprovações e não mostra a escolha de acesso de programas.
 
