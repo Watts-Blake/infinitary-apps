@@ -17,6 +17,7 @@ import * as hostEnvironment from "../hostEnv";
 import { SECRETS_COMMAND } from "../secrets/commandWords";
 import { ProtectedSecrets } from "../secrets/protected";
 import { SecretsSettings } from "../secrets/settings";
+import { NO_PLACED_TASK } from "./placedWork";
 
 type Raised = Omit<Card, "author" | "priority" | "status" | "createdAt">;
 
@@ -50,22 +51,22 @@ beforeEach(() => {
   const bin = scratchDir("secrets-scope-host-bin-");
   startupMarker = join(bin, "startup-ran");
   symlinkSync("/usr/bin/git", join(bin, "git"));
-  const inheritedHostEnv = hostEnvironment.hostEnv;
-  // A shell that reads a startup file from the real machine would run what
-  // this fixture never installed; the poisoned files below prove the shell is
-  // handed neither, because running one writes a marker.
+  // The shell is handed an allowlist, never the runner's own environment: only
+  // the task channel's own variables (`extra`), this fixture's PATH and a
+  // scratch HOME. The inherited names below are poisoned stand-ins, so a shell
+  // that reads one of them either runs the startup file (which writes the
+  // marker) or points the Secrets command at a dead address and gets no receipt.
   const startup = join(bin, "startup.sh");
   writeFileSync(startup, `: > '${startupMarker}'\n`);
-  vi.stubEnv("BASH_ENV", startup);
-  vi.stubEnv("ENV", startup);
-  const environment = vi.spyOn(hostEnvironment, "hostEnv").mockImplementation((extra) => {
-    const { BASH_ENV: _bash, ENV: _env, ...rest } = inheritedHostEnv(extra);
-    return { ...rest, PATH: bin, HOME: bin };
-  });
-  // A run inside a crewmate's own session inherits that session's command
-  // channel and its installed command; neither may answer for this home.
+  for (const name of ["BASH_ENV", "ENV"]) vi.stubEnv(name, startup);
   for (const name of ["INFINITARY_AXI_ADDRESS", "INFINITARY_AXI_KEY", "INFINITARY_AXI_VERSION"])
-    vi.stubEnv(name, undefined as never);
+    vi.stubEnv(name, "poisoned-stand-in");
+  const environment = vi.spyOn(hostEnvironment, "hostEnv").mockImplementation((extra) => {
+    const own = Object.fromEntries(
+      Object.entries(extra ?? {}).filter(([name]) => !name.startsWith("BASH_") && name !== "ENV"),
+    );
+    return { PATH: bin, HOME: bin, TERM: "dumb", ...own };
+  });
   stops.push(() => {
     environment.mockRestore();
     vi.unstubAllEnvs();
@@ -248,7 +249,8 @@ async function ranThere(at: Computer, command: string): Promise<string> {
   const printed = answerOf(api.requests[requests + 1]).replace(/^exit \d+\n/, "");
   const reply = decode(printed) as { receipt?: { state?: string } } | null;
   const state = reply?.receipt?.state;
-  if (!state) throw new Error(`No receipt in: ${printed.slice(0, 300)}`);
+  if (!state)
+    throw new Error(`No receipt in the command's ${printed.length} characters of output.`);
   return state;
 }
 
@@ -326,6 +328,27 @@ describe("Allow any program on computers that run work, over the paired work rou
     await vi.waitFor(async () => expect(await run.lines()).toEqual([TOKEN, TOKEN]));
     expect(home.cards).toHaveLength(cards);
     expect(await ranThere(left.at, run.command("excluded"))).toBe("waiting");
+    expect(home.cards).toHaveLength(cards + 1);
+    expect(await run.lines()).toEqual([TOKEN, TOKEN]);
+
+    // The device that only views reaches the same authenticated work entry as
+    // a computer does, borrowing a computer's task, and is refused before the
+    // Secrets of this home hear of it: no card, nothing delivered.
+    const borrowed = `t-run-${runs - 2}`;
+    await expect(
+      first.at.home().placed.answer(viewer, "inf:work:secret-use", {
+        task: borrowed,
+        callId: "viewer-use",
+        input: { op: "status", request: "viewer-request" },
+      }),
+    ).rejects.toThrow(NO_PLACED_TASK);
+    await expect(
+      first.at.home().placed.answer(viewer, "inf:work:secret-take", {
+        task: borrowed,
+        callId: "viewer-take",
+        request: "viewer-request",
+      }),
+    ).rejects.toThrow(NO_PLACED_TASK);
     expect(home.cards).toHaveLength(cards + 1);
     expect(await run.lines()).toEqual([TOKEN, TOKEN]);
   });

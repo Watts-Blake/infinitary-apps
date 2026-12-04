@@ -174,24 +174,35 @@ describe("Allow any program on computers that run work", () => {
     expect((await h.settings.view()).entries[0]?.access).toBe("current");
   });
 
-  it("drops the computers with the grant when the secret is replaced", async () => {
-    const h = await setup();
-    await h.choose("all");
-    const row = (await h.settings.view()).entries[0];
-    if (!row) throw new Error("No secret row.");
-    await h.settings.put({
-      ref: row.ref,
-      label: row.label,
-      environment: "Production",
-      value: "replacement-value",
-      expectedVersion: row.version,
-      expectedRevision: row.revision,
-    });
-    expect((await h.settings.view()).entries[0]).toMatchObject({ access: "current" });
-    expect((await h.settings.view()).entries[0]?.computers).toBeUndefined();
-    const there = await workComputer(h.settings, BUILD_MAC).inject(h.run.use("replaced"));
-    expect(there.state).toBe("waiting");
-  });
+  it.each([
+    ["every computer", "all" as const],
+    ["a chosen computer", [BUILD_MAC.id]],
+  ])(
+    "drops the grant with its computers when the secret is replaced, for %s",
+    async (_scope, computers) => {
+      const h = await setup();
+      await h.choose(computers);
+      // The grant is recognised before the replacement: the chosen computer's program runs.
+      const known = await workComputer(h.settings, BUILD_MAC).inject(h.run.use("before-replace"));
+      expect(known.state).not.toBe("waiting");
+      await vi.waitFor(async () => expect(await h.run.lines()).toEqual([TOKEN]));
+      const row = (await h.settings.view()).entries[0];
+      if (!row) throw new Error("No secret row.");
+      await h.settings.put({
+        ref: row.ref,
+        label: row.label,
+        environment: "Production",
+        value: "replacement-value",
+        expectedVersion: row.version,
+        expectedRevision: row.revision,
+      });
+      expect((await h.settings.view()).entries[0]).toMatchObject({ access: "current" });
+      expect((await h.settings.view()).entries[0]?.computers).toBeUndefined();
+      const there = await workComputer(h.settings, BUILD_MAC).inject(h.run.use("replaced"));
+      expect(there.state).toBe("waiting");
+      expect(await h.run.lines()).toEqual([TOKEN]);
+    },
+  );
 
   it("a forgotten secret recreated under the same reference keeps neither the grant nor its computers", async () => {
     const h = await setup();
