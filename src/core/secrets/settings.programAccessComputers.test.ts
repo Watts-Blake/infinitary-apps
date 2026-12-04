@@ -196,10 +196,18 @@ describe("Allow any program on computers that run work", () => {
   it("a forgotten secret recreated under the same reference keeps neither the grant nor its computers", async () => {
     const h = await setup();
     await h.choose([BUILD_MAC.id]);
+    // The grant is recognised before the secret goes: the chosen computer's program runs.
+    const known = await workComputer(h.settings, BUILD_MAC).inject(h.run.use("before-forget"));
+    expect(known.state).not.toBe("waiting");
+    await vi.waitFor(async () => expect(await h.run.lines()).toEqual([TOKEN]));
     const forgotten = await h.settings.action({ kind: "forget", ref: "deploy-token" });
     const pass = forgotten.question?.confirm.pass;
     if (pass) await h.settings.action({ kind: "answer", pass });
     expect((await h.settings.view()).entries).toEqual([]);
+    // While the reference is absent, the same program receives nothing.
+    const absent = await workComputer(h.settings, BUILD_MAC).inject(h.run.use("while-absent"));
+    expect(absent.state).toBe("unavailable");
+    expect(await h.run.lines()).toEqual([TOKEN]);
     await h.settings.put({
       ref: "deploy-token",
       label: "Deploy token",
@@ -211,7 +219,7 @@ describe("Allow any program on computers that run work", () => {
     expect((await h.settings.view()).entries[0]?.computers).toBeUndefined();
     const there = await workComputer(h.settings, BUILD_MAC).inject(h.run.use("recreated"));
     expect(there.state).toBe("waiting");
-    expect(await h.run.lines()).toEqual([]);
+    expect(await h.run.lines()).toEqual([TOKEN]);
   });
 
   it("says the computers in its question and saves them only after confirmation", async () => {

@@ -1,12 +1,13 @@
 import { generateKeyPairSync } from "node:crypto";
-import { readFile, rm, stat, writeFile } from "node:fs/promises";
+import { readFile, realpath, rm, stat, writeFile } from "node:fs/promises";
 import { join } from "node:path";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { disposableCustody } from "../../../tests/helpers/disposableCustody";
 import { scratchDir } from "../../../tests/helpers/scratchDirs";
 import type { SecretBroker } from "./brokers";
 import { type CustodyWrite, canonical, sha256 } from "./custody";
 import { ProtectedSecrets } from "./protected";
+import { prepareRecipient } from "./recipient";
 import type { RecoveryFiles } from "./recoveryArchive";
 import { secretHistoryFiles } from "./recoveryHome";
 import { SECRET_REQUEST_LIFETIME_MS, SecretRequests } from "./requests";
@@ -22,7 +23,8 @@ function deferred<T>() {
   });
   return { promise, resolve };
 }
-async function fixture() {
+/** `programs`: three discoverable secrets, so a program may name them, backed up with the rest. */
+async function fixture(programs = false) {
   const dir = scratchDir("secrets-restore-");
   const custody = disposableCustody();
   let confirmed = true;
@@ -64,7 +66,13 @@ async function fixture() {
     },
   };
   const owner = await ProtectedSecrets.open(options);
-  await owner.putSecret("calendar", "Calendar", Buffer.from(TOKEN));
+  await owner.putSecret("calendar", "Calendar", Buffer.from(TOKEN), { discoverable: programs });
+  if (programs) {
+    await owner.putSecret("ledger", "Ledger", Buffer.from(`${TOKEN}-ledger`), {
+      discoverable: true,
+    });
+    await owner.putSecret("notes", "Notes", Buffer.from(`${TOKEN}-notes`), { discoverable: true });
+  }
   const requests = new SecretRequests(owner);
   const input = (id: string) => ({
     id,
@@ -187,7 +195,8 @@ describe("protected recovery restore", () => {
     const live = (await f.owner.metadata())[0];
     if (!live) throw new Error("No live entry.");
     const proposal = f.owner.proposeAuthority({
-      rules: [{ id: "old-rule", secret: "calendar", effect: "ask" }],
+      // Another secret's rule, so nothing outranks the calendar's grant.
+      rules: [{ id: "old-rule", secret: "other-secret", effect: "ask" }],
       any: [{ secret: "calendar", revision: live.revision, computers: "all" }],
       devices: [
         {
@@ -254,6 +263,93 @@ describe("protected recovery restore", () => {
     expect(restored.history()).toEqual([]);
     expect(await secretHistoryFiles(f.dir)).toEqual([]);
     expect((await restored.metadata())[0]?.label).toBe("Calendar");
+  });
+
+  // Intent: INA-3's approved plan, "clear broad access on ... restore": a
+  // program that ran under Allow any program before a restore asks after it.
+  // A local grant, an every-computer grant and a chosen-computer grant each run
+  // a real program before the restore; none runs one after it.
+  it("a program that ran under every scope of Allow any program waits after a restore and receives nothing", async () => {
+    const f = await fixture(true);
+    const entries = await f.owner.metadata();
+    const revision = (ref: string) => {
+      const entry = entries.find((one) => one.ref === ref);
+      if (!entry) throw new Error(`No ${ref}.`);
+      return entry.revision;
+    };
+    const BUILD = "work-mac-1";
+    const proposal = f.owner.proposeAuthority({
+      rules: [],
+      any: [
+        { secret: "calendar", revision: revision("calendar"), computers: "all" },
+        { secret: "ledger", revision: revision("ledger"), computers: [BUILD] },
+        { secret: "notes", revision: revision("notes") },
+      ],
+      devices: [],
+    });
+    if (!proposal) throw new Error("No authority proposal.");
+    const proof = await f.owner.confirmAuthority(
+      proposal.digest,
+      Date.now() + SECRET_REQUEST_LIFETIME_MS,
+      "Save fixture grants",
+    );
+    expect(await f.owner.saveAuthority(proposal.authority, proof)).toBe("stored");
+
+    const cwd = await realpath(scratchDir("secrets-restore-task-"));
+    const marker = join(cwd, "ran.txt");
+    const script = join(cwd, "run.sh");
+    await writeFile(script, `printf '%s\\n' "$CAL$LED$NOTE" >> '${marker}'\n`);
+    const ran = async () =>
+      (await readFile(marker, "utf8").catch(() => "")).split("\n").filter(Boolean);
+    const here = (id: string) => ({
+      id,
+      reason: "Read the planning notes",
+      cwd,
+      argv: ["/bin/sh", script],
+      env: { CAL: "calendar", LED: "ledger", NOTE: "notes" },
+    });
+    const there = await prepareRecipient(
+      { argv: ["/bin/sh", script], cwd, env: { CAL: "calendar", LED: "ledger" } },
+      join(cwd, "run-dir"),
+      "/usr/bin:/bin",
+    );
+    if ("refused" in there) throw new Error(`Refused ${there.refused}.`);
+    const handed: string[] = [];
+    const elsewhere = (id: string) => ({
+      id,
+      reason: "Read the planning notes",
+      facts: there.facts,
+      computer: { id: BUILD, label: "Build Mac" },
+      hand: async (_request: string, values: Record<string, Buffer>) => {
+        handed.push(`${values.CAL}${values.LED}`);
+        return { exitCode: 0 };
+      },
+    });
+    const asker = { task: "deploy-task" };
+
+    // Before: the grants are recognised, so each program runs with no approval.
+    const first = await f.requests.inject(here("local-before"), asker);
+    expect(first.state).not.toBe("waiting");
+    const second = await f.requests.injectElsewhere(
+      "build-before",
+      elsewhere("build-before"),
+      asker,
+    );
+    expect(second.state).not.toBe("waiting");
+    await vi.waitFor(async () => expect(await ran()).toHaveLength(1));
+    expect(handed).toEqual([`${TOKEN}${TOKEN}-ledger`]);
+
+    expect(await f.owner.restoreRecovery(f.files, () => f.requests.pauseForRecovery())).toBe(
+      "restored",
+    );
+    const restored = await ProtectedSecrets.open(f.options);
+    const requests = new SecretRequests(restored);
+    expect((await requests.inject(here("local-after"), asker)).state).toBe("waiting");
+    expect(
+      (await requests.injectElsewhere("build-after", elsewhere("build-after"), asker)).state,
+    ).toBe("waiting");
+    expect(await ran()).toHaveLength(1);
+    expect(handed).toHaveLength(1);
   });
 
   it("refuses bad authentication tags before native confirmation or any store change", async () => {

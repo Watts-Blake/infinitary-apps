@@ -1,5 +1,5 @@
 import { createPrivateKey, generateKeyPairSync, type KeyObject, sign } from "node:crypto";
-import { mkdirSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import type { HomeMoveOrderChannel } from "@shared/homeMove";
 import { SECRET_DEVICE_WORDS, SECRETS_WORDS } from "@shared/secrets";
@@ -140,6 +140,31 @@ function secretsAt(dir: string, custody: DisposableCustody) {
     await settings.decide(effect.arg);
     await settings.takeBrokerResult(receipt.request);
   };
+  /** A real program that appends the calendar token it receives to a file in its own folder. */
+  const program = () => {
+    const cwd = realpathSync(scratchDir("secrets-move-task-"));
+    const out = join(cwd, "received.txt");
+    const script = join(cwd, "plan.sh");
+    writeFileSync(script, `printf '%s\\n' "$CALENDAR_TOKEN" >> '${out}'\n`);
+    return {
+      run: (id: string) =>
+        settings.commandFor({ task: "move-task" }).inject({
+          id,
+          reason: "Read my next planning meeting",
+          cwd,
+          argv: ["/bin/sh", script],
+          env: { CALENDAR_TOKEN: "calendar" },
+        }),
+      received: () =>
+        (() => {
+          try {
+            return readFileSync(out, "utf8").split("\n").filter(Boolean);
+          } catch {
+            return [];
+          }
+        })(),
+    };
+  };
   /** Presses a card's button, as the captain's click does. */
   const press = async (title: string, label: string) => {
     const effect = cards
@@ -155,6 +180,7 @@ function secretsAt(dir: string, custody: DisposableCustody) {
     sent,
     put,
     use,
+    program,
     cards,
     withdrawn,
     press,
@@ -282,6 +308,12 @@ describe("the post-quantum half in a move", () => {
     await oldSecrets.settings.action({ kind: "answer", pass: asked.confirm.pass });
     expect((await oldSecrets.settings.view()).entries[0]?.access).toBe("any");
     expect(oldSecrets.authority()?.any).toHaveLength(1);
+    // Before the move the grant is recognised: the program runs with no card.
+    const cards = oldSecrets.cards.length;
+    const before = oldSecrets.program();
+    expect((await before.run("before-move")).state).not.toBe("waiting");
+    await vi.waitFor(() => expect(before.received()).toEqual([MOVED_TOKEN]));
+    expect(oldSecrets.cards).toHaveLength(cards);
 
     expect(await outgoing.start("mini")).toEqual({
       ok: true,
@@ -297,6 +329,10 @@ describe("the post-quantum half in a move", () => {
     // The new home's own authority holds no grant, not merely a grant its row hides.
     expect(newSecrets.authority()?.any).toBeUndefined();
     expect(newSecrets.authority()?.rules).toEqual([]);
+    // After it, the same program waits and the new home hands it nothing.
+    const after = newSecrets.program();
+    expect((await after.run("after-move")).state).toBe("waiting");
+    expect(after.received()).toEqual([]);
     await newSecrets.use("after-move-asks");
     expect(newSecrets.sent).toEqual([`Bearer ${MOVED_TOKEN}`]);
     taken.dispose();

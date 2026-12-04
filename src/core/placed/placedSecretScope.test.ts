@@ -1,33 +1,70 @@
-import { randomUUID } from "node:crypto";
+import { symlinkSync } from "node:fs";
 import { readFile, realpath, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import type { Card } from "@shared/cards";
+import { deviceRunsWork, parsePairingLink } from "@shared/devices";
 import * as m from "@shared/i18n/messages.generated";
 import type { SecretComputers } from "@shared/secrets";
-import { describe, expect, it, vi } from "vitest";
+import { decode } from "@toon-format/toon";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { bundleAxiProcess } from "../../../tests/helpers/axiProcessBundle";
+import { shown } from "../../../tests/helpers/computersHome";
 import { disposableCustody } from "../../../tests/helpers/disposableCustody";
-import { model, placedWorldHooks, world } from "../../../tests/helpers/placedWorld";
+import { api, model, placedWorldHooks, stops, world } from "../../../tests/helpers/placedWorld";
 import { scratchDir } from "../../../tests/helpers/scratchDirs";
-import { SecretUsesThere } from "../helper/secretUses";
+import { createKeyIdentity } from "../devices/identity";
+import * as hostEnvironment from "../hostEnv";
+import { SECRETS_COMMAND } from "../secrets/commandWords";
 import { ProtectedSecrets } from "../secrets/protected";
 import { SecretsSettings } from "../secrets/settings";
 
 type Raised = Omit<Card, "author" | "priority" | "status" | "createdAt">;
 
 // Intent: the captain's follow-up on PR #447, "allow always on certain or all
-// computers", proved over the authenticated work route (INA-9's review of the
-// proof): each computer below is a real paired computer whose requests reach
-// the home as `inf:work:secret-use` and `inf:work:secret-take`, so its identity
-// comes from the pairing, never from the test. The home's Secrets are the real
-// controller over disposable custody; each program is a real /bin/sh run.
-vi.setConfig({ testTimeout: 60_000 });
+// computers". Each computer below is paired to one home through the disposable
+// loopback pairing, and a crewmate there runs the real Secrets command in its
+// shell: the use crosses the computer's task channel and the authenticated work
+// route (`inf:work:secret-use`, `inf:work:secret-take`), so the home learns who
+// asked from the pairing and the test never names it. The roster the grant is
+// checked against is read from the pairing, as the app does. The home's Secrets
+// are the real controller over disposable custody; each program is a /bin/sh run.
+vi.setConfig({ testTimeout: 30_000 });
 placedWorldHooks({ now: () => Date.now(), reset: () => {} });
+
+// A Mac runs every git below the UI at utility priority, where it yields to a
+// loaded machine; this file is about the work route, not that clamp
+// (utilityQos.test.ts holds it), so its git runs at this run's own priority.
+vi.mock("../utilityQos", async (importOriginal) =>
+  (await import("../../../tests/helpers/unclampedQos")).unclampedQos(importOriginal),
+);
+
+// Each computer has only its fixture's tools, not the runner's task commands:
+// hostEnv also appends installer directories, so only the shell's own PATH,
+// with git for the working copies, keeps a Secrets command installed on this
+// machine from answering in place of the task channel's.
+beforeEach(() => {
+  const bin = scratchDir("secrets-scope-host-bin-");
+  symlinkSync("/usr/bin/git", join(bin, "git"));
+  const inheritedHostEnv = hostEnvironment.hostEnv;
+  const environment = vi.spyOn(hostEnvironment, "hostEnv").mockImplementation((extra) => ({
+    ...inheritedHostEnv(extra),
+    PATH: bin,
+  }));
+  // A run inside a crewmate's own session inherits that session's command
+  // channel and its installed command; neither may answer for this home.
+  for (const name of ["INFINITARY_AXI_ADDRESS", "INFINITARY_AXI_KEY", "INFINITARY_AXI_VERSION"])
+    vi.stubEnv(name, undefined as never);
+  stops.push(() => {
+    environment.mockRestore();
+    vi.unstubAllEnvs();
+  });
+});
 
 const TOKEN = "ghp_invented-scope-token";
 const OTHER = "ghp_invented-other-token";
 
 type Paired = Awaited<ReturnType<typeof world>>;
+type Computer = Awaited<ReturnType<Paired["another"]>>;
 
 /** The home's Secrets, with a confirmation that remembers what it was asked. */
 function secretsHome() {
@@ -35,8 +72,8 @@ function secretsHome() {
   const dir = scratchDir("secrets-scope-home-");
   const cards: Raised[] = [];
   const reasons: string[] = [];
-  const listed: { id: string; label: string }[] = [];
   let owner: ProtectedSecrets | undefined;
+  let paired: Paired | undefined;
   const settings = new SecretsSettings({
     open: async (initialize) => {
       owner = await ProtectedSecrets.open({
@@ -60,23 +97,17 @@ function secretsHome() {
     withdraw: () => {},
     changed: () => {},
     taskTitle: () => "Deploy the site",
-    workComputers: () => listed,
+    // The computers a project may run on, read from the pairing as the app reads them.
+    workComputers: () =>
+      (paired?.pairing().list() ?? [])
+        .filter((device) => deviceRunsWork(device.kind))
+        .map((device) => ({ id: device.id, label: device.name })),
   });
   const route = {
-    forTask: () => ({
-      list: async () => [],
-      receipts: () => [],
-      check: async () => ({ problem: "unavailable" as const }),
-      inject: async (input: { id: string }) => ({
-        request: input.id,
-        state: "unavailable" as const,
-      }),
-      cancel: async () => undefined,
-      status: () => undefined,
-    }),
+    forTask: (task: string) => settings.commandFor({ task }),
     elsewhere: (task: string) => ({
       use: (computer: { id: string; label: string }, input: never) =>
-        settings.elsewhere({ task, computer }, structuredClone(input)),
+        settings.elsewhere({ task, computer }, input),
       take: (computer: { id: string; label: string }, request: string, call: string) =>
         settings.take({ task, computer }, request, call),
       gone: () => {},
@@ -91,14 +122,17 @@ function secretsHome() {
       expectedRevision: null,
       environment: "Production",
     });
+  const row = async (ref: string) => {
+    const found = (await settings.view()).entries.find((one) => one.ref === ref);
+    if (!found) throw new Error("No secret row.");
+    return found;
+  };
   const choose = async (computers: SecretComputers | undefined, ref = "deploy-token") => {
-    const row = (await settings.view()).entries.find((one) => one.ref === ref);
-    if (!row) throw new Error("No secret row.");
     const asked = (
       await settings.action({
         kind: "set-access",
         ref,
-        revision: row.revision,
+        revision: (await row(ref)).revision,
         mode: "any",
         ...(computers ? { computers } : {}),
       })
@@ -108,59 +142,102 @@ function secretsHome() {
     return asked;
   };
   const endAccess = async (ref = "deploy-token") => {
-    const row = (await settings.view()).entries.find((one) => one.ref === ref);
-    if (!row) throw new Error("No secret row.");
     const asked = (
-      await settings.action({ kind: "set-access", ref, revision: row.revision, mode: "current" })
+      await settings.action({
+        kind: "set-access",
+        ref,
+        revision: (await row(ref)).revision,
+        mode: "current",
+      })
     ).question;
     if (!asked) throw new Error("No question.");
     await settings.action({ kind: "answer", pass: asked.confirm.pass });
   };
-  const save = async (rules: { id: string; effect: "never" | "ask"; secret: string }[]) => {
+  const save = async (
+    rules: { id: string; effect: "never" | "ask" | "allow"; secret: string }[],
+  ) => {
     const current = owner?.authority();
     const proposal = owner?.proposeAuthority({
-      rules: [...(current?.rules ?? []), ...rules],
+      rules: [...(current?.rules ?? []), ...rules] as never,
       devices: current?.devices ?? [],
     });
     if (!owner || !proposal) throw new Error("No authority.");
     const proof = await owner.confirmAuthority(proposal.digest, Date.now() + 300_000, "Save rule");
     expect(await owner.saveAuthority(proposal.authority, proof)).toBe("stored");
   };
-  return { settings, cards, reasons, listed, route, put, choose, endAccess, save };
+  /** The first computer paired to this home, then each further one beside it. */
+  const pair = async (name: string): Promise<Computer> => {
+    const options = {
+      name,
+      jobs: true,
+      taskChannel: await bundleAxiProcess(),
+      secretRuns: true,
+      secrets: route,
+    };
+    if (paired) return paired.another(options);
+    paired = await world(undefined, options);
+    return paired;
+  };
+  return {
+    settings,
+    cards,
+    reasons,
+    route,
+    put,
+    row,
+    choose,
+    endAccess,
+    save,
+    pair,
+    owner: () => owner,
+  };
 }
 
-/** A paired computer running one task, whose Secrets requests ride the work route. */
-async function pair(name: string, route: ReturnType<typeof secretsHome>["route"]) {
-  const at = await world(undefined, { taskChannel: await bundleAxiProcess(), secrets: route });
-  const task = `t-${name}`;
-  model([{ text: "Waiting." }]);
-  await at.start(task);
-  await vi.waitFor(() => expect(at.home().tasks.get(task)?.activity).toBe("idle"));
+/** A computer paired to the home, with the crewmate there that runs one program. */
+async function computerOf(at: Computer, name: string) {
   expect(at.home().placed.takesSecretUses(at.deviceId)).toBe(true);
-  return { at, task, label: `Computer ${name}` };
+  return {
+    at,
+    name,
+    label:
+      at
+        .pairing()
+        .list()
+        .find((one) => one.id === at.deviceId)?.name ?? name,
+  };
 }
 
-/** The computer's own Secrets command, asking the home through the paired work route. */
-function recipient({ at, task }: { at: Paired; task: string }) {
-  return new SecretUsesThere({
-    home: {
-      list: async () => [],
-      use: (input) =>
-        at.home().placed.answer(at.deviceId, "inf:work:secret-use", {
-          task,
-          callId: randomUUID(),
-          input,
-        }) as never,
-      take: (request) =>
-        at.home().placed.answer(at.deviceId, "inf:work:secret-take", {
-          task,
-          callId: randomUUID(),
-          request,
-        }) as never,
-    },
-    runsDir: scratchDir("secrets-scope-runs-"),
-    environment: () => ({ PATH: "/usr/bin:/bin" }),
-  });
+function bash(command: string) {
+  return { name: "bash", args: { command, description: "Deploy the site" } };
+}
+
+/** The bash tool's answer to the model's last command, as its next request carries it. */
+function answerOf(request: { body: { messages?: { content?: unknown }[] } } | undefined): string {
+  const content = request?.body.messages?.at(-1)?.content;
+  if (!Array.isArray(content)) return "";
+  const result = (content as { type?: string; content?: unknown }[]).findLast(
+    (block) => block.type === "tool_result",
+  )?.content;
+  if (typeof result === "string") return result;
+  return Array.isArray(result)
+    ? (result as { text?: string }[]).map((b) => b.text ?? "").join("")
+    : "";
+}
+
+let runs = 0;
+
+/** A crewmate on the computer runs its Secrets command; answers the state the command printed. */
+async function ranThere(at: Computer, command: string): Promise<string> {
+  const task = `t-run-${++runs}`;
+  model([{ tools: [bash(command)] }, { text: "Ran." }]);
+  const requests = api.requests.length;
+  await at.start(task);
+  await vi.waitFor(() => expect(api.requests.length).toBeGreaterThanOrEqual(requests + 2));
+  const printed = answerOf(api.requests[requests + 1]).replace(/^exit \d+\n/, "");
+  const reply = decode(printed) as { receipt?: { state?: string } } | null;
+  const state = reply?.receipt?.state;
+  if (!state) throw new Error(`No receipt in: ${printed.slice(0, 300)}`);
+  return state;
 }
 
 async function program(env: Record<string, string>) {
@@ -175,23 +252,54 @@ async function program(env: Record<string, string>) {
   );
   return {
     use: (id: string) => ({ id, reason: "Deploy the site", cwd, argv: ["/bin/sh", script], env }),
+    command: (id: string) =>
+      `${SECRETS_COMMAND} inject --env '${JSON.stringify(env)}' --reason 'Deploy the site' --id ${id} -- /bin/sh ${script}`,
     lines: async () => (await readFile(out, "utf8").catch(() => "")).split("\n").filter(Boolean),
   };
 }
 
+/** A device that only views, joined to the pairing as a phone is: it runs no work. */
+function joinViewOnly(at: Computer) {
+  const pairing = at.pairing();
+  const joined = pairing.claim(
+    {
+      code: parsePairingLink(pairing.invite({ kind: "view" }).link).code,
+      kind: "view",
+      name: "Kun's iPhone",
+    },
+    shown(createKeyIdentity("Kun's iPhone"), "::ffff:192.168.65.9"),
+  );
+  if (!joined.ok) throw new Error(joined.reason);
+  return joined.grant.deviceId;
+}
+
 describe("Allow any program on computers that run work, over the paired work route", () => {
-  it("delivers to each selected computer, not to a listed one left out or one that does not run work, and names the selected ones when it asks", async () => {
+  it("delivers to each selected computer, not to one left out, and not to a device that only views, and names the selected ones when it asks", async () => {
     const home = secretsHome();
     await home.put("deploy-token", TOKEN);
     const run = await program({ DEPLOY_TOKEN: "deploy-token" });
-    const [first, second, left, outside] = [
-      await pair("a", home.route),
-      await pair("b", home.route),
-      await pair("c", home.route),
-      await pair("d", home.route),
-    ];
-    for (const one of [first, second, left])
-      home.listed.push({ id: one.at.deviceId, label: one.label });
+    const first = await computerOf(await home.pair("Studio A"), "a");
+    const second = await computerOf(await home.pair("Studio B"), "b");
+    const left = await computerOf(await home.pair("Studio C"), "c");
+    const viewer = joinViewOnly(first.at);
+    expect(
+      first.at
+        .pairing()
+        .list()
+        .find((one) => one.id === viewer)?.kind,
+    ).toBe("view");
+    expect(first.at.home().placed.takesSecretUses(viewer)).toBe(false);
+
+    // A device that only views is no computer to choose.
+    const refused = await home.settings.action({
+      kind: "set-access",
+      ref: "deploy-token",
+      revision: (await home.row("deploy-token")).revision,
+      mode: "any",
+      computers: [viewer],
+    });
+    expect(refused.question ?? null).toBeNull();
+
     const asked = await home.choose([first.at.deviceId, second.at.deviceId]);
     expect(asked.lines).toContain(
       m.settingsSecretsAccessAnyNoteChosen({ computers: `${first.label}, ${second.label}` }),
@@ -201,17 +309,12 @@ describe("Allow any program on computers that run work, over the paired work rou
     expect(home.reasons.at(-1)).not.toContain(left.label);
 
     const cards = home.cards.length;
-    for (const [index, one] of [first, second].entries()) {
-      const there = await recipient(one).inject(run.use(`selected-${index}`));
-      expect(there.state).not.toBe("waiting");
-    }
+    for (const [index, one] of [first, second].entries())
+      expect(await ranThere(one.at, run.command(`selected-${index}`))).not.toBe("waiting");
     await vi.waitFor(async () => expect(await run.lines()).toEqual([TOKEN, TOKEN]));
     expect(home.cards).toHaveLength(cards);
-    for (const [index, one] of [left, outside].entries()) {
-      const there = await recipient(one).inject(run.use(`excluded-${index}`));
-      expect(there.state).toBe("waiting");
-    }
-    expect(home.cards).toHaveLength(cards + 2);
+    expect(await ranThere(left.at, run.command("excluded"))).toBe("waiting");
+    expect(home.cards).toHaveLength(cards + 1);
     expect(await run.lines()).toEqual([TOKEN, TOKEN]);
   });
 
@@ -219,36 +322,34 @@ describe("Allow any program on computers that run work, over the paired work rou
     const home = secretsHome();
     await home.put("deploy-token", TOKEN);
     const run = await program({ DEPLOY_TOKEN: "deploy-token" });
-    const early = await pair("e", home.route);
-    home.listed.push({ id: early.at.deviceId, label: early.label });
+    await computerOf(await home.pair("Studio E"), "e");
     const asked = await home.choose("all");
     expect(asked.lines).toContain(m.settingsSecretsAccessAnyNoteAll());
 
-    const later = await pair("f", home.route);
-    home.listed.push({ id: later.at.deviceId, label: later.label });
+    const later = await computerOf(await home.pair("Studio F"), "f");
     const cards = home.cards.length;
-    expect((await recipient(later).inject(run.use("later-1"))).state).not.toBe("waiting");
+    expect(await ranThere(later.at, run.command("later-1"))).not.toBe("waiting");
     await vi.waitFor(async () => expect(await run.lines()).toEqual([TOKEN]));
     expect(home.cards).toHaveLength(cards);
 
     await home.endAccess();
-    expect((await recipient(later).inject(run.use("later-2"))).state).toBe("waiting");
+    expect(await ranThere(later.at, run.command("later-2"))).toBe("waiting");
     expect(home.cards).toHaveLength(cards + 1);
     expect(await run.lines()).toEqual([TOKEN]);
   });
 
-  it("refuses a saved Never and asks for an explicit Ask or an ungranted secret, locally and from a paired computer, delivering nothing", async () => {
+  it("refuses a saved Never, and asks for an explicit Ask that outranks an Allow or for an ungranted secret, locally and from a paired computer, delivering nothing", async () => {
     const home = secretsHome();
     for (const ref of ["deploy-token", "blocked-token", "asked-token", "bare-token"])
       await home.put(ref, ref === "deploy-token" ? TOKEN : OTHER);
+    const there = await computerOf(await home.pair("Studio G"), "g");
+    // The companion secret has its own Allow any program, so only its explicit Ask can make a run wait.
+    await home.choose("all", "asked-token");
     await home.save([
       { id: "never-blocked", effect: "never", secret: "blocked-token" },
       { id: "ask-asked", effect: "ask", secret: "asked-token" },
     ]);
-    const paired = await pair("g", home.route);
-    home.listed.push({ id: paired.at.deviceId, label: paired.label });
     await home.choose("all");
-    const there = recipient(paired);
     const combos = [
       { other: "blocked-token", state: "denied", cards: 0 },
       { other: "asked-token", state: "waiting", cards: 1 },
@@ -262,7 +363,7 @@ describe("Allow any program on computers that run work, over the paired work rou
         .inject(run.use(`local-${combo.other}`));
       expect(local.state).toBe(combo.state);
       expect(home.cards).toHaveLength(cards + combo.cards);
-      expect((await there.inject(run.use(`paired-${combo.other}`))).state).toBe(combo.state);
+      expect(await ranThere(there.at, run.command(`paired-${combo.other}`))).toBe(combo.state);
       expect(home.cards).toHaveLength(cards + 2 * combo.cards);
       expect(await run.lines()).toEqual([]);
     }
