@@ -911,6 +911,10 @@ function ProgramAccess({
       )}
       {entry.access === "any" && work.length > 0 && (
         <div data-secret-computers={entry.ref}>
+          {/* The group names itself to a screen reader; this line is the same words for the eye. */}
+          <p className="fm-secrets-kept-note" aria-hidden="true">
+            {m.settingsSecretsAccessComputers()}
+          </p>
           <GroupedChecks
             name={m.settingsSecretsAccessComputers()}
             values={shown}
