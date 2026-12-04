@@ -113,10 +113,19 @@ test("Program access on a secret's row asks every time, allows any program, and 
     );
     await expect.poll(() => state(saved.request)).toBe("completed");
     expect(readFileSync(marker, "utf8")).toBe("ran\n");
+    const savedRules = () =>
+      app.evaluate(async () =>
+        (
+          await (globalThis as SecretsJourneyGlobal).secretsJourney.core.services.secrets.view()
+        ).rules.map((rule) => rule.effect),
+      );
+    expect(await savedRules()).toEqual(["allow"]);
     await runFromSearch(app, page, "settings.secrets");
     if (!(await choice(ask).isVisible())) await pressKey(row.locator("summary"), "Enter");
 
     await pick(ask);
+    // Ask every time leaves the saved Allow in place; it wins by precedence, not by removal.
+    expect(await savedRules()).toEqual(["allow"]);
     const first = await run("access-1");
     expect(first.state).toBe("waiting");
     const review = section.getByRole("button", { name: SECRETS_WORDS.waiting, exact: true });
@@ -213,7 +222,7 @@ test("Program access on a secret's row asks every time, allows any program, and 
       });
     }, entry);
     await expect(choice(current)).toBeChecked();
-    const third = await run("access-3", "", "--after-replace");
+    const third = await run("access-3", "deploy-task", "--other-run");
     expect(third.state).toBe("waiting");
     expect(readFileSync(marker, "utf8")).toBe("ran\nran\nran\n");
   } finally {

@@ -250,5 +250,23 @@ describe("Allow any program on computers that run work", () => {
     expect(asked.state).toBe("waiting");
     expect(h.cards).toHaveLength(cards + 1);
     expect(await h.run.lines()).toEqual([]);
+
+    // An explicit Ask on the granted secret itself still prompts, and still delivers nothing.
+    const current = owner.authority();
+    const asking = owner.proposeAuthority({
+      rules: [
+        ...(current?.rules ?? []),
+        { id: "ask-deploy", effect: "ask", secret: "deploy-token" },
+      ],
+      devices: current?.devices ?? [],
+      ...(current?.any ? { any: current.any } : {}),
+    });
+    if (!asking) throw new Error("No authority.");
+    const second = await owner.confirmAuthority(asking.digest, Date.now() + 300_000, "Save rule");
+    expect(await owner.saveAuthority(asking.authority, second)).toBe("stored");
+    const explicit = await workComputer(h.settings, BUILD_MAC).inject(h.run.use("explicit-ask"));
+    expect(explicit.state).toBe("waiting");
+    expect(h.cards).toHaveLength(cards + 2);
+    expect(await h.run.lines()).toEqual([]);
   });
 });
