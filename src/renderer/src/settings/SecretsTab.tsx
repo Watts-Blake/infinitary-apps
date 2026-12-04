@@ -895,7 +895,12 @@ function ProgramAccess({
     view.question?.about.kind === "access" && view.question.about.ref === entry.ref
       ? view.question
       : null;
-  const note = onlyThere(there);
+  const note =
+    there === null
+      ? view.allows === "here"
+        ? undefined
+        : SECRETS_CREW_OFF_WORDS.note
+      : onlyThere(there);
   const work = view.workComputers ?? [];
   const shown = entry.computers === "all" ? [ALL_COMPUTERS] : (entry.computers ?? []);
   return (

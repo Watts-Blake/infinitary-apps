@@ -7,6 +7,12 @@ import { describe, expect, it, vi } from "vitest";
 import { disposableCustody } from "../../../tests/helpers/disposableCustody";
 import { scratchDir } from "../../../tests/helpers/scratchDirs";
 import { ProtectedSecrets } from "./protected";
+import {
+  clearRecovery,
+  openRecovery,
+  type RecoveryContents,
+  type RecoveryFiles,
+} from "./recoveryArchive";
 import { SecretsSettings } from "./settings";
 
 type Raised = Omit<Card, "author" | "priority" | "status" | "createdAt">;
@@ -121,6 +127,18 @@ function fixture() {
     whileConfirming: (act: () => Promise<void>) => {
       during = act;
     },
+    async backup() {
+      if (!opened) throw new Error("Secrets are not open.");
+      let backup: RecoveryFiles | undefined;
+      expect(
+        await opened.backupRecovery(async (files) => {
+          backup = { archive: Buffer.from(files.archive), key: Buffer.from(files.key) };
+          return "saved";
+        }),
+      ).toBe("saved");
+      if (!backup) throw new Error("No recovery archive was written.");
+      return backup;
+    },
   };
 }
 
@@ -230,6 +248,36 @@ describe("Program access", () => {
     const used = (await f.settings.view()).history.find((item) => item.request === first.request);
     expect(used).toMatchObject({ anyProgram: true });
     expect(used?.approval).toBeUndefined();
+  });
+
+  // Intent: the compatibility review requires recovery archives to keep older history readers working.
+  it("omits the newer program-access history marker from strict recovery archives", async () => {
+    const f = fixture();
+    const { run } = await deployRun(f);
+    await setAccess(f, "any");
+    const used = await run("archive-program-access");
+    await vi.waitFor(async () =>
+      expect(
+        (await f.settings.view()).history.find((item) => item.request === used.request),
+      ).toMatchObject({
+        state: "completed",
+        anyProgram: true,
+      }),
+    );
+
+    const backup = await f.backup();
+    let archived: RecoveryContents | undefined;
+    try {
+      archived = openRecovery(backup.archive, backup.key);
+      expect(archived).not.toBeUndefined();
+      const history = archived?.history.find((item) => item.request === used.request);
+      expect(history).toBeDefined();
+      expect(history && Object.hasOwn(history, "anyProgram")).toBe(false);
+    } finally {
+      if (archived) clearRecovery(archived);
+      backup.archive.fill(0);
+      backup.key.fill(0);
+    }
   });
 
   it("Ask every time offers only this run and a refusal, and Always allow cannot be reached", async () => {

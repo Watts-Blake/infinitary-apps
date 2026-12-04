@@ -20,11 +20,14 @@ Counts take a measure word after the number (3 个部分, 2 条消息, 1 张卡�
 | address (of a computer) | 地址 | The address used with SSH; also a browser page's address. |
 | agent plugins | 智能体插件 | Only the plugins turned on in the person's coding agent; a panel stays 面板. |
 | AI-powered agent (what Google's Gmail and Calendar servers serve) | AI 智能体 | The same 智能体 as agent plugins. |
+| All computers (Program access scope) | 所有电脑 | Every computer that runs work, including those added later. |
+| Allow any program (per-secret Program access choice) | 允许任何程序 | A program started by Infinitary may use this secret without asking on the chosen computers. |
 | Allow for this task (secrets approval button) | 在此任务中允许 | Lets the same program use the secret again within one task. |
 | Always allow (secrets approval button) | 始终允许 | Saves one exact run for any task. |
 | Always use | 始终使用 | The setting that sends all crew work to one model; quoted as “始终使用” in sentences. |
 | Appearance | 外观 | |
 | Approves secret uses (switch) | 批准机密使用 | The computer's Settings → Devices should show the same words. |
+| Ask every time (Program access choice) | 每次都询问 | Makes each program use of this secret ask. |
 | Automation / an automation | 自动化 | The Settings section and one scheduled prompt alike, counted with 项. |
 | backlog | 待办列表 | |
 | batch (your approved changes, combined) | 这批改动 | 批量 stays the adjective in 批量检查 and 批量拉取请求. |
@@ -65,6 +68,7 @@ Counts take a measure word after the number (3 个部分, 2 条消息, 1 张卡�
 | drop (a task) | 放弃 | |
 | Dynamic routing | 动态分配 | Plain words for sending work to a level and then to the model with the most allowance left. |
 | End access (on a secret's row) | 结束访问 | Ends what Allow for this task allowed. |
+| End program access (on a secret's row) | 结束程序访问 | Ends the per-secret Allow any program setting after confirmation. |
 | estimate / estimated (cost) | 估算 | As in 估算美元. |
 | evidence / source | 证据 / 来源 | A finding's support and what it cites. |
 | exclusive full screen (a game's display mode) | 独占全屏 | As games name it in their display settings. |
@@ -132,6 +136,7 @@ Counts take a measure word after the number (3 个部分, 2 条消息, 1 张卡�
 | press (a button) / press (a key) | 点击 / 按 | |
 | private network | 私有网络 | A network that joins computers wherever they are. |
 | program (a script filing parts) | 程序 | |
+| Program access (per-secret setting) | 程序访问 | How programs may use this secret. |
 | project | 项目 | Mainland term. |
 | prompt (the words the first mate gets) | 提示 | As in 任务提示. |
 | provider | 服务商 | |
@@ -194,6 +199,7 @@ Counts take a measure word after the number (3 个部分, 2 条消息, 1 张卡�
 | token (on the Usage page) | token | Billable tokens stay as token, as in the first-run check line. |
 | unsafe data reader | 不安全数据读取者 | A crewmate that reads words anyone can write. |
 | Usage (the Settings section) | 用量 | |
+| Use current approvals (Program access choice) | 使用当前的批准 | Keeps this secret under the existing approval rules. |
 | Use this client for an AI-powered agent (Google Cloud's checkbox) | “Use this client for an AI-powered agent” | Google's console shows its own translation, which the app cannot check, so the label stays English in quotes. |
 | user (another user account on this computer) | 用户 | "as {user}" is 以 {user} 身份, as in 以另一个用户身份运行. |
 | version | 版本 | Used instead of SHA, hash or head. |

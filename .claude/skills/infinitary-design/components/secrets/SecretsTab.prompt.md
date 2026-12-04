@@ -26,7 +26,13 @@ Each row leads with the secret's name and its place (the optional environment) i
 The task is named by its own title; a request no task made names only when.
 A request timestamp is never called proof that a value was used.
 A reference appears only when another secret has the same name and place; the row never shows a saved version or a raw timestamp.
-Opening a row offers Copy value, Replace, Forget and that secret's saved decisions, Copy value first.
+Opening a row offers Copy value, Replace, Forget, Program access and that secret's saved decisions, Copy value first.
+Program access is a three-choice radio group: Use current approvals (the unchanged default), Ask every time, or Allow any program on this computer.
+Choosing a different setting opens the row's confirmation question, and the choice is saved only after fresh confirmation on this computer.
+With Allow any program selected, Also on computers that run work shows All computers and each work computer when any are available; saved scopes stay visible if the list is empty.
+All computers includes work computers added later, and choosing individual computers limits the grant to them.
+End program access asks on the row and saves Use current approvals, then focus returns to that checked choice.
+Where this computer cannot confirm the person, the choices and End program access are disabled with the same crew-off note used for other confirmation-only controls.
 Copy value asks for fresh system confirmation on each press, then puts the value on this computer's clipboard; it never shows the value on the page.
 In a paired window it is off unless the window is an enrolled Mac with Touch ID and its home supports signed copy; Use history then names the Mac.
 Where this computer cannot confirm, it is off, with a note saying so.
@@ -41,7 +47,7 @@ A sign-in the app keeps for one of its own services, such as Google's, opens to 
 A server's key opens the same way and also offers Copy value before Manage in Integrations.
 A temporary read shows on the secret's own row as Reading until a time, beside End access; there is no separate temporary-access section.
 Discovery is global: crew can find the names without receiving the values or permission to use them.
-There is no project/computer linking control.
+There is no project-level computer-linking control; Program access can scope one secret to all or selected computers that run work.
 Add and Replace open an app-authored inline form, never an agent card or contributed frame.
 The form asks for a name, the masked value and an optional place, and never for a reference: saving creates a readable, stable reference from the name.
 The value field is `SecretField`, a password input with no reveal button, autocomplete or clipboard action (Copy value on the saved row is the only way a value comes back out); submission clears the field before awaiting the response.
@@ -62,6 +68,7 @@ The page has no rule editor, dropdowns or program rehearsal form: a decision is 
 Approving devices lists each enrolled phone or Mac with the code compared when it enrolled, beside Stop approvals; with none, it says "No phone or Mac approves uses." and to turn on Approves secret uses beside it in Settings → Devices, where approvals are set up (`components/devices/DevicesTab`, "Approving secret uses").
 Use history reports metadata, storage use and export, with explicit deletion asked in place, Delete Secrets history? with Keep history and Delete history, and no automatic retention cutoff; each record names its secrets, state, time, reason and recipient, except a copy, which has no program or reason.
 A home copy reads Copied by you; a paired copy reads Copy authorized on and names the authorizing Mac, not whether the clipboard write happened.
+A run allowed by Program access reads Allowed by its program access.
 History labels imported records as recovered history, with their source and recovery time under a disclosure, never as live approvals.
 Backup and restore uses native file choices; a separately held recovery key never enters a card, a conversation or an agent-readable reply.
 It says in short sentences that the copy and the key are kept apart, that there is no key reset, and that restoring replaces values, clears saved decisions, phone approvals and temporary access, and keeps history.
@@ -92,6 +99,7 @@ On a card 480 pixels wide or less, each label sits above its value and nothing s
 The person fills in nothing: the crew checked the run before asking.
 The shared approval body describes confirmation without naming a device, and clearly labels temporary access as computer-only; an enrolled phone keeps its own pinned identities and confirmation instructions.
 Its answers are Only this time, Allow for this task (on this computer, for a task's ask with no saved rule), Always allow (Allow for 10 minutes and twenty uses for an eligible read instead) and Not now, drawn left to right as Not now, Always allow, Allow for this task, then Only this time as the default; every allow needs fresh system confirmation.
+When any requested secret is set to Ask every time, the card offers only Only this time and Not now; task allowances and short reads do not apply, and a saved Never still refuses.
 Always allow runs the shown use and saves that exact run as a decision under the same confirmation.
 Allow for this task runs the shown use and lets the same program use the same secrets again for that task with any arguments or script, until the task closes, the app restarts, the secret changes or End access on the secret's row ends it.
 Not now sends nothing and saves nothing, raises no other card, and the next run asks again.

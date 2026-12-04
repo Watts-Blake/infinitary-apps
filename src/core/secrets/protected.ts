@@ -1457,11 +1457,9 @@ export class ProtectedSecrets implements SecretsBackend {
       createdAt: this.now(),
       sourceHome: ready.authority.authority.home,
       values: [],
-      // A build that predates runs elsewhere, brings or copies reads an
-      // archive strictly, so the computer a use ran on, the tool a bring read
-      // and the mark of a copy stay with this home's own history.
+      // Older readers validate archive history strictly, so keep newer use metadata out.
       history: structuredClone(ready.journal.history()).map(
-        ({ computer: _, brought: __, copied: ___, ...item }) => item,
+        ({ computer: _, brought: __, copied: ___, anyProgram: ____, ...item }) => item,
       ),
     };
     try {

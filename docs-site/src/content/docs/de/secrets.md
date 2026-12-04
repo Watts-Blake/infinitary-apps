@@ -1,5 +1,5 @@
 ---
-source: 274a4142d9938bd9
+source: e5849c59173df71f
 title: Geheimnisse
 description: Bewahre die Passwörter und Schlüssel auf, die deine Crew braucht, erlaube jede Nutzung auf einer Karte und sieh, was sie genutzt hat.
 ---
@@ -131,7 +131,7 @@ Eine gespeicherte Entscheidung **Nie** oder **Fragen** gilt weiterhin vorrangig,
 Sie deckt nur diesen Computer, es sei denn, du wählst auch Computer, die Aufgaben ausführen.
 Unter der Wahl bietet **Auch auf Computern, die Aufgaben ausführen** **Alle Computer** an, auch später hinzugefügte, und jeden einzelnen Computer, der Aufgaben ausführt; ein Programm dort kann das Geheimnis behalten und senden.
 Sie deckt nie eine Kopie, die du anfertigst, oder das, was ein Programm mit dem Geheimnis tut, und ein Programm, das ein Geheimnis erhält, kann es weitergeben.
-Ersetzen eines Geheimnisses beendet dafür **Jedes Programm erlauben**, aber **Jedes Mal fragen** bleibt gespeichert; Vergessen oder Wiederherstellen beendet beides.
+Ersetzen eines Geheimnisses beendet **Jedes Programm erlauben** für seinen aktuellen Datensatz, aber **Jedes Mal fragen** bleibt gespeichert. Vergessen beendet ebenfalls **Jedes Programm erlauben**, während **Jedes Mal fragen** mit dem Namen verbunden bleibt; Wiederherstellen beendet beide Einstellungen.
 **Programmzugriff beenden** in der Zeile beendet ebenfalls **Jedes Programm erlauben**, nachdem du auf deinem Computer bestätigt hast.
 Ein dadurch erlaubter Lauf steht im Nutzungsverlauf als **Durch den Programmzugriff erlaubt**.
 Dein Telefon bietet Freigaben an und zeigt die Wahl des Programmzugriffs nicht.
