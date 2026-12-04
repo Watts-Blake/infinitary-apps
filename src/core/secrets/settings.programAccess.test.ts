@@ -25,7 +25,7 @@ import { SecretsSettings } from "./settings";
 type Raised = Omit<Card, "author" | "priority" | "status" | "createdAt">;
 
 /** The real controller over disposable custody, with a stand-in confirmation that counts each ask. */
-function fixture() {
+function fixture(options: { workComputers?: () => { id: string; label: string }[] } = {}) {
   const custody = disposableCustody();
   const dir = scratchDir("secrets-program-access-");
   const cards: Raised[] = [];
@@ -65,6 +65,7 @@ function fixture() {
     withdraw: () => {},
     changed: () => {},
     taskTitle: () => "Deploy the site",
+    ...(options.workComputers ? { workComputers: options.workComputers } : {}),
   });
   const click = async (label: string) => {
     const effect = cards.at(-1)?.actions.find((action) => action.label === label)?.effect;
@@ -192,7 +193,11 @@ function runInput(f: ReturnType<typeof fixture>, id: string) {
 // Intent: the captain's ask for "a setting per secret that makes the app always
 // ask or always need approval" (INA-3's approved plan, "Program access").
 describe("Program access", () => {
-  const setAccess = async (f: ReturnType<typeof fixture>, mode: "current" | "ask" | "any") => {
+  const setAccess = async (
+    f: ReturnType<typeof fixture>,
+    mode: "current" | "ask" | "any",
+    computers?: string[],
+  ) => {
     const entry = (await f.settings.view()).entries.find((one) => one.ref === "website-staging");
     if (!entry) throw new Error("No secret row.");
     const asked = (
@@ -201,6 +206,7 @@ describe("Program access", () => {
         ref: entry.ref,
         revision: entry.revision,
         mode,
+        ...(computers ? { computers } : {}),
       })
     ).question;
     expect(asked?.about).toEqual({ kind: "access", ref: entry.ref });
@@ -248,6 +254,7 @@ describe("Program access", () => {
         (await f.settings.view()).history.find((item) => item.request === first.request)?.state,
       ).toBe("completed"),
     );
+    await vi.waitFor(async () => expect(await ran(f)).toBe(1));
     const other = await run("any-2", ["--production"], "planning-task");
     expect(other.state).not.toBe("waiting");
     expect(f.cards).toHaveLength(cards);
@@ -259,6 +266,7 @@ describe("Program access", () => {
         ).toMatchObject({ state: "completed", anyProgram: true }),
       );
     }
+    await vi.waitFor(async () => expect(await ran(f)).toBe(2));
     const history = (await f.settings.view()).history;
     for (const request of [first.request, other.request]) {
       expect(history.find((item) => item.request === request)?.approval).toBeUndefined();
@@ -268,9 +276,9 @@ describe("Program access", () => {
   // Intent: INA-19 finding 1: Secrets Settings keeps working on an older paired desktop, which
   // reads the Secrets view and its replies in the shape it already knows (`secret-program-access.md`).
   it("an older paired view reads the Secrets view in the shape it already knows", async () => {
-    const f = fixture();
+    const f = fixture({ workComputers: () => [{ id: "device-b", label: "Work Mac" }] });
     const { run } = await deployRun(f);
-    await setAccess(f, "any");
+    await setAccess(f, "any", ["device-b"]);
     const used = await run("older-view-1");
     await vi.waitFor(async () =>
       expect(
@@ -298,7 +306,11 @@ describe("Program access", () => {
 
     // The window of this computer, which always has this build, still gets the new fields.
     const local = await f.settings.view();
-    expect(local.entries.some((entry) => entry.access === "any")).toBe(true);
+    expect(local.workComputers).toEqual([{ id: "device-b", label: "Work Mac" }]);
+    expect(local.entries.find((entry) => entry.ref === "website-staging")).toMatchObject({
+      access: "any",
+      computers: ["device-b"],
+    });
     expect(local.history.some((item) => item.anyProgram === true)).toBe(true);
   });
 
