@@ -6,8 +6,8 @@ import { fakeBridge } from "./bridge";
 import { freshHome } from "./freshHome";
 import { APP_WINDOW, openWindow } from "./window";
 
-// Intent: the Program access review requires unavailable choices when local
-// confirmation is missing.
+// Intent: Program access (docs/secrets.md): when this computer cannot confirm the person, the
+// Program access choices, the computer choices and End program access are unavailable and send nothing.
 test("a home whose confirmation is elsewhere disables Program access choices and its end button", async () => {
   await page.viewport(APP_WINDOW.width, APP_WINDOW.height);
   const home = freshHome();
