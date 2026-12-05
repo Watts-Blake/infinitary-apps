@@ -37,7 +37,7 @@ description: Bewahre die Passwörter und Schlüssel auf, die deine Crew braucht,
 ---
 
 Geheimnisse bewahrt die Passwörter und Schlüssel auf, die deine Crew für ihre Arbeit braucht, etwa den Schlüssel, der deine Website veröffentlicht.
-Ein Crewmitglied nutzt ein Geheimnis über seinen Namen, und erst, nachdem du diese Nutzung erlaubt hast.
+Ein Crewmitglied nutzt ein Geheimnis über seinen Namen, und jede Nutzung fragt dich auf einer Karte, es sei denn, eine gespeicherte Entscheidung oder deine Wahl unter [Programmzugriff](#program-access) für dieses Geheimnis deckt sie schon ab.
 Jeder Wert geht direkt in Geheimnisse auf deinem Computer: Weder der erste Offizier noch die Crew bekommt ihn, und er bleibt verborgen, außer du kopierst ihn selbst.
 
 <img class="picture-dark" src="/pictures/secrets-dark.webp" alt="Einstellungen, Bereich Geheimnisse: drei geschützte Geheimnisse, Newsletter mail key für Production, Shop database password für Staging und Weather service key für Personal, noch keines genutzt, die Zeile von Shop database password geöffnet mit den Schaltflächen Wert kopieren, Ersetzen und Vergessen, mit Geheimnisse durchsuchen, Geheimnis hinzufügen, Aus einem anderen Werkzeug übernehmen und Zugriff, Verlauf &amp; Wiederherstellung, darunter eine leere Liste Angemeldete Websites." width="1164" height="596" />
@@ -70,7 +70,7 @@ In einem verknüpften Mac-Fenster, das bereits Freigaben erteilt, kannst du mit 
 5. Wähl **Geheimnis speichern**.
 
 Der Wert bleibt nach dem Speichern verborgen.
-Nur eine Nutzung, die du erlaubst, erhält ihn, außer du kopierst ihn selbst.
+Nur eine Nutzung, die du erlaubst, erhält ihn, auf einer Karte oder über eine gespeicherte Entscheidung oder eine Wahl unter [Programmzugriff](#program-access), außer du kopierst ihn selbst.
 Öffne die Zeile eines Geheimnisses, um [seinen Wert zu kopieren](#copy-a-value), ihn zu **ersetzen** oder es zu **vergessen**.
 Vergessen entfernt es von dem Computer, auf dem dein erster Offizier lebt, schaltet den Schlüssel aber nicht dort ab, wo er erstellt wurde.
 
@@ -83,7 +83,7 @@ Prüf jede Adresse, die sie zeigt, bevor du dich dort anmeldest.
 
 Tipp oder füg jeden Wert in das verborgene Feld ein, das Infinitary auf der Karte zeichnet, und wähl dann **Geheimnis speichern**.
 **Nicht speichern** speichert nichts.
-Das Crewmitglied bekommt den Namen des Geheimnisses, nie seinen Wert, und jede Nutzung fragt trotzdem bei dir nach.
+Das Crewmitglied bekommt den Namen des Geheimnisses, nie seinen Wert, und jede Nutzung fragt bei dir nach, es sei denn, eine gespeicherte Entscheidung oder deine Wahl unter [Programmzugriff](#program-access) deckt sie ab.
 
 Gib ein Geheimnis nur in ein Feld ein, das Infinitary zeichnet, nie in das Antwortfeld einer Karte oder in dein Nachrichtenfeld.
 
@@ -147,7 +147,7 @@ Solange eine Anfrage wartet, zeigt Einstellungen → Geheimnisse sie ganz oben, 
 Jede Entscheidung, die du mit **Immer erlauben** gespeichert hast, steht dort als ein Satz.
 
 Du speicherst eine Entscheidung nur auf der Karte einer Anfrage.
-Hier kannst du eine **entfernen**: Dein Computer bittet dich um eine Bestätigung, und die Crew fragt dich vor der nächsten Nutzung erneut.
+Hier kannst du eine **entfernen**: Dein Computer bittet dich um eine Bestätigung, und die Crew fragt dich vor der nächsten Nutzung erneut, es sei denn, [Programmzugriff](#program-access) erlaubt sie.
 
 ## Programmzugriff {#program-access}
 

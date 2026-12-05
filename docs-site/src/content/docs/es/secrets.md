@@ -37,7 +37,7 @@ description: Guarda las contraseñas y claves que necesita tu tripulación, perm
 ---
 
 Secretos guarda las contraseñas y claves que tu tripulación necesita para su trabajo, como la clave que publica tu sitio web.
-Un tripulante usa un secreto por su nombre, y solo después de que permites ese uso.
+Un tripulante usa un secreto por su nombre, y cada uso te pregunta en una tarjeta, salvo que una decisión guardada o tu elección en [Acceso de programas](#program-access) para ese secreto ya lo cubra.
 Cada valor va directamente a Secretos en tu computadora: ni el primer oficial ni la tripulación lo reciben, y se queda oculto salvo que lo copies tú mismo.
 
 <img class="picture-dark" src="/pictures/secrets-dark.webp" alt="Configuración, sección Secretos: tres secretos protegidos, la clave de correo del boletín para Production, la contraseña de la base de datos de la tienda para Staging y la clave del servicio del tiempo para Personal, ninguno usado todavía, la fila de la contraseña de la base de datos de la tienda abierta en Copy value, Replace y Forget, con Search secrets, Add secret, Move from another tool y Access, history &amp; recovery, y una lista Signed-in sites vacía debajo." width="1164" height="596" />
@@ -70,7 +70,7 @@ Los cambios en secretos, accesos e historial de uso aparecen en **Actividad** co
 5. Elige **Guardar secreto**.
 
 El valor se queda oculto después de guardarlo.
-Solo lo recibe un uso que permitas, salvo que lo copies tú mismo.
+Solo lo recibe un uso que permitas, en una tarjeta o mediante una decisión guardada o una elección en [Acceso de programas](#program-access), salvo que lo copies tú mismo.
 Abre la fila de un secreto para [copiar su valor](#copy-a-value), **Reemplazarlo** u **Olvidarlo**.
 Olvidar lo quita de la computadora donde vive tu primer oficial, pero no desactiva la clave donde se creó.
 
@@ -83,7 +83,7 @@ Revisa cada dirección que muestra antes de iniciar sesión ahí.
 
 Escribe o pega cada valor en el campo oculto que Infinitary dibuja en la tarjeta, y luego elige **Guardar secreto**.
 **No guardar** no guarda nada.
-El tripulante recibe el nombre del secreto, nunca su valor, y cada uso sigue preguntándote.
+El tripulante recibe el nombre del secreto, nunca su valor, y cada uso te pregunta salvo que una decisión guardada o tu elección en [Acceso de programas](#program-access) lo cubra.
 
 Escribe un secreto solo en un campo que dibuje Infinitary, nunca en el campo de respuesta de una tarjeta ni en tu cuadro de mensaje.
 
@@ -147,7 +147,7 @@ Abre **Acceso, historial y recuperación** debajo de la lista de secretos, y lue
 Cada decisión que guardaste con **Permitir siempre** aparece como una frase.
 
 Solo guardas una decisión en la tarjeta de una petición.
-Aquí puedes **Quitar** una: tu computadora te pide confirmar, y la tripulación vuelve a preguntarte antes de su próximo uso.
+Aquí puedes **Quitar** una: tu computadora te pide confirmar, y la tripulación vuelve a preguntarte antes de su próximo uso, salvo que [Acceso de programas](#program-access) lo permita.
 
 ## Acceso de programas {#program-access}
 
