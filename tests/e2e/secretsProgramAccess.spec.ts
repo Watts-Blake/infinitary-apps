@@ -32,10 +32,8 @@ test("Program access on a secret's row asks every time, allows any program, and 
   const cwd = realpathSync(scratchDir("secrets-program-access-"));
   const marker = join(cwd, "executions");
   const script = join(cwd, "deploy.sh");
-  writeFileSync(
-    script,
-    '#!/bin/sh\n[ "$DEPLOY_TOKEN" = "invented-program-access-token" ] && printf "ran\\n" >> "$PWD/executions"\n',
-  );
+  writeFileSync(script, '#!/bin/sh\nprintf "ran %s\\n" "$DEPLOY_TOKEN" >> "$PWD/executions"\n');
+  const token = "invented-program-access-token";
   const entry = { ref: "website-staging", label: "Website deployment", environment: "Staging" };
   const launched = await launchSecrets();
   const { app, page } = launched;
@@ -91,14 +89,16 @@ test("Program access on a secret's row asks every time, allows any program, and 
     await expect(choice(label)).toBeChecked();
   };
   try {
-    await app.evaluate(async (_electron, entry) => {
-      await (globalThis as SecretsJourneyGlobal).secretsJourney.core.services.secrets.put({
-        ...entry,
-        value: "invented-program-access-token",
-        expectedVersion: 0,
-        expectedRevision: null,
-      });
-    }, entry);
+    await app.evaluate(
+      async (_electron, seeded) => {
+        await (globalThis as SecretsJourneyGlobal).secretsJourney.core.services.secrets.put({
+          ...seeded,
+          expectedVersion: 0,
+          expectedRevision: null,
+        });
+      },
+      { ...entry, value: token },
+    );
     await runFromSearch(app, page, "settings.secrets");
     const row = section.locator(`[data-secret-row="${entry.ref}"]`);
     await pressKey(row.locator("summary"), "Enter");
@@ -117,7 +117,7 @@ test("Program access on a secret's row asks every time, allows any program, and 
       "Enter",
     );
     await expect.poll(() => state(saved.request)).toBe("completed");
-    expect(readFileSync(marker, "utf8")).toBe("ran\n");
+    expect(readFileSync(marker, "utf8")).toBe(`ran ${token}\n`);
     const savedRules = () =>
       app.evaluate(async () =>
         (
@@ -151,7 +151,7 @@ test("Program access on a secret's row asks every time, allows any program, and 
     await runFromSearch(app, page, "focus.card-actions");
     await pressKey(offered.getByRole("button", { name: SECRETS_WORDS.deny, exact: true }), "Enter");
     await expect.poll(() => state(first.request)).toBe("denied");
-    expect(readFileSync(marker, "utf8")).toBe("ran\n");
+    expect(readFileSync(marker, "utf8")).toBe(`ran ${token}\n`);
 
     // Answering the card leaves Settings; the row comes back as it was opened.
     await runFromSearch(app, page, "settings.secrets");
@@ -175,7 +175,7 @@ test("Program access on a secret's row asks every time, allows any program, and 
     const other = await run("access-2b", "planning-task", "--another-run");
     await expect.poll(() => state(other.request)).toBe("completed");
     await expect(shownCard(page, title)).toHaveCount(0);
-    expect(readFileSync(marker, "utf8")).toBe("ran\nran\nran\n");
+    expect(readFileSync(marker, "utf8")).toBe(`ran ${token}\n`.repeat(3));
     expect(await approvalOf(second.request)).toEqual({ anyProgram: true });
     expect(await approvalOf(other.request)).toEqual({ anyProgram: true });
 
@@ -232,7 +232,7 @@ test("Program access on a secret's row asks every time, allows any program, and 
     await expect(choice(current)).toBeChecked();
     const third = await run("access-3", "deploy-task", "--other-run");
     expect(third.state).toBe("waiting");
-    expect(readFileSync(marker, "utf8")).toBe("ran\nran\nran\n");
+    expect(readFileSync(marker, "utf8")).toBe(`ran ${token}\n`.repeat(3));
   } finally {
     await launched.close();
   }
