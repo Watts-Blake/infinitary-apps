@@ -1381,6 +1381,7 @@
   "settingsSecretsAccessAsk": "每次都詢問",
   "settingsSecretsAccessComputers": "也包括執行任務的電腦",
   "settingsSecretsAccessComputersAll": "所有電腦",
+  "settingsSecretsAccessComputersLimit": "依名稱選擇的名單最多可包含 32 部電腦。「{all}」選項也包含之後新增的電腦。",
   "settingsSecretsAccessConfirm": "變更存取",
   "settingsSecretsAccessConfirmLine": "請在{computer}上確認。",
   "settingsSecretsAccessCurrent": "使用目前的核准",

@@ -15,7 +15,7 @@ source:
   "#saved-decisions":
     "b8f33d525dba9946"
   "#program-access":
-    "3986dd4570069607"
+    "4053f4c925f8f739"
   "#approve-from-your-phone":
     "71b70beb032bd45f"
   "#move-secrets-from-another-tool":
@@ -161,7 +161,7 @@ Jedes Geheimnis, das du hinzugefügt hast, hat in Einstellungen → Geheimnisse 
 Eine andere Wahl bittet dich, auf deinem Computer zu bestätigen, und du kannst sie nur in Infinitarys Fenster auf diesem Computer ändern.
 Eine gespeicherte Entscheidung **Nie** oder **Fragen** gilt weiterhin vorrangig, und ein Lauf mit mehreren Geheimnissen muss für jedes bestehen.
 Sie deckt nur diesen Computer, es sei denn, du wählst auch Computer, die Aufgaben ausführen.
-Unter der Wahl bietet **Auch auf Computern, die Aufgaben ausführen** **Alle Computer** an, auch später hinzugefügte, und jeden einzelnen Computer, der Aufgaben ausführt; ein Programm dort kann das Geheimnis behalten und senden.
+Unter der Wahl bietet **Auch auf Computern, die Aufgaben ausführen** **Alle Computer** an, auch später hinzugefügte, und jeden einzelnen Computer, der Aufgaben ausführt; ein Programm dort kann das Geheimnis behalten und senden. Eine namentlich ausgewählte Liste kann bis zu 32 Computer enthalten.
 Sie deckt nie eine Kopie, die du anfertigst, oder das, was ein Programm mit dem Geheimnis tut, und ein Programm, das ein Geheimnis erhält, kann es weitergeben.
 Ersetzen eines Geheimnisses beendet **Jedes Programm erlauben** für seinen aktuellen Datensatz, aber **Jedes Mal fragen** bleibt gespeichert. Vergessen beendet ebenfalls **Jedes Programm erlauben**, während **Jedes Mal fragen** mit dem Namen verbunden bleibt; Wiederherstellen beendet beide Einstellungen.
 **Programmzugriff beenden** in der Zeile beendet ebenfalls **Jedes Programm erlauben**, nachdem du auf deinem Computer bestätigt hast.

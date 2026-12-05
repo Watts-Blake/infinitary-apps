@@ -1414,6 +1414,7 @@
   "settingsSecretsAccessAsk": "Jedes Mal fragen",
   "settingsSecretsAccessComputers": "Auch auf Computern, die Aufgaben ausführen",
   "settingsSecretsAccessComputersAll": "Alle Computer",
+  "settingsSecretsAccessComputersLimit": "Eine benannte Liste kann bis zu 32 Arbeitscomputer enthalten. Die Option „{all}“ umfasst auch später hinzugefügte Computer.",
   "settingsSecretsAccessConfirm": "Zugriff ändern",
   "settingsSecretsAccessConfirmLine": "Bestätige auf {computer}.",
   "settingsSecretsAccessCurrent": "Aktuelle Freigaben nutzen",

@@ -118257,6 +118257,34 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     }
     return `All computers`;
   }
+  function settingsSecretsAccessComputersLimit(input2) {
+    const all = input2.all;
+    switch (currentLanguage()) {
+      case "ar":
+        return `يمكن أن تضم القائمة المسماة ما يصل إلى 32 جهازًا يشغّل العمل. ويشمل خيار «${all}» الأجهزة التي تُضاف لاحقًا.`;
+      case "de":
+        return `Eine benannte Liste kann bis zu 32 Arbeitscomputer enthalten. Die Option „${all}“ umfasst auch später hinzugefügte Computer.`;
+      case "es":
+        return `Una lista de equipos por nombre puede incluir hasta 32. La opción «${all}» también incluye los que añadas después.`;
+      case "fr":
+        return `Une liste par nom peut inclure jusqu’à 32 ordinateurs. L’option « ${all} » inclut aussi ceux qui seront ajoutés plus tard.`;
+      case "ja":
+        return `名前を指定したリストには最大32台のコンピュータを含められます。「${all}」の選択肢には、後から追加するコンピュータも含まれます。`;
+      case "ko":
+        return `이름을 지정한 목록에는 컴퓨터를 최대 32대까지 담을 수 있어요. ‘${all}’ 옵션에는 나중에 추가하는 컴퓨터도 포함돼요.`;
+      case "pt-BR":
+        return `Uma lista por nome pode incluir até 32 computadores. A opção “${all}” também inclui os que forem adicionados depois.`;
+      case "zh-Hans":
+        return `按名称选择的列表最多可包含 32 台电脑。“${all}”选项也包括之后添加的电脑。`;
+      case "zh-Hant":
+        return `依名稱選擇的名單最多可包含 32 部電腦。「${all}」選項也包含之後新增的電腦。`;
+      case "en-XA":
+        return `[Å ñáɱéð ļîšţ çáñ îñçļûðé ûþ ţö 32 ŵöŕķ çöɱþûţéŕš. Ţĥé “${all}” öþţîöñ áļšö îñçļûðéš ļáţéŕ áððîţîöñš. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮A named list can include up to 32 work computers. The “‬${all}‮” option also includes later additions.‬`;
+    }
+    return `A named list can include up to 32 work computers. The “${all}” option also includes later additions.`;
+  }
   function settingsSecretsAccessConfirm() {
     switch (currentLanguage()) {
       case "ar":
@@ -155736,6 +155764,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     settingsSecretsAccessAsk,
     settingsSecretsAccessComputers,
     settingsSecretsAccessComputersAll,
+    settingsSecretsAccessComputersLimit,
     settingsSecretsAccessConfirm,
     settingsSecretsAccessConfirmLine,
     settingsSecretsAccessCurrent,
@@ -160679,6 +160708,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "settingsSecretsAccessAsk": [],
     "settingsSecretsAccessComputers": [],
     "settingsSecretsAccessComputersAll": [],
+    "settingsSecretsAccessComputersLimit": ["all"],
     "settingsSecretsAccessConfirm": [],
     "settingsSecretsAccessConfirmLine": ["computer"],
     "settingsSecretsAccessCurrent": [],

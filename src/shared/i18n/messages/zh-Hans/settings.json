@@ -1381,6 +1381,7 @@
   "settingsSecretsAccessAsk": "每次都询问",
   "settingsSecretsAccessComputers": "也包括运行任务的电脑",
   "settingsSecretsAccessComputersAll": "所有电脑",
+  "settingsSecretsAccessComputersLimit": "按名称选择的列表最多可包含 32 台电脑。“{all}”选项也包括之后添加的电脑。",
   "settingsSecretsAccessConfirm": "更改访问",
   "settingsSecretsAccessConfirmLine": "请在{computer}上确认。",
   "settingsSecretsAccessCurrent": "使用当前的批准",

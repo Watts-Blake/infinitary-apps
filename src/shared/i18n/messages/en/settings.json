@@ -1414,6 +1414,7 @@
   "settingsSecretsAccessAsk": "Ask every time",
   "settingsSecretsAccessComputers": "Also on computers that run work",
   "settingsSecretsAccessComputersAll": "All computers",
+  "settingsSecretsAccessComputersLimit": "A named list can include up to 32 work computers. The “{all}” option also includes later additions.",
   "settingsSecretsAccessConfirm": "Change access",
   "settingsSecretsAccessConfirmLine": "Confirm on {computer}.",
   "settingsSecretsAccessCurrent": "Use current approvals",

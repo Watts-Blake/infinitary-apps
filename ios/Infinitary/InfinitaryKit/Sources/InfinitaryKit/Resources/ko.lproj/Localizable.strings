@@ -4809,6 +4809,7 @@
 "settingsSecretsAccessAsk" = "매번 묻기";
 "settingsSecretsAccessComputers" = "작업을 실행하는 컴퓨터에서도";
 "settingsSecretsAccessComputersAll" = "모든 컴퓨터";
+"settingsSecretsAccessComputersLimit" = "이름을 지정한 목록에는 컴퓨터를 최대 32대까지 담을 수 있어요. ‘%1$@’ 옵션에는 나중에 추가하는 컴퓨터도 포함돼요.";
 "settingsSecretsAccessConfirm" = "접근 바꾸기";
 "settingsSecretsAccessConfirmLine" = "%1$@에서 확인하세요.";
 "settingsSecretsAccessCurrent" = "현재 승인 사용";

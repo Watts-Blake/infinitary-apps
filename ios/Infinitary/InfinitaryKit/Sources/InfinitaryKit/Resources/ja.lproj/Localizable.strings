@@ -4807,6 +4807,7 @@
 "settingsSecretsAccessAsk" = "毎回確認する";
 "settingsSecretsAccessComputers" = "作業を実行するコンピュータでも";
 "settingsSecretsAccessComputersAll" = "すべてのコンピュータ";
+"settingsSecretsAccessComputersLimit" = "名前を指定したリストには最大32台のコンピュータを含められます。「%1$@」の選択肢には、後から追加するコンピュータも含まれます。";
 "settingsSecretsAccessConfirm" = "アクセスを変更";
 "settingsSecretsAccessConfirmLine" = "%1$@で確認してください。";
 "settingsSecretsAccessCurrent" = "現在の承認を使う";

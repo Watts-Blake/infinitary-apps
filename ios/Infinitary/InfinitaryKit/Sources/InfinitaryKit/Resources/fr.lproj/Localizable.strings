@@ -4807,6 +4807,7 @@
 "settingsSecretsAccessAsk" = "Toujours demander";
 "settingsSecretsAccessComputers" = "Aussi sur les ordinateurs qui exécutent du travail";
 "settingsSecretsAccessComputersAll" = "Tous les ordinateurs";
+"settingsSecretsAccessComputersLimit" = "Une liste par nom peut inclure jusqu’à 32 ordinateurs. L’option « %1$@ » inclut aussi ceux qui seront ajoutés plus tard.";
 "settingsSecretsAccessConfirm" = "Modifier l’accès";
 "settingsSecretsAccessConfirmLine" = "Confirmez sur %1$@.";
 "settingsSecretsAccessCurrent" = "Utiliser les accords actuels";

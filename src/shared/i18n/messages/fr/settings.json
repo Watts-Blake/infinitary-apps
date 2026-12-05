@@ -1447,6 +1447,7 @@
   "settingsSecretsAccessAsk": "Toujours demander",
   "settingsSecretsAccessComputers": "Aussi sur les ordinateurs qui exécutent du travail",
   "settingsSecretsAccessComputersAll": "Tous les ordinateurs",
+  "settingsSecretsAccessComputersLimit": "Une liste par nom peut inclure jusqu’à 32 ordinateurs. L’option « {all} » inclut aussi ceux qui seront ajoutés plus tard.",
   "settingsSecretsAccessConfirm": "Modifier l’accès",
   "settingsSecretsAccessConfirmLine": "Confirmez sur {computer}.",
   "settingsSecretsAccessCurrent": "Utiliser les accords actuels",

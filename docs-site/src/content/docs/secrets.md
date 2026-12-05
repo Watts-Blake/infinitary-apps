@@ -128,7 +128,7 @@ Each secret you added has a **Program access** choice on its row in Settings →
 Choosing another setting asks you to confirm on your computer, and you can change it only in Infinitary's window on that computer.
 A **Never** or **Ask** decision you saved still wins, and a run that uses several secrets must pass for each.
 It covers this computer only, unless you also choose computers that run work.
-Under the setting, **Also on computers that run work** offers **All computers**, including any you add later, and each computer that runs work, and a program there can keep and send the secret.
+Under the setting, **Also on computers that run work** offers **All computers**, including any you add later, and each computer that runs work, and a program there can keep and send the secret. A named list can include up to 32 work computers.
 It never covers a copy you make or something a program does with the secret, and a program that receives a secret can send it on.
 Replacing a secret ends **Allow any program** for its current record, but **Ask every time** stays saved. Forgetting also ends **Allow any program**, while **Ask every time** stays with the name; restoring ends either setting.
 **End program access** on the row also ends **Allow any program**, after you confirm on your computer.

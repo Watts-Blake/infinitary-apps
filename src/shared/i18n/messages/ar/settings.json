@@ -1546,6 +1546,7 @@
   "settingsSecretsAccessAsk": "اسأل في كل مرة",
   "settingsSecretsAccessComputers": "وعلى الأجهزة التي تشغّل العمل أيضًا",
   "settingsSecretsAccessComputersAll": "كل الأجهزة",
+  "settingsSecretsAccessComputersLimit": "يمكن أن تضم القائمة المسماة ما يصل إلى 32 جهازًا يشغّل العمل. ويشمل خيار «{all}» الأجهزة التي تُضاف لاحقًا.",
   "settingsSecretsAccessConfirm": "تغيير الوصول",
   "settingsSecretsAccessConfirmLine": "أكّد على {computer}.",
   "settingsSecretsAccessCurrent": "استخدام الموافقات الحالية",

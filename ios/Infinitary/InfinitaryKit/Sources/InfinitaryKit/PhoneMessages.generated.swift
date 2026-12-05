@@ -5004,6 +5004,7 @@ public enum PhoneMessages {
     public static func `settingsSecretsAccessAsk`() -> String { PhoneWords.format("settingsSecretsAccessAsk", []) }
     public static func `settingsSecretsAccessComputers`() -> String { PhoneWords.format("settingsSecretsAccessComputers", []) }
     public static func `settingsSecretsAccessComputersAll`() -> String { PhoneWords.format("settingsSecretsAccessComputersAll", []) }
+    public static func `settingsSecretsAccessComputersLimit`(`all`: String) -> String { PhoneWords.format("settingsSecretsAccessComputersLimit", [`all`]) }
     public static func `settingsSecretsAccessConfirm`() -> String { PhoneWords.format("settingsSecretsAccessConfirm", []) }
     public static func `settingsSecretsAccessConfirmLine`(`computer`: String) -> String { PhoneWords.format("settingsSecretsAccessConfirmLine", [`computer`]) }
     public static func `settingsSecretsAccessCurrent`() -> String { PhoneWords.format("settingsSecretsAccessCurrent", []) }
@@ -11181,6 +11182,7 @@ extension PhoneWords {
         "settingsSecretsAccessAsk": [],
         "settingsSecretsAccessComputers": [],
         "settingsSecretsAccessComputersAll": [],
+        "settingsSecretsAccessComputersLimit": ["all"],
         "settingsSecretsAccessConfirm": [],
         "settingsSecretsAccessConfirmLine": ["computer"],
         "settingsSecretsAccessCurrent": [],

@@ -4137,6 +4137,7 @@
   {"said":{"m":"settingsSecretsAccessAsk"},"words":"Ask every time"},
   {"said":{"m":"settingsSecretsAccessComputers"},"words":"Also on computers that run work"},
   {"said":{"m":"settingsSecretsAccessComputersAll"},"words":"All computers"},
+  {"said":{"m":"settingsSecretsAccessComputersLimit","a":{"all":"‹all›"}},"words":"A named list can include up to 32 work computers. The “‹all›” option also includes later additions."},
   {"said":{"m":"settingsSecretsAccessConfirm"},"words":"Change access"},
   {"said":{"m":"settingsSecretsAccessConfirmLine","a":{"computer":"‹computer›"}},"words":"Confirm on ‹computer›."},
   {"said":{"m":"settingsSecretsAccessCurrent"},"words":"Use current approvals"},

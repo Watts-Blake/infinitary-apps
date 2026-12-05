@@ -184,6 +184,7 @@ test("Program access on a secret's row asks every time, allows any program, and 
     await focusOn(end);
     await pressKey(end, "Enter");
     const keep = row.getByRole("button", { name: m.settingsSecretsAccessKeep(), exact: true });
+    await expect(keep).toBeFocused();
     await pressKey(keep, "Tab");
     const confirm = row.getByRole("button", {
       name: m.settingsSecretsAccessConfirm(),

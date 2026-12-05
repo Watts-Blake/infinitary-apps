@@ -15,7 +15,7 @@ source:
   "#saved-decisions":
     "b8f33d525dba9946"
   "#program-access":
-    "3986dd4570069607"
+    "4053f4c925f8f739"
   "#approve-from-your-phone":
     "71b70beb032bd45f"
   "#move-secrets-from-another-tool":
@@ -161,7 +161,7 @@ Chaque secret que vous avez ajouté a, sur sa ligne dans Réglages → Secrets, 
 Choisir un autre réglage vous demande de confirmer sur votre ordinateur, et vous ne pouvez le changer que dans la fenêtre d’Infinitary sur cet ordinateur.
 Une décision **Jamais** ou **Demander** enregistrée reste prioritaire, et une exécution qui utilise plusieurs secrets doit passer pour chacun.
 Il ne couvre que cet ordinateur, sauf si vous choisissez aussi des ordinateurs qui exécutent du travail.
-Sous le réglage, **Aussi sur les ordinateurs qui exécutent du travail** propose **Tous les ordinateurs**, y compris ceux que vous ajoutez plus tard, et chaque ordinateur qui exécute du travail ; un programme sur place peut conserver et envoyer le secret.
+Sous le réglage, **Aussi sur les ordinateurs qui exécutent du travail** propose **Tous les ordinateurs**, y compris ceux que vous ajoutez plus tard, et chaque ordinateur qui exécute du travail ; un programme sur place peut conserver et envoyer le secret. Une liste par nom peut en inclure jusqu’à 32.
 Il ne couvre jamais une copie que vous faites ni ce qu’un programme fait du secret, et un programme qui reçoit un secret peut le transmettre.
 Remplacer un secret met fin à **Autoriser tout programme** pour son enregistrement actuel, mais **Toujours demander** reste enregistré. Oublier le secret met aussi fin à **Autoriser tout programme**, tandis que **Toujours demander** reste associé à son nom ; le restaurer met fin aux deux réglages.
 **Mettre fin à l’accès des programmes** sur la ligne met aussi fin à **Autoriser tout programme**, une fois que vous avez confirmé sur votre ordinateur.

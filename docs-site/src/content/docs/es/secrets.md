@@ -15,7 +15,7 @@ source:
   "#saved-decisions":
     "b8f33d525dba9946"
   "#program-access":
-    "3986dd4570069607"
+    "4053f4c925f8f739"
   "#approve-from-your-phone":
     "71b70beb032bd45f"
   "#move-secrets-from-another-tool":
@@ -161,7 +161,7 @@ Cada secreto que añadiste tiene en su fila de Ajustes → Secretos una opción 
 Elegir otra opción te pide confirmar en tu ordenador, y solo puedes cambiarla en la ventana de Infinitary en ese ordenador.
 Una decisión guardada **Nunca** o **Preguntar** sigue teniendo prioridad, y una ejecución con varios secretos debe pasar por cada uno.
 Cubre solo este ordenador, salvo que elijas también equipos que ejecutan trabajo.
-Bajo la opción, **También en equipos que ejecutan trabajo** ofrece **Todos los equipos**, incluidos los que añadas después, y cada equipo que ejecuta trabajo; un programa allí puede conservar y enviar el secreto.
+Bajo la opción, **También en equipos que ejecutan trabajo** ofrece **Todos los equipos**, incluidos los que añadas después, y cada equipo que ejecuta trabajo; un programa allí puede conservar y enviar el secreto. Una lista por nombre puede incluir hasta 32 equipos.
 Nunca cubre una copia que hagas ni lo que un programa haga con el secreto, y un programa que recibe un secreto puede enviarlo a otro sitio.
 Reemplazar un secreto termina **Permitir cualquier programa** para su registro actual, pero **Preguntar siempre** sigue guardado. Olvidarlo también termina **Permitir cualquier programa**, mientras que **Preguntar siempre** permanece asociado al nombre; restaurarlo termina cualquiera de las dos opciones.
 **Terminar acceso de programas** en la fila también termina **Permitir cualquier programa**, después de que confirmes en tu ordenador.

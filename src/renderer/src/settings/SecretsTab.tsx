@@ -5,6 +5,7 @@ import {
   decisionWords,
   SECRET_APPROVAL_WORDS,
   SECRET_ASK_CARD_WORDS,
+  SECRET_COMPUTERS_MAX,
   SECRET_COPY_WORDS,
   SECRET_ROW_ITEM,
   SECRET_STATE_WORDS,
@@ -889,6 +890,7 @@ function ProgramAccess({
   canWrite: boolean;
   at: string;
 }) {
+  const computerLimitId = useId();
   const { view, busy } = asking;
   const there = useThere();
   if (entry.access === undefined) return null;
@@ -904,6 +906,8 @@ function ProgramAccess({
         : SECRETS_CREW_OFF_WORDS.note
       : onlyThere(there);
   const work = view.workComputers ?? [];
+  const namedComputers = Array.isArray(entry.computers) ? entry.computers : [];
+  const computerLimitReached = namedComputers.length >= SECRET_COMPUTERS_MAX;
   const shown = entry.computers === "all" ? [ALL_COMPUTERS] : (entry.computers ?? []);
   return (
     <div className="fm-secrets-access" data-secret-access={entry.ref}>
@@ -960,14 +964,20 @@ function ProgramAccess({
             name={m.settingsSecretsAccessComputers()}
             values={shown}
             disabled={busy || !canWrite || note !== undefined || question !== null}
+            aria-describedby={computerLimitReached ? computerLimitId : undefined}
             options={[
               { value: ALL_COMPUTERS, label: m.settingsSecretsAccessComputersAll() },
-              ...work.map((one) => ({ value: one.id, label: one.label })),
+              ...work.map((one) => ({
+                value: one.id,
+                label: one.label,
+                disabled: computerLimitReached && !namedComputers.includes(one.id),
+              })),
             ]}
             onChange={(next) => {
               // Picking All replaces the list; picking one computer while All is on narrows to it.
               const picked = next.includes(ALL_COMPUTERS) && entry.computers !== "all";
               const ids = next.filter((id) => id !== ALL_COMPUTERS);
+              if (!picked && ids.length > SECRET_COMPUTERS_MAX) return;
               const computers = picked ? "all" : ids.length > 0 ? ids : undefined;
               asking.ask(
                 {
@@ -982,6 +992,13 @@ function ProgramAccess({
               );
             }}
           />
+          {computerLimitReached && (
+            <p id={computerLimitId} className="fm-secrets-kept-note">
+              {m.settingsSecretsAccessComputersLimit({
+                all: m.settingsSecretsAccessComputersAll(),
+              })}
+            </p>
+          )}
           {entry.computers === "all" ? (
             <p className="fm-secrets-kept-note">{m.settingsSecretsAccessAnyNoteAll()}</p>
           ) : entry.computers ? (

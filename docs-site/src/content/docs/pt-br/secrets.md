@@ -15,7 +15,7 @@ source:
   "#saved-decisions":
     "b8f33d525dba9946"
   "#program-access":
-    "3986dd4570069607"
+    "4053f4c925f8f739"
   "#approve-from-your-phone":
     "71b70beb032bd45f"
   "#move-secrets-from-another-tool":
@@ -161,7 +161,7 @@ Cada segredo que você adicionou tem, na sua linha em Ajustes → Segredos, uma 
 Escolher outra opção pede que você confirme no seu computador, e você só pode mudá-la na janela do Infinitary nesse computador.
 Uma decisão salva **Nunca** ou **Perguntar** continua tendo prioridade, e uma execução com vários segredos precisa passar em cada um.
 Ela cobre só este computador, a menos que você escolha também computadores que executam trabalho.
-Sob a opção, **Também em computadores que executam trabalho** oferece **Todos os computadores**, inclusive os que você adicionar depois, e cada computador que executa trabalho; um programa lá pode guardar e enviar o segredo.
+Sob a opção, **Também em computadores que executam trabalho** oferece **Todos os computadores**, inclusive os que você adicionar depois, e cada computador que executa trabalho; um programa lá pode guardar e enviar o segredo. Uma lista por nome pode incluir até 32 computadores.
 Ela nunca cobre uma cópia que você faz nem o que um programa faz com o segredo, e um programa que recebe um segredo pode enviá-lo adiante.
 Substituir um segredo encerra **Permitir qualquer programa** para o registro atual, mas **Perguntar sempre** continua salvo. Esquecer o segredo também encerra **Permitir qualquer programa**, enquanto **Perguntar sempre** continua associado ao nome; restaurá-lo encerra qualquer uma das configurações.
 **Encerrar acesso de programas** na linha também encerra **Permitir qualquer programa**, depois que você confirmar no seu computador.

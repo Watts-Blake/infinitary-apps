@@ -24,6 +24,7 @@ export type GroupedPillsProps<T extends string = string> = {
 export type GroupedChecksOption<T extends string = string> = GroupedPillsOption<T> & {
   /** What a screen reader says for the pill when its label is short ("Mon" says "Monday"). */
   ariaLabel?: string;
+  disabled?: boolean;
 };
 
 export type GroupedChecksProps<T extends string = string> = {
@@ -32,6 +33,7 @@ export type GroupedChecksProps<T extends string = string> = {
   options: readonly GroupedChecksOption<T>[];
   onChange?: (values: T[]) => void;
   disabled?: boolean;
+  "aria-describedby"?: string | undefined;
 };
 
 function trackStyle(disabled: boolean | undefined): CSSProperties {
@@ -164,19 +166,28 @@ export function GroupedChecks<T extends string>({
   options,
   onChange,
   disabled,
+  "aria-describedby": ariaDescribedBy,
 }: GroupedChecksProps<T>) {
   return (
-    <fieldset style={{ ...trackStyle(disabled), margin: 0, minWidth: 0 }}>
+    <fieldset
+      aria-describedby={ariaDescribedBy}
+      style={{ ...trackStyle(disabled), margin: 0, minWidth: 0 }}
+    >
       <legend style={UNSEEN_LEGEND}>{name}</legend>
       {options.map((option) => {
         const checked = values.includes(option.value);
+        const optionDisabled = option.disabled === true;
+        const style: CSSProperties =
+          optionDisabled && !disabled
+            ? { ...pillStyle(checked, disabled), opacity: 0.45, cursor: "not-allowed" }
+            : pillStyle(checked, disabled);
         return (
-          <label key={option.value} data-grouped-pill="" style={pillStyle(checked, disabled)}>
+          <label key={option.value} data-grouped-pill="" style={style}>
             <input
               type="checkbox"
               value={option.value}
               checked={checked}
-              disabled={disabled}
+              disabled={disabled || optionDisabled}
               aria-label={option.ariaLabel}
               onChange={() =>
                 onChange?.(

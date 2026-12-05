@@ -896,6 +896,12 @@ export const LIMITS: Record<string, Record<string, LimitEntry>> = {
       "the oldest Codex CLI whose app-server names each saved reset; an older one is refused in words that say to update Codex, or to use the reset on chatgpt.com",
     ),
   },
+  "src/shared/secrets.ts": {
+    // The 32-computer grant limit is recorded in docs/secrets.md, "Program access".
+    SECRET_COMPUTERS_MAX: record(
+      "the picker explains the cap and disables new choices; remove a saved choice before adding another",
+    ),
+  },
   "src/shared/signIns.ts": {
     SIGN_IN_ANSWER_MAX_CHARS: physical("none yet: the IPC refuses it and the window drops the error silently"),
     SERVED_MODELS_MAX: physical("past 2,000 the board's listed models go first, the rest drop"),

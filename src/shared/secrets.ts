@@ -48,12 +48,13 @@ export type SecretAccess = z.infer<typeof secretAccessSchema>;
  * (docs/secrets.md, "Program access"): every one, including any paired later,
  * or these device ids. Absent, this computer alone.
  */
+export const SECRET_COMPUTERS_MAX = 32;
 export const secretComputersSchema = z.union([
   z.literal("all"),
   z
     .array(z.string().regex(/^[A-Za-z0-9-]{1,64}$/))
     .min(1)
-    .max(32),
+    .max(SECRET_COMPUTERS_MAX),
 ]);
 export type SecretComputers = z.infer<typeof secretComputersSchema>;
 

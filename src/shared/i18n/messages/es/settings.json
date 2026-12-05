@@ -1447,6 +1447,7 @@
   "settingsSecretsAccessAsk": "Preguntar siempre",
   "settingsSecretsAccessComputers": "También en equipos que ejecutan trabajo",
   "settingsSecretsAccessComputersAll": "Todos los equipos",
+  "settingsSecretsAccessComputersLimit": "Una lista de equipos por nombre puede incluir hasta 32. La opción «{all}» también incluye los que añadas después.",
   "settingsSecretsAccessConfirm": "Cambiar acceso",
   "settingsSecretsAccessConfirmLine": "Confirma en {computer}.",
   "settingsSecretsAccessCurrent": "Usar las aprobaciones actuales",

@@ -4807,6 +4807,7 @@
 "settingsSecretsAccessAsk" = "Perguntar sempre";
 "settingsSecretsAccessComputers" = "Também em computadores que executam trabalho";
 "settingsSecretsAccessComputersAll" = "Todos os computadores";
+"settingsSecretsAccessComputersLimit" = "Uma lista por nome pode incluir até 32 computadores. A opção “%1$@” também inclui os que forem adicionados depois.";
 "settingsSecretsAccessConfirm" = "Mudar acesso";
 "settingsSecretsAccessConfirmLine" = "Confirme em %1$@.";
 "settingsSecretsAccessCurrent" = "Usar as aprovações atuais";

@@ -4807,6 +4807,7 @@
 "settingsSecretsAccessAsk" = "Ask every time";
 "settingsSecretsAccessComputers" = "Also on computers that run work";
 "settingsSecretsAccessComputersAll" = "All computers";
+"settingsSecretsAccessComputersLimit" = "A named list can include up to 32 work computers. The “%1$@” option also includes later additions.";
 "settingsSecretsAccessConfirm" = "Change access";
 "settingsSecretsAccessConfirmLine" = "Confirm on %1$@.";
 "settingsSecretsAccessCurrent" = "Use current approvals";
