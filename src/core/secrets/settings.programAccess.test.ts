@@ -314,7 +314,7 @@ describe("Program access", () => {
     expect(local.history.some((item) => item.anyProgram === true)).toBe(true);
   });
 
-  // Intent: the compatibility review requires recovery archives to keep older history readers working.
+  // Intent: recovery archives keep older history readers working.
   it("omits the newer program-access history marker from strict recovery archives", async () => {
     const f = fixture();
     const { run } = await deployRun(f);
