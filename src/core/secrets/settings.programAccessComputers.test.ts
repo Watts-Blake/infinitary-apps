@@ -241,19 +241,18 @@ describe("Allow any program on computers that run work", () => {
   it("says the computers in its question and saves them only after confirmation", async () => {
     const h = await setup();
     const row = (await h.settings.view()).entries[0];
-    if (!row) throw new Error("No secret row.");
-    // The confirmation's first step is a vault read made before any await, so a premature call
-    // shows in the stack of a read at once, whatever the filesystem's timing.
-    const reads: string[] = [];
-    const read = ProtectedSecrets.prototype.metadata;
-    const spy = vi.spyOn(ProtectedSecrets.prototype, "metadata").mockImplementation(function (
-      this: ProtectedSecrets,
-    ) {
-      reads.push(new Error("read").stack ?? "");
-      return read.call(this);
-    });
-    const fromConfirmation = () =>
-      reads.filter((stack) => /at (Object\.)?confirm [\[(]/.test(stack)).length;
+    const owner = h.owners.at(-1);
+    if (!row || !owner) throw new Error("No secret row.");
+    // With the vault read already answered, a save made before confirmation reaches the
+    // fresh-sign-in step through promise turns alone, all finished by the next event-loop turn.
+    const entries = await owner.metadata();
+    const confirm = ProtectedSecrets.prototype.confirmAuthority;
+    const reads = vi.spyOn(ProtectedSecrets.prototype, "metadata").mockResolvedValue(entries);
+    const confirmations = vi
+      .spyOn(ProtectedSecrets.prototype, "confirmAuthority")
+      .mockImplementation(function (this: ProtectedSecrets, ...args) {
+        return confirm.apply(this, args);
+      });
     try {
       const asked = (
         await h.settings.action({
@@ -267,17 +266,19 @@ describe("Allow any program on computers that run work", () => {
       expect(asked?.lines).toContain(
         m.settingsSecretsAccessLineAnyAll({ computer: m.placeThisComputer() }),
       );
-      expect(fromConfirmation()).toBe(0);
+      await new Promise((done) => setImmediate(done));
+      expect(confirmations).not.toHaveBeenCalled();
       expect((await h.settings.view()).entries[0]?.access).toBe("current");
       if (!asked) throw new Error("No question.");
       await h.settings.action({ kind: "answer", pass: asked.confirm.pass });
-      expect(fromConfirmation()).toBeGreaterThan(0);
+      expect(confirmations).toHaveBeenCalledTimes(1);
       expect((await h.settings.view()).entries[0]).toMatchObject({
         access: "any",
         computers: "all",
       });
     } finally {
-      spy.mockRestore();
+      reads.mockRestore();
+      confirmations.mockRestore();
     }
   });
 
