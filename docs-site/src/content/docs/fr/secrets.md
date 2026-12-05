@@ -1,5 +1,5 @@
 ---
-source: e5849c59173df71f
+source: 9919641aaea72456
 title: Secrets
 description: Gardez les mots de passe et les clés dont votre équipage a besoin, autorisez chaque utilisation sur une carte et voyez ce qui les a utilisés.
 ---
