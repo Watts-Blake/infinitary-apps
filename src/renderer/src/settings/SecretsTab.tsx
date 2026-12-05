@@ -817,7 +817,6 @@ function OwnSecret({
       : null;
   return (
     <>
-      <ProgramAccess entry={entry} asking={asking} canWrite={canWrite} at={at} />
       {question ? (
         <SecretQuestion question={question} answering={busy} onAnswer={asking.answer} />
       ) : (
@@ -851,6 +850,7 @@ function OwnSecret({
           </span>
         </div>
       )}
+      <ProgramAccess entry={entry} asking={asking} canWrite={canWrite} at={at} />
       {rules.length > 0 && <Decisions rules={rules} at={at} asking={asking} />}
     </>
   );
