@@ -1,17 +1,17 @@
 ---
 source:
   start:
-    "070ff076687a72dc"
+    "a7627b1ab6dc742e"
   "#where-your-secrets-live":
     "a552c09e0a418aab"
   "#keep-a-secret":
-    "f2fe7a22f59eb03b"
+    "32b7e1bd4b260751"
   "#when-a-crewmate-needs-one-you-have-not-kept":
-    "ee439260d6997541"
+    "e4568d0376fb1fcf"
   "#copy-a-value":
     "1cc54d3483dc7550"
   "#allow-a-use":
-    "fa2b398d3cc45f71"
+    "dedc78f0c4aef929"
   "#saved-decisions":
     "b8f33d525dba9946"
   "#program-access":
@@ -33,11 +33,11 @@ source:
   "#when-your-first-mate-moves":
     "eb30b42b53a84d06"
 title: Secrets
-description: Gardez les mots de passe et les clés dont votre équipage a besoin, autorisez chaque utilisation sur une carte et voyez ce qui les a utilisés.
+description: Gardez les mots de passe et les clés dont votre équipage a besoin, autorisez les utilisations sur une carte ou à l’avance et voyez ce qui les a utilisés.
 ---
 
 Secrets garde les mots de passe et les clés dont votre équipage a besoin pour son travail, comme la clé qui publie votre site web.
-Un équipier utilise un secret par son nom, et chaque utilisation vous interroge sur une carte, sauf si une décision enregistrée ou votre choix dans [Accès des programmes](#program-access) pour ce secret la couvre déjà.
+Un équipier utilise un secret par son nom, et chaque utilisation vous interroge sur une carte, sauf si une approbation existante ou votre choix dans [Accès des programmes](#program-access) pour ce secret la couvre déjà.
 Chaque valeur va directement dans Secrets sur votre ordinateur : ni le second ni l’équipage ne la reçoivent, et elle reste masquée sauf si vous la copiez vous-même.
 
 <img class="picture-dark" src="/pictures/secrets-dark.webp" alt="Réglages, section Secrets : trois secrets protégés, la clé de messagerie de la newsletter pour Production, le mot de passe de la base de données de la boutique pour Staging et la clé du service météo pour Personnel, aucun encore utilisé, la ligne du mot de passe de la base de données de la boutique ouverte sur Copier la valeur, Remplacer et Oublier, avec Rechercher des secrets, Ajouter un secret, Importer d’un autre outil et Accès, historique et récupération, et une liste Sites connectés vide en dessous." width="1164" height="596" />
@@ -70,7 +70,7 @@ Les changements de secrets, d’accès ou d’historique apparaissent dans **Act
 5. Choisissez **Enregistrer le secret**.
 
 La valeur reste masquée après l’enregistrement.
-Seule une utilisation que vous autorisez la reçoit, sur une carte ou par une décision enregistrée ou un choix dans [Accès des programmes](#program-access), sauf si vous la copiez vous-même.
+Seule une utilisation que vous autorisez la reçoit, sur une carte ou par une approbation existante ou un choix dans [Accès des programmes](#program-access), sauf si vous la copiez vous-même.
 Ouvrez la ligne d’un secret pour [copier sa valeur](#copy-a-value), la **Remplacer** ou l’**Oublier**.
 Oublier le retire de l’ordinateur où vit votre second, mais ne désactive pas la clé là où elle a été créée.
 
@@ -83,7 +83,7 @@ Vérifiez chaque adresse qu’elle affiche avant de vous y connecter.
 
 Tapez ou collez chaque valeur dans le champ masqué qu’Infinitary dessine sur la carte, puis choisissez **Enregistrer le secret**.
 **Ne pas enregistrer** n’enregistre rien.
-L’équipier reçoit le nom du secret, jamais sa valeur, et chaque utilisation vous demande, sauf si une décision enregistrée ou votre choix dans [Accès des programmes](#program-access) la couvre.
+L’équipier reçoit le nom du secret, jamais sa valeur, et chaque utilisation vous demande, sauf si une approbation existante ou votre choix dans [Accès des programmes](#program-access) la couvre.
 
 Ne tapez un secret que dans un champ dessiné par Infinitary, jamais dans le champ de réponse d’une carte ni dans votre zone de message.
 
@@ -109,7 +109,7 @@ Demandez-lui-en une, et il vous apporte une carte, comme « Ouvrir Déploiement
 
 ## Autoriser une utilisation {#allow-a-use}
 
-Quand un équipier veut utiliser un secret, Infinitary affiche une carte, comme « Donner la clé App Store Connect à python3 ? », avec la tâche qui l’a demandé au-dessus du titre.
+Quand un équipier veut utiliser un secret que ni une décision enregistrée, ni une autorisation de tâche, ni une lecture courte, ni un choix dans [Accès des programmes](#program-access) ne couvre déjà, Infinitary affiche une carte, comme « Donner la clé App Store Connect à python3 ? », avec la tâche qui l’a demandé au-dessus du titre.
 La carte indique exactement ce qui le recevrait :
 
 - **Secret** : chaque secret, et le nom sous lequel le programme le reçoit.

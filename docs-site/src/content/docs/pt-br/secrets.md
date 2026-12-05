@@ -1,17 +1,17 @@
 ---
 source:
   start:
-    "070ff076687a72dc"
+    "a7627b1ab6dc742e"
   "#where-your-secrets-live":
     "a552c09e0a418aab"
   "#keep-a-secret":
-    "f2fe7a22f59eb03b"
+    "32b7e1bd4b260751"
   "#when-a-crewmate-needs-one-you-have-not-kept":
-    "ee439260d6997541"
+    "e4568d0376fb1fcf"
   "#copy-a-value":
     "1cc54d3483dc7550"
   "#allow-a-use":
-    "fa2b398d3cc45f71"
+    "dedc78f0c4aef929"
   "#saved-decisions":
     "b8f33d525dba9946"
   "#program-access":
@@ -33,11 +33,11 @@ source:
   "#when-your-first-mate-moves":
     "eb30b42b53a84d06"
 title: Segredos
-description: Guarde as senhas e chaves de que sua tripulação precisa, permita cada uso em um cartão e veja o que as usou.
+description: Guarde as senhas e chaves de que sua tripulação precisa, permita usos em um cartão ou com antecedência e veja o que as usou.
 ---
 
 Segredos guarda as senhas e chaves de que sua tripulação precisa para trabalhar, como a chave que publica seu site.
-Um tripulante usa um segredo pelo nome, e cada uso pergunta a você em um cartão, a menos que uma decisão salva ou a sua escolha em [Acesso de programas](#program-access) para esse segredo já o cubra.
+Um tripulante usa um segredo pelo nome, e cada uso pergunta a você em um cartão, a menos que uma aprovação existente ou a sua escolha em [Acesso de programas](#program-access) para esse segredo já o cubra.
 Cada valor vai direto para Segredos no seu computador: nem o imediato nem a tripulação o recebem, e ele fica oculto a menos que você mesmo o copie.
 
 <img class="picture-dark" src="/pictures/secrets-dark.webp" alt="Ajustes, seção Segredos: três segredos protegidos, a chave de e-mail da newsletter para Production, a senha do banco de dados da loja para Staging e a chave do serviço de clima para Personal, nenhum usado ainda, a linha da senha do banco de dados da loja aberta em Copiar valor, Substituir e Esquecer, com Buscar segredos, Adicionar segredo, Trazer de outra ferramenta e Acesso, histórico e recuperação, e uma lista vazia de Sites com login abaixo." width="1164" height="596" />
@@ -70,7 +70,7 @@ Mudanças nos segredos, acessos e histórico de uso aparecem em **Atividade** co
 5. Escolha **Salvar segredo**.
 
 O valor fica oculto depois de salvo.
-Só um uso que você permite o recebe, em um cartão ou por uma decisão salva ou uma escolha em [Acesso de programas](#program-access), a menos que você mesmo o copie.
+Só um uso que você permite o recebe, em um cartão ou por uma aprovação existente ou uma escolha em [Acesso de programas](#program-access), a menos que você mesmo o copie.
 Abra a linha de um segredo para [copiar o valor dele](#copy-a-value), **Substituir** esse valor ou **Esquecer** o segredo.
 Esquecer o remove do computador onde vive seu imediato, mas não desativa a chave no lugar onde ela foi criada.
 
@@ -83,7 +83,7 @@ Confira cada endereço que ele mostra antes de entrar nele.
 
 Digite ou cole cada valor no campo oculto que o Infinitary desenha no cartão e escolha **Salvar segredo**.
 **Não salvar** não salva nada.
-O tripulante recebe o nome do segredo, nunca o valor, e cada uso pede sua permissão, a menos que uma decisão salva ou a sua escolha em [Acesso de programas](#program-access) o cubra.
+O tripulante recebe o nome do segredo, nunca o valor, e cada uso pede sua permissão, a menos que uma aprovação existente ou a sua escolha em [Acesso de programas](#program-access) o cubra.
 
 Digite um segredo só em um campo que o Infinitary desenha, nunca no campo de resposta de um cartão nem na sua caixa de mensagem.
 
@@ -109,7 +109,7 @@ Peça um a ele, e ele traz um cartão, como “Abrir Publicação do site em Seg
 
 ## Permitir um uso {#allow-a-use}
 
-Quando um tripulante quer usar um segredo, o Infinitary mostra um cartão, como “Dar a chave do App Store Connect a python3?”, com a tarefa que pediu acima do título.
+Quando um tripulante quer usar um segredo que nenhuma decisão salva, permissão de tarefa, leitura curta nem escolha em [Acesso de programas](#program-access) já cobre, o Infinitary mostra um cartão, como “Dar a chave do App Store Connect a python3?”, com a tarefa que pediu acima do título.
 O cartão diz exatamente o que o receberia:
 
 - **Segredo**: cada segredo, e o nome com que o programa o recebe.
