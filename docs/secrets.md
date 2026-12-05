@@ -486,7 +486,7 @@ Use current approvals is the default and changes nothing described above.
 Picking another choice asks on the row, names the secret and the computer, and saves under this computer's own fresh confirmation, as removing a decision does (`offerAccess` in `settings.ts`); the question binds the secret's sealed record and the authority revision it was asked at, so a replaced secret or any other saved change since saves nothing.
 Use current approvals still lets a task allowance or a short read stand where no saved rule meets the use.
 The companion phone offers approvals and does not show the Program access row.
-The change is made only in the first mate's own window (`set-access` in `ONLY_IN_ITS_OWN_WINDOW`); another Mac's window shows the choice and sends nothing, and the phone does not show it.
+The change is made only in the first mate's own window (`set-access` in `ONLY_IN_ITS_OWN_WINDOW`); a paired desktop that knows the setting shows the choice read-only and sends nothing, a paired desktop that predates it keeps Secrets without the control, and the phone does not show it.
 
 Ask every time saves an Ask rule for the secret with no operation and `setting: true`.
 It is an ordinary Ask to any build that predates the setting, so such a build still asks; only Settings lists it, as the setting, and not among the saved decisions.

@@ -273,7 +273,7 @@ describe("Program access", () => {
     }
   });
 
-  // Intent: INA-19 finding 1: Secrets Settings keeps working on an older paired desktop, which
+  // Intent: Secrets Settings keeps working on an older paired desktop, which
   // reads the Secrets view and its replies in the shape it already knows (`secret-program-access.md`).
   it("an older paired view reads the Secrets view in the shape it already knows", async () => {
     const f = fixture({ workComputers: () => [{ id: "device-b", label: "Work Mac" }] });
@@ -314,7 +314,7 @@ describe("Program access", () => {
     expect(local.history.some((item) => item.anyProgram === true)).toBe(true);
   });
 
-  // Intent: the compatibility review requires recovery archives to keep older history readers working.
+  // Intent: recovery archives keep older history readers working.
   it("omits the newer program-access history marker from strict recovery archives", async () => {
     const f = fixture();
     const { run } = await deployRun(f);
