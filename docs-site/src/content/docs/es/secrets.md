@@ -1,11 +1,11 @@
 ---
-source: 9919641aaea72456
+source: 8a9c5146e0735809
 title: Secretos
-description: Guarda las contraseñas y claves que necesita tu tripulación, permite cada uso en una tarjeta y mira qué las usó.
+description: Guarda las contraseñas y claves que necesita tu tripulación, permite usos en una tarjeta o por adelantado y mira qué las usó.
 ---
 
 Secretos guarda las contraseñas y claves que tu tripulación necesita para su trabajo, como la clave que publica tu sitio web.
-Un tripulante usa un secreto por su nombre, y cada uso te pregunta en una tarjeta, salvo que una decisión guardada o tu elección en [Acceso de programas](#program-access) para ese secreto ya lo cubra.
+Un tripulante usa un secreto por su nombre, y cada uso te pregunta en una tarjeta, salvo que una aprobación existente o tu elección en [Acceso de programas](#program-access) para ese secreto ya lo cubra.
 Cada valor va directamente a Secretos en tu computadora: ni el primer oficial ni la tripulación lo reciben, y se queda oculto salvo que lo copies tú mismo.
 
 <img class="picture-dark" src="/pictures/secrets-dark.webp" alt="Configuración, sección Secretos: tres secretos protegidos, la clave de correo del boletín para Production, la contraseña de la base de datos de la tienda para Staging y la clave del servicio del tiempo para Personal, ninguno usado todavía, la fila de la contraseña de la base de datos de la tienda abierta en Copy value, Replace y Forget, con Search secrets, Add secret, Move from another tool y Access, history &amp; recovery, y una lista Signed-in sites vacía debajo." width="1164" height="596" />
@@ -38,7 +38,7 @@ Los cambios en secretos, accesos e historial de uso aparecen en **Actividad** co
 5. Elige **Guardar secreto**.
 
 El valor se queda oculto después de guardarlo.
-Solo lo recibe un uso que permitas, en una tarjeta o mediante una decisión guardada o una elección en [Acceso de programas](#program-access), salvo que lo copies tú mismo.
+Solo lo recibe un uso que permitas, en una tarjeta o mediante una aprobación existente o una elección en [Acceso de programas](#program-access), salvo que lo copies tú mismo.
 Abre la fila de un secreto para [copiar su valor](#copy-a-value), **Reemplazarlo** u **Olvidarlo**.
 Olvidar lo quita de la computadora donde vive tu primer oficial, pero no desactiva la clave donde se creó.
 
@@ -51,7 +51,7 @@ Revisa cada dirección que muestra antes de iniciar sesión ahí.
 
 Escribe o pega cada valor en el campo oculto que Infinitary dibuja en la tarjeta, y luego elige **Guardar secreto**.
 **No guardar** no guarda nada.
-El tripulante recibe el nombre del secreto, nunca su valor, y cada uso te pregunta salvo que una decisión guardada o tu elección en [Acceso de programas](#program-access) lo cubra.
+El tripulante recibe el nombre del secreto, nunca su valor, y cada uso te pregunta salvo que una aprobación existente o tu elección en [Acceso de programas](#program-access) lo cubra.
 
 Escribe un secreto solo en un campo que dibuje Infinitary, nunca en el campo de respuesta de una tarjeta ni en tu cuadro de mensaje.
 
@@ -77,7 +77,7 @@ Pídele uno, y te trae una tarjeta, como «Abrir Despliegue del sitio web en Sec
 
 ## Permitir un uso {#allow-a-use}
 
-Cuando un tripulante quiere usar un secreto, Infinitary pone una tarjeta, como «¿Dar la clave de App Store Connect a python3?», con la tarea que lo pidió encima del título.
+Cuando un tripulante quiere usar un secreto que ninguna decisión guardada, permiso de tarea, lectura corta ni elección en [Acceso de programas](#program-access) cubre ya, Infinitary pone una tarjeta, como «¿Dar la clave de App Store Connect a python3?», con la tarea que lo pidió encima del título.
 La tarjeta dice exactamente qué lo recibiría:
 
 - **Secreto**: cada secreto, y el nombre con el que lo recibe el programa.

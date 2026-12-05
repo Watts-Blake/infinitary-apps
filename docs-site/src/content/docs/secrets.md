@@ -1,10 +1,10 @@
 ---
 title: Secrets
-description: Keep the passwords and keys your crew needs, allow each use on a card, and see what used them.
+description: Keep the passwords and keys your crew needs, allow uses on a card or ahead of time, and see what used them.
 ---
 
 Secrets keeps the passwords and keys your crew needs for its work, such as the key that publishes your website.
-A crewmate uses a secret by its name, and each use asks you on a card, unless a saved decision or your [Program access](#program-access) choice for that secret already covers it.
+A crewmate uses a secret by its name, and each use asks you on a card, unless an existing approval or your [Program access](#program-access) choice for that secret already covers it.
 Each value goes straight into Secrets on your computer: neither the first mate nor the crew gets it, and it stays hidden unless you copy it yourself.
 
 <img class="picture-dark" src="/pictures/secrets-dark.webp" alt="Settings, Secrets section: three protected secrets, Newsletter mail key for Production, Shop database password for Staging and Weather service key for Personal, none used yet, the Shop database password row open on Copy value, Replace and Forget, with Search secrets, Add secret, Move from another tool and Access, history &amp; recovery, and an empty Signed-in sites list below." width="1164" height="596" />
@@ -37,7 +37,7 @@ Changes to secrets, access and use history from another computer show in **Activ
 5. Choose **Save secret**.
 
 The value stays hidden after saving.
-Only a use you allow receives it, on a card or through a saved decision or a [Program access](#program-access) choice, unless you copy it yourself.
+Only a use you allow receives it, on a card or through an existing approval or a [Program access](#program-access) choice, unless you copy it yourself.
 Open a secret's row to [copy its value](#copy-a-value), **Replace** it or **Forget** it.
 Forget removes it from the computer where your first mate lives, but it does not turn the key off where it was made.
 
@@ -50,7 +50,7 @@ Check each address it shows before you sign in there.
 
 Type or paste each value into the hidden field Infinitary draws on the card, then choose **Save secret**.
 **Don't save** saves nothing.
-The crewmate gets the secret's name, never its value, and each use asks you unless a saved decision or your [Program access](#program-access) choice covers it.
+The crewmate gets the secret's name, never its value, and each use asks you unless an existing approval or your [Program access](#program-access) choice covers it.
 
 Type a secret only into a field Infinitary draws, never into a card's reply field or your message box.
 
@@ -76,7 +76,7 @@ Ask it for one, and it brings you a card, such as "Open Website deployment in Se
 
 ## Allow a use
 
-When a crewmate wants to use a secret, Infinitary puts up a card, such as "Give the App Store Connect key to python3?", with the task that asked above the title.
+When a crewmate wants to use a secret that no saved decision, task allowance, short read or [Program access](#program-access) choice already covers, Infinitary puts up a card, such as "Give the App Store Connect key to python3?", with the task that asked above the title.
 The card says exactly what would receive it:
 
 - **Secret**: each secret, and the name the program gets it under.

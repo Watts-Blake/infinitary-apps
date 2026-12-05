@@ -1,11 +1,11 @@
 ---
-source: 9919641aaea72456
+source: 8a9c5146e0735809
 title: Geheimnisse
-description: Bewahre die Passwörter und Schlüssel auf, die deine Crew braucht, erlaube jede Nutzung auf einer Karte und sieh, was sie genutzt hat.
+description: Bewahre die Passwörter und Schlüssel auf, die deine Crew braucht, erlaube Nutzungen auf einer Karte oder vorab und sieh, was sie genutzt hat.
 ---
 
 Geheimnisse bewahrt die Passwörter und Schlüssel auf, die deine Crew für ihre Arbeit braucht, etwa den Schlüssel, der deine Website veröffentlicht.
-Ein Crewmitglied nutzt ein Geheimnis über seinen Namen, und jede Nutzung fragt dich auf einer Karte, es sei denn, eine gespeicherte Entscheidung oder deine Wahl unter [Programmzugriff](#program-access) für dieses Geheimnis deckt sie schon ab.
+Ein Crewmitglied nutzt ein Geheimnis über seinen Namen, und jede Nutzung fragt dich auf einer Karte, es sei denn, eine bestehende Freigabe oder deine Wahl unter [Programmzugriff](#program-access) für dieses Geheimnis deckt sie schon ab.
 Jeder Wert geht direkt in Geheimnisse auf deinem Computer: Weder der erste Offizier noch die Crew bekommt ihn, und er bleibt verborgen, außer du kopierst ihn selbst.
 
 <img class="picture-dark" src="/pictures/secrets-dark.webp" alt="Einstellungen, Bereich Geheimnisse: drei geschützte Geheimnisse, Newsletter mail key für Production, Shop database password für Staging und Weather service key für Personal, noch keines genutzt, die Zeile von Shop database password geöffnet mit den Schaltflächen Wert kopieren, Ersetzen und Vergessen, mit Geheimnisse durchsuchen, Geheimnis hinzufügen, Aus einem anderen Werkzeug übernehmen und Zugriff, Verlauf &amp; Wiederherstellung, darunter eine leere Liste Angemeldete Websites." width="1164" height="596" />
@@ -38,7 +38,7 @@ In einem verknüpften Mac-Fenster, das bereits Freigaben erteilt, kannst du mit 
 5. Wähl **Geheimnis speichern**.
 
 Der Wert bleibt nach dem Speichern verborgen.
-Nur eine Nutzung, die du erlaubst, erhält ihn, auf einer Karte oder über eine gespeicherte Entscheidung oder eine Wahl unter [Programmzugriff](#program-access), außer du kopierst ihn selbst.
+Nur eine Nutzung, die du erlaubst, erhält ihn, auf einer Karte oder über eine bestehende Freigabe oder eine Wahl unter [Programmzugriff](#program-access), außer du kopierst ihn selbst.
 Öffne die Zeile eines Geheimnisses, um [seinen Wert zu kopieren](#copy-a-value), ihn zu **ersetzen** oder es zu **vergessen**.
 Vergessen entfernt es von dem Computer, auf dem dein erster Offizier lebt, schaltet den Schlüssel aber nicht dort ab, wo er erstellt wurde.
 
@@ -51,7 +51,7 @@ Prüf jede Adresse, die sie zeigt, bevor du dich dort anmeldest.
 
 Tipp oder füg jeden Wert in das verborgene Feld ein, das Infinitary auf der Karte zeichnet, und wähl dann **Geheimnis speichern**.
 **Nicht speichern** speichert nichts.
-Das Crewmitglied bekommt den Namen des Geheimnisses, nie seinen Wert, und jede Nutzung fragt bei dir nach, es sei denn, eine gespeicherte Entscheidung oder deine Wahl unter [Programmzugriff](#program-access) deckt sie ab.
+Das Crewmitglied bekommt den Namen des Geheimnisses, nie seinen Wert, und jede Nutzung fragt bei dir nach, es sei denn, eine bestehende Freigabe oder deine Wahl unter [Programmzugriff](#program-access) deckt sie ab.
 
 Gib ein Geheimnis nur in ein Feld ein, das Infinitary zeichnet, nie in das Antwortfeld einer Karte oder in dein Nachrichtenfeld.
 
@@ -77,7 +77,7 @@ Bitte ihn um einen, und er bringt dir eine Karte, zum Beispiel „Website-Veröf
 
 ## Eine Nutzung erlauben {#allow-a-use}
 
-Wenn ein Crewmitglied ein Geheimnis nutzen möchte, zeigt Infinitary eine Karte, zum Beispiel „App-Store-Connect-Schlüssel an python3 geben?“, mit der Aufgabe, die gefragt hat, über dem Titel.
+Wenn ein Crewmitglied ein Geheimnis nutzen möchte, das keine gespeicherte Entscheidung, keine Aufgabenerlaubnis, kein kurzer Lesezugriff und keine Wahl unter [Programmzugriff](#program-access) schon abdeckt, zeigt Infinitary eine Karte, zum Beispiel „App-Store-Connect-Schlüssel an python3 geben?“, mit der Aufgabe, die gefragt hat, über dem Titel.
 Die Karte sagt genau, was es erhalten würde:
 
 - **Geheimnis**: jedes Geheimnis und der Name, unter dem das Programm es bekommt.
