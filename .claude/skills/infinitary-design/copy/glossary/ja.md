@@ -208,8 +208,8 @@ A number placeholder sits directly against its counter with no space (「{count}
 | token (what Usage counts) | トークン | The same unit as the model sizes in the custom API row above; a sign-in or a key is never a トークン. |
 | unsafe data reader | 安全でないデータの読み手 | A crewmate that reads words anyone can write. |
 | Usage | 使用量 | Settings section name. |
-| Use on (an account's setting) | 使用先 | Which projects an account may serve; すべてのプロジェクト or 選んだプロジェクト. |
 | Use current approvals (Program access choice) | 現在の承認を使う | Keeps this secret under the existing approval rules. |
+| Use on (an account's setting) | 使用先 | Which projects an account may serve; すべてのプロジェクト or 選んだプロジェクト. |
 | Use this client for an AI-powered agent (Google Cloud's checkbox) | 「Use this client for an AI-powered agent」 | Google's console shows its own translation, which the app cannot check, so the label stays English in quotes. |
 | user (another user account on this computer) | ユーザー | "as {user}" is 「{user} として」, as in 「別のユーザーとして実行」. |
 | version (for a SHA) | バージョン | Never ハッシュ or SHA in a sentence. |

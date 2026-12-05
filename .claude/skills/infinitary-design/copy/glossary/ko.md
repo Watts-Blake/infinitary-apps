@@ -202,8 +202,8 @@ Particles after a filled value are avoided by word order, or written in the pair
 | token, OAuth, credential | (not used) | 로그인 or 키 instead; "billable tokens" stays 토큰 where English names them |
 | unsafe data reader | 안전하지 않은 데이터 읽기 작업 | A crewmate that reads words anyone can write. |
 | Usage | 사용량 | |
-| Use on (an account's setting) | 사용 범위 | Which projects an account may serve; 모든 프로젝트 or 선택한 프로젝트. |
 | Use current approvals (Program access choice) | 현재 승인 사용 | Keeps this secret under the existing approval rules. |
+| Use on (an account's setting) | 사용 범위 | Which projects an account may serve; 모든 프로젝트 or 선택한 프로젝트. |
 | Use this client for an AI-powered agent (Google Cloud's checkbox) | “Use this client for an AI-powered agent” | Google's console shows its own translation, which the app cannot check, so the label stays English in quotes. |
 | user (another user account on this computer) | 사용자 | "as {user}" is "{user}(으)로", as in "다른 사용자로 실행" |
 | version | 버전 | Replaces SHA and hash |

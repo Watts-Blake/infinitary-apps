@@ -195,8 +195,8 @@ A no-break space sits between a number and its unit or the percent sign ("1,6 Go
 | unsafe data reader | lecteur de données non sûres | A crewmate that reads words anyone can write. |
 | Usage (Settings section) | Utilisation | The section's name, as in "Ouvrir Utilisation". |
 | usage record | entrée | One recorded model response in Usage ("entrées avec prix"); "fiche" stays for a task's record and "enregistrement" for a recording. |
-| Use on (an account's setting) | Utiliser pour | Which projects an account may serve; « Tous les projets » or « Projets choisis ». |
 | Use current approvals (Program access choice) | Utiliser les accords actuels | Keeps this secret under the existing approval rules. |
+| Use on (an account's setting) | Utiliser pour | Which projects an account may serve; « Tous les projets » or « Projets choisis ». |
 | Use this client for an AI-powered agent (Google Cloud's checkbox) | « Use this client for an AI-powered agent » | Google's console shows its own translation, which the app cannot check, so the label stays English in quotes. |
 | user (another user account on this computer) | utilisateur | "as {user}" is "sous l’utilisateur {user}", as in "Sous un autre utilisateur". |
 | waiting on others (sub-line under Working) | en attente d'autres personnes | |
