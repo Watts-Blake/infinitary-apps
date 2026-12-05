@@ -32,7 +32,10 @@ test("Program access on a secret's row asks every time, allows any program, and 
   const cwd = realpathSync(scratchDir("secrets-program-access-"));
   const marker = join(cwd, "executions");
   const script = join(cwd, "deploy.sh");
-  writeFileSync(script, '#!/bin/sh\nprintf "ran\\n" >> "$PWD/executions"\n');
+  writeFileSync(
+    script,
+    '#!/bin/sh\n[ "$DEPLOY_TOKEN" = "invented-program-access-token" ] && printf "ran\\n" >> "$PWD/executions"\n',
+  );
   const entry = { ref: "website-staging", label: "Website deployment", environment: "Staging" };
   const launched = await launchSecrets();
   const { app, page } = launched;
@@ -78,10 +81,12 @@ test("Program access on a secret's row asks every time, allows any program, and 
     const keep = row.getByRole("button", { name: m.settingsSecretsAccessKeep(), exact: true });
     await expect(keep).toBeFocused();
     await pressKey(keep, "Tab");
-    await pressKey(
-      row.getByRole("button", { name: m.settingsSecretsAccessConfirm(), exact: true }),
-      "Enter",
-    );
+    const confirm = row.getByRole("button", {
+      name: m.settingsSecretsAccessConfirm(),
+      exact: true,
+    });
+    await expect(confirm).toBeFocused();
+    await page.keyboard.press("Enter");
     await expect(section.getByRole("status")).toHaveText(m.settingsSecretsAccessSaved());
     await expect(choice(label)).toBeChecked();
   };
@@ -180,6 +185,11 @@ test("Program access on a secret's row asks every time, allows any program, and 
     await pressKey(end, "Enter");
     const keep = row.getByRole("button", { name: m.settingsSecretsAccessKeep(), exact: true });
     await pressKey(keep, "Tab");
+    const confirm = row.getByRole("button", {
+      name: m.settingsSecretsAccessConfirm(),
+      exact: true,
+    });
+    await expect(confirm).toBeFocused();
     // Deliver the controller's change notification, which removes the question, but hold the
     // answer's own reply: focus must wait for the choices to be enabled again.
     await app.evaluate(() => {
@@ -197,10 +207,7 @@ test("Program access on a secret's row asks every time, allows any program, and 
         return view;
       };
     });
-    await pressKey(
-      row.getByRole("button", { name: m.settingsSecretsAccessConfirm(), exact: true }),
-      "Enter",
-    );
+    await page.keyboard.press("Enter");
     await expect(keep).toHaveCount(0);
     await expect(choice(any)).toBeDisabled();
     await app.evaluate(() => (globalThis as { releaseAnswer?: () => void }).releaseAnswer?.());

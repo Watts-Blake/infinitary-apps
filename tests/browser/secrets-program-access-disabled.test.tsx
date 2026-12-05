@@ -72,9 +72,9 @@ test("a home whose confirmation is elsewhere disables Program access choices and
   await expect
     .element(page.getByRole("checkbox", { name: workComputer.label, exact: true }))
     .toBeDisabled();
-  await expect
-    .element(row.getByRole("button", { name: m.settingsSecretsAccessEnd(), exact: true }))
-    .toBeDisabled();
+  const end = row.getByRole("button", { name: m.settingsSecretsAccessEnd(), exact: true });
+  await expect.element(end).toBeDisabled();
+  await userEvent.click(end, { force: true });
   await expect.element(row.getByText(SECRETS_CREW_OFF_WORDS.note, { exact: true })).toBeVisible();
   expect(bridge.requests("inf:secrets:action")).toEqual([]);
 });
