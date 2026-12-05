@@ -74,7 +74,20 @@ test("a home whose confirmation is elsewhere disables Program access choices and
     .toBeDisabled();
   const end = row.getByRole("button", { name: m.settingsSecretsAccessEnd(), exact: true });
   await expect.element(end).toBeDisabled();
-  await userEvent.click(end, { force: true });
+  // Off is aria-disabled: End stays a Tab stop and its press does nothing. Tab from the
+  // row's summary until End has focus, then press Enter and Space on it as a keyboard person would.
+  const endElement = await end.element();
+  const summary = (await row.element()).querySelector<HTMLElement>("summary");
+  if (!summary) throw new Error("No row summary.");
+  summary.focus();
+  let stops = 0;
+  do {
+    await userEvent.tab();
+    stops += 1;
+  } while (document.activeElement !== endElement && stops < 40);
+  expect(document.activeElement).toBe(endElement);
+  await userEvent.keyboard("{Enter}");
+  await userEvent.keyboard(" ");
   await expect.element(row.getByText(SECRETS_CREW_OFF_WORDS.note, { exact: true })).toBeVisible();
   expect(bridge.requests("inf:secrets:action")).toEqual([]);
 });
