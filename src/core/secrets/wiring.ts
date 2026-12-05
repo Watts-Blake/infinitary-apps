@@ -84,6 +84,17 @@ export function hostSecretsInstall(app: HostCapabilities["app"]): SecretsInstall
  * owners share one card decision; an ask, a bring or a use that waited
  * through a restart is picked up here.
  */
+/** The computers Allow any program can cover: the paired devices that run work, never a view. */
+export function workComputerRoster(devices: {
+  list(): readonly { id: string; name: string; kind: DeviceKind }[];
+}): () => { id: string; label: string }[] {
+  return () =>
+    devices
+      .list()
+      .filter((device) => deviceRunsWork(device.kind))
+      .map((device) => ({ id: device.id, label: device.name }));
+}
+
 export function startSecrets(options: {
   host: HostCapabilities["secrets"];
   install?: SecretsInstall;
@@ -141,11 +152,7 @@ export function startSecrets(options: {
     keyBrings: (nonce) => secretBrings.keyBrings(nonce),
     ...(options.approvingMac ? { approvingMac: options.approvingMac } : {}),
     ...(options.homeName ? { homeName: options.homeName } : {}),
-    workComputers: () =>
-      options.devices
-        .list()
-        .filter((device) => deviceRunsWork(device.kind))
-        .map((device) => ({ id: device.id, label: device.name })),
+    workComputers: workComputerRoster(options.devices),
     changedElsewhere: (change) =>
       options.note?.(
         secretChangeLine(

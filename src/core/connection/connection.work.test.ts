@@ -599,10 +599,9 @@ describe("the home's connection", () => {
     expect(at.asked).toEqual([]);
   });
 
-  // Intent: INA-3's approved plan, Allow any program on computers that run
-  // work: a device that only views is no computer to choose and never starts
-  // or takes a Secrets use. The connection's own role gate refuses both, so
-  // the home's Secrets are never asked.
+  // Intent: Allow any program on computers that run work: a device that only
+  // views is no computer to choose and never starts or takes a Secrets use. The
+  // connection's own role gate refuses both, so the home's Secrets are never asked.
   it("refuses a Secrets use and a Secrets take from a view, and hands the same use from a computer that runs work to the home", async () => {
     const at = await home();
     const view = await connectClient(await at.join("view"));

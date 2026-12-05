@@ -2,7 +2,7 @@ import { existsSync, symlinkSync, writeFileSync } from "node:fs";
 import { readFile, realpath, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import type { Card } from "@shared/cards";
-import { deviceRunsWork, parsePairingLink } from "@shared/devices";
+import { parsePairingLink } from "@shared/devices";
 import * as m from "@shared/i18n/messages.generated";
 import type { SecretComputers } from "@shared/secrets";
 import { decode } from "@toon-format/toon";
@@ -17,14 +17,14 @@ import * as hostEnvironment from "../hostEnv";
 import { SECRETS_COMMAND } from "../secrets/commandWords";
 import { ProtectedSecrets } from "../secrets/protected";
 import { SecretsSettings } from "../secrets/settings";
+import { workComputerRoster } from "../secrets/wiring";
 import { NO_PLACED_TASK } from "./placedWork";
 
 type Raised = Omit<Card, "author" | "priority" | "status" | "createdAt">;
 
-// Intent: the captain's follow-up on PR #447, "allow always on certain or all
-// computers". Each computer below is paired to one home through the disposable
-// loopback pairing, and a crewmate there runs the real Secrets command in its
-// shell: the use crosses the computer's task channel and the authenticated work
+// Intent: Allow any program can cover chosen or all computers that run work.
+// Each computer below is paired to one home through the disposable loopback
+// pairing, and a crewmate there runs the real Secrets command in its shell: the use crosses the computer's task channel and the authenticated work
 // route (`inf:work:secret-use`, `inf:work:secret-take`), so the home learns who
 // asked from the pairing and the test never names it. The roster the grant is
 // checked against is read from the pairing, as the app does. The home's Secrets
@@ -111,10 +111,7 @@ function secretsHome() {
     changed: () => {},
     taskTitle: () => "Deploy the site",
     // The computers a project may run on, read from the pairing as the app reads them.
-    workComputers: () =>
-      (paired?.pairing().list() ?? [])
-        .filter((device) => deviceRunsWork(device.kind))
-        .map((device) => ({ id: device.id, label: device.name })),
+    workComputers: workComputerRoster({ list: () => paired?.pairing().list() ?? [] }),
   });
   const route = {
     forTask: (task: string) => settings.commandFor({ task }),

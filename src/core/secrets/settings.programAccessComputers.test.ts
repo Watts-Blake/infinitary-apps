@@ -1,6 +1,7 @@
 import { readFile, realpath, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import type { Card } from "@shared/cards";
+import type { DeviceKind } from "@shared/devices";
 import * as m from "@shared/i18n/messages.generated";
 import { SECRETS_WORDS, type SecretComputers } from "@shared/secrets";
 import { describe, expect, it, vi } from "vitest";
@@ -9,25 +10,29 @@ import { scratchDir } from "../../../tests/helpers/scratchDirs";
 import { SecretUsesThere } from "../helper/secretUses";
 import { ProtectedSecrets } from "./protected";
 import { SecretsSettings } from "./settings";
+import { workComputerRoster } from "./wiring";
 
 type Raised = Omit<Card, "author" | "priority" | "status" | "createdAt">;
 
-// Intent: the captain's follow-up on PR #447, "how hard would be to also have
-// an option for allow always on certain or all computers?" (the Program access
-// setting, docs/secrets.md): Allow any program can also cover the computers
-// that run work, every one or a chosen few, and nothing else changes.
+// Intent: Program access (docs/secrets.md): Allow any program can also cover the
+// computers that run work, every one or a chosen few, and nothing else changes.
 const TOKEN = "ghp_invented-computers-token";
 const BUILD_MAC = { id: "work-mac-1", label: "Build Mac" };
 const STUDIO_MAC = { id: "work-mac-2", label: "Studio Mac" };
 const LATER_MAC = { id: "work-mac-3", label: "Later Mac" };
+const VIEW_PHONE = { id: "a-phone", label: "A phone" };
 const TASK = "deploy-task";
 
-/** The real controller over disposable custody; the computers that run work are the list it is lent. */
+/** The real controller over disposable custody; the paired devices are the list it is lent, read through the production roster. */
 function home() {
   const custody = disposableCustody();
   const dir = scratchDir("secrets-access-computers-");
   const cards: Raised[] = [];
-  const computers = [BUILD_MAC, STUDIO_MAC];
+  const devices: { id: string; name: string; kind: DeviceKind }[] = [
+    { id: BUILD_MAC.id, name: BUILD_MAC.label, kind: "work" },
+    { id: STUDIO_MAC.id, name: STUDIO_MAC.label, kind: "work" },
+    { id: VIEW_PHONE.id, name: VIEW_PHONE.label, kind: "view" },
+  ];
   const owners: ProtectedSecrets[] = [];
   const settings = new SecretsSettings({
     open: async (initialize) => {
@@ -47,9 +52,9 @@ function home() {
     withdraw: () => {},
     changed: () => {},
     taskTitle: () => "Deploy the site",
-    workComputers: () => computers,
+    workComputers: workComputerRoster({ list: () => devices }),
   });
-  return { settings, cards, computers, owners };
+  return { settings, cards, devices, owners };
 }
 
 /** A computer that runs work, reaching the home only through its two work requests. */
@@ -125,7 +130,7 @@ describe("Allow any program on computers that run work", () => {
     const build = h.run.use("all-build");
     const first = await workComputer(h.settings, BUILD_MAC).inject(build);
     expect(first.state).not.toBe("waiting");
-    h.computers.push(LATER_MAC);
+    h.devices.push({ id: LATER_MAC.id, name: LATER_MAC.label, kind: "work" });
     const second = await workComputer(h.settings, LATER_MAC).inject(h.run.use("all-later"));
     expect(second.state).not.toBe("waiting");
     expect(h.cards).toHaveLength(cards);
@@ -167,7 +172,7 @@ describe("Allow any program on computers that run work", () => {
       ref: row.ref,
       revision: row.revision,
       mode: "any",
-      computers: ["a-phone"],
+      computers: [VIEW_PHONE.id],
     });
     expect(refused.message).toBe(SECRETS_WORDS.stale);
     expect(refused.question ?? null).toBeNull();
@@ -252,9 +257,9 @@ describe("Allow any program on computers that run work", () => {
     expect((await h.settings.view()).entries[0]?.access).toBe("current");
   });
 
-  // Intent: the captain's follow-up (INA-4 review round 5): a run needs every
-  // secret to pass, and a saved Never must read as a refusal while a secret
-  // with no grant reads as a prompt, on the work computer as on this one.
+  // Intent: a run needs every secret to pass, and a saved Never must read as a
+  // refusal while a secret with no grant reads as a prompt, on the work computer
+  // as on this one.
   it("refuses a Never secret outright and only asks for an ungranted one, on a work computer", async () => {
     const h = await setup();
     await h.choose("all");

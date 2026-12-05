@@ -798,7 +798,9 @@ export async function world(forgeFor?: ForgeFor, worldOptions: WorldOptions = {}
     };
   };
   /** The first computer, and `another` to pair one more with this same home. */
-  return { ...(await addComputer()), another: addComputer };
+  // Attached to the first computer itself: spreading it would read `dataDir` once,
+  // so after `moveComputer` the first computer would still report the old folder.
+  return Object.assign(await addComputer(), { another: addComputer });
 }
 
 /** This Mac signed in to Codex alone, with allowance to spare, and the catalog it lists. */
