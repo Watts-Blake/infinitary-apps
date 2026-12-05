@@ -231,6 +231,8 @@ function SecretsPage() {
   const answer: Answer = (pass, confirmed) => {
     const asks = questionTrigger.current;
     const forgetting = confirmed && question?.about.kind === "forget";
+    // The access question names its own secret; a key such as `rule:row:…` must never be read as one.
+    const accessRef = question?.about.kind === "access" ? question.about.ref : null;
     // After Forget the row is gone: focus the next secret, or Add secret when none is left.
     const row = forgetting
       ? root.current?.querySelector("[data-secret-question]")?.closest("li")
@@ -244,7 +246,7 @@ function SecretsPage() {
           (asks
             ? // A control that ended its own access or scope is gone; the row's choice stands in.
               (focusIn(askArea(root.current, asks)) ??
-              focusIn(askArea(root.current, `access:${asks.split(":")[1]}`)))
+              (accessRef ? focusIn(askArea(root.current, `access:${accessRef}`)) : null))
             : null) ?? root.current?.querySelector<HTMLElement>("[data-secrets-heading]");
     void act({ kind: "answer", pass });
   };
