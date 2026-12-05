@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import { readdir, readFile, writeFile } from "node:fs/promises";
 import { createServer, type Server } from "node:http";
 import { join } from "node:path";
@@ -42,7 +43,19 @@ function deferred() {
 
 async function fixture() {
   const received: { url: string; authorization?: string; form: string }[] = [];
+  // Count calls from this fixture's transport, even a misdirected or credentialless one,
+  // rather than every client that happens to find the loopback listener.
+  const client = randomUUID();
+  const send = (url: string, init: RequestInit) => {
+    const headers = new Headers(init.headers);
+    headers.set("x-test-client", client);
+    return fetch(url, { ...init, headers });
+  };
   const server = createServer(async (request, response) => {
+    if (request.headers["x-test-client"] !== client) {
+      response.writeHead(404).end();
+      return;
+    }
     const chunks: Buffer[] = [];
     for await (const chunk of request) chunks.push(Buffer.from(chunk));
     received.push({
@@ -119,7 +132,7 @@ async function fixture() {
         result: "Response to the trusted integration owner only",
       };
     },
-    send: (url, init) => fetch(url, init),
+    send,
   });
   const options = {
     dir,
@@ -159,6 +172,7 @@ async function fixture() {
   };
   return {
     received,
+    send,
     url: (path: string) => `${base}${path}`,
     custody,
     dir,
@@ -225,7 +239,18 @@ describe("protected brokered delivery", () => {
       ),
     );
     await Promise.all(racing.map((receipt) => settled(f.requests, receipt.request)));
-    expect(f.received).toHaveLength(SHORT_READ_USES);
+    // A loopback listener can also receive requests that did not come from the broker.
+    await fetch(f.url("/"), { method: "HEAD" });
+    expect(f.requests.receipts().filter(({ state }) => state === "completed")).toHaveLength(
+      SHORT_READ_USES,
+    );
+    expect(f.received).toEqual(
+      Array.from({ length: SHORT_READ_USES }, () => ({
+        url: "/events",
+        authorization: `Bearer ${ACCESS}`,
+        form: "",
+      })),
+    );
     expect(f.backend.readPermissions()).toEqual([]);
     expect((await f.requests.broker(f.request("after-cap"))).state).toBe("waiting");
     expect(
@@ -491,7 +516,7 @@ describe("protected brokered delivery", () => {
                 result: "A new access key for the app",
               }
             : undefined,
-        send: (url, init) => fetch(url, init),
+        send: f.send,
       }),
     );
     await f.backend.putSecret("crew-refresh", "Crew refresh", Buffer.from("crew-refresh-value"), {
@@ -584,7 +609,7 @@ describe("protected brokered delivery", () => {
               }
             : undefined;
         },
-        send: (url, init) => fetch(url, init),
+        send: f.send,
       }),
     );
     await f.backend.putSecret("notes-key", "Notes: NOTES_KEY", Buffer.from(KEY), {

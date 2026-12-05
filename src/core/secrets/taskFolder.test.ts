@@ -1,4 +1,4 @@
-import { realpathSync } from "node:fs";
+import { copyFileSync, realpathSync } from "node:fs";
 import { basename, dirname, join } from "node:path";
 import { expect, it } from "vitest";
 import { disposableCustody } from "../../../tests/helpers/disposableCustody";
@@ -23,7 +23,19 @@ it("recognizes a fully qualified drive folder even when the request owner runs e
 
 it("checks the exact program from a native task folder and waits before use", async () => {
   const cwd = realpathSync(scratchDir("secret-task-"));
-  const program = realpathSync(process.execPath);
+  // Recipient preparation hashes the executable on every check. The system shell
+  // exercises native path resolution without repeatedly hashing the test runner.
+  const windows = process.platform === "win32";
+  // Its private name must resolve through the supplied PATH, never the host's PATH.
+  const program = join(
+    realpathSync(scratchDir("secret-bin-")),
+    windows ? "task-shell.exe" : "task-shell",
+  );
+  copyFileSync(
+    windows ? join(process.env.SystemRoot ?? "C:\\Windows", "System32", "cmd.exe") : "/bin/sh",
+    program,
+  );
+  const args = windows ? ["/c", "exit 0"] : ["-c", "exit 0"];
   const backend = await ProtectedSecrets.open({
     dir: scratchDir("secret-owner-"),
     custody: disposableCustody(),
@@ -34,9 +46,9 @@ it("checks the exact program from a native task folder and waits before use", as
   });
   await backend.putSecret("example", "Example", Buffer.from("invented"), { discoverable: true });
   const requests = new SecretRequests(backend);
-  const input = { cwd, argv: [program, "--version"], env: { EXAMPLE: "example" } };
+  const input = { cwd, argv: [program, ...args], env: { EXAMPLE: "example" } };
   for (const executable of [basename(program), program]) {
-    expect(await requests.check({ ...input, argv: [executable, "--version"] })).toMatchObject({
+    expect(await requests.check({ ...input, argv: [executable, ...args] })).toMatchObject({
       decision: "ask",
       folder: cwd,
       program,
