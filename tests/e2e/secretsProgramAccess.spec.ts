@@ -23,8 +23,8 @@ const titleNames = (saved: SavedForTitle) =>
   );
 const programTitle = (saved: SavedForTitle, program: string) =>
   SECRET_APPROVAL_CARD_WORDS.titleProgram(titleNames(saved), program);
-// Intent: the captain's ask for "a setting per secret that makes the app always
-// ask or always need approval" (INA-3's approved plan, "Program access"). The
+// Intent: Program access (docs/secrets.md): a setting per secret that makes the
+// app always ask, or allow any program the first mate's computer starts. The
 // real renderer, IPC, controller, sealed files and recipient process run; only
 // platform custody and the human confirmation stand in. Prerequisites:
 // Electron, the built renderer and /bin/sh.
