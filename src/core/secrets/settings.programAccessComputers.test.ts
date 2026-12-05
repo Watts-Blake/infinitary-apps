@@ -34,7 +34,6 @@ function home() {
     { id: VIEW_PHONE.id, name: VIEW_PHONE.label, kind: "view" },
   ];
   const owners: ProtectedSecrets[] = [];
-  const confirmations: string[] = [];
   const settings = new SecretsSettings({
     open: async (initialize) => {
       const owner = await ProtectedSecrets.open({
@@ -42,13 +41,7 @@ function home() {
         custody,
         initialize,
         environment: () => ({}),
-        authentication: {
-          available: async () => true,
-          confirm: async (reason) => {
-            confirmations.push(reason);
-            return true;
-          },
-        },
+        authentication: { available: async () => true, confirm: async () => true },
       });
       owners.push(owner);
       return owner;
@@ -61,7 +54,7 @@ function home() {
     taskTitle: () => "Deploy the site",
     workComputers: workComputerRoster({ list: () => devices }),
   });
-  return { settings, cards, devices, owners, confirmations };
+  return { settings, cards, devices, owners };
 }
 
 /** A computer that runs work, reaching the home only through its two work requests. */
@@ -249,23 +242,43 @@ describe("Allow any program on computers that run work", () => {
     const h = await setup();
     const row = (await h.settings.view()).entries[0];
     if (!row) throw new Error("No secret row.");
-    const asked = (
-      await h.settings.action({
-        kind: "set-access",
-        ref: row.ref,
-        revision: row.revision,
-        mode: "any",
+    // The confirmation's first step is a vault read made before any await, so a premature call
+    // shows in the stack of a read at once, whatever the filesystem's timing.
+    const reads: string[] = [];
+    const read = ProtectedSecrets.prototype.metadata;
+    const spy = vi.spyOn(ProtectedSecrets.prototype, "metadata").mockImplementation(function (
+      this: ProtectedSecrets,
+    ) {
+      reads.push(new Error("read").stack ?? "");
+      return read.call(this);
+    });
+    const fromConfirmation = () =>
+      reads.filter((stack) => /at (Object\.)?confirm [\[(]/.test(stack)).length;
+    try {
+      const asked = (
+        await h.settings.action({
+          kind: "set-access",
+          ref: row.ref,
+          revision: row.revision,
+          mode: "any",
+          computers: "all",
+        })
+      ).question;
+      expect(asked?.lines).toContain(
+        m.settingsSecretsAccessLineAnyAll({ computer: m.placeThisComputer() }),
+      );
+      expect(fromConfirmation()).toBe(0);
+      expect((await h.settings.view()).entries[0]?.access).toBe("current");
+      if (!asked) throw new Error("No question.");
+      await h.settings.action({ kind: "answer", pass: asked.confirm.pass });
+      expect(fromConfirmation()).toBeGreaterThan(0);
+      expect((await h.settings.view()).entries[0]).toMatchObject({
+        access: "any",
         computers: "all",
-      })
-    ).question;
-    expect(asked?.lines).toContain(
-      m.settingsSecretsAccessLineAnyAll({ computer: m.placeThisComputer() }),
-    );
-    // A save before confirmation would first ask for a fresh sign-in, so count those while the
-    // event loop turns, then read the saved state.
-    for (let turn = 0; turn < 50; turn++) await new Promise((done) => setImmediate(done));
-    expect(h.confirmations).toHaveLength(0);
-    expect((await h.settings.view()).entries[0]?.access).toBe("current");
+      });
+    } finally {
+      spy.mockRestore();
+    }
   });
 
   // Intent: a run needs every secret to pass, and a saved Never must read as a
