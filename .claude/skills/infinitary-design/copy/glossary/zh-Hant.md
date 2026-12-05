@@ -215,8 +215,8 @@ Words the person meets on GitHub follow what Taiwan's developers and Microsoft's
 | unsafe data reader | 不安全資料讀取者 | A crewmate that reads words anyone can write. |
 | Usage | 用量 | Standard. |
 | usage record (on the Usage page) | 紀錄 | Counter 筆, as in 12 筆紀錄. |
-| Use on (an account's setting) | 用於 | Which projects an account may serve; 所有專案 or 選定的專案. |
 | Use current approvals (Program access choice) | 使用目前的核准 | Keeps this secret under the existing approval rules. |
+| Use on (an account's setting) | 用於 | Which projects an account may serve; 所有專案 or 選定的專案. |
 | Use this client for an AI-powered agent (Google Cloud's checkbox) | 「Use this client for an AI-powered agent」 | Google's console shows its own translation, which the app cannot check, so the label stays English in quotes. |
 | user (another user account on this computer) | 使用者 | "as {user}" is 以 {user} 身分, as in 以另一位使用者身分執行. |
 | waiting on others (sub-line under Working) | 等待他人 | |

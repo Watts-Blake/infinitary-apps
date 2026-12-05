@@ -205,8 +205,8 @@ Counts take a measure word after the number (3 个部分, 2 条消息, 1 张卡�
 | token (on the Usage page) | token | Billable tokens stay as token, as in the first-run check line. |
 | unsafe data reader | 不安全数据读取者 | A crewmate that reads words anyone can write. |
 | Usage (the Settings section) | 用量 | |
-| Use on (an account's setting) | 用于 | Which projects an account may serve; 所有项目 or 选定的项目. |
 | Use current approvals (Program access choice) | 使用当前的批准 | Keeps this secret under the existing approval rules. |
+| Use on (an account's setting) | 用于 | Which projects an account may serve; 所有项目 or 选定的项目. |
 | Use this client for an AI-powered agent (Google Cloud's checkbox) | “Use this client for an AI-powered agent” | Google's console shows its own translation, which the app cannot check, so the label stays English in quotes. |
 | user (another user account on this computer) | 用户 | "as {user}" is 以 {user} 身份, as in 以另一个用户身份运行. |
 | version | 版本 | Used instead of SHA, hash or head. |

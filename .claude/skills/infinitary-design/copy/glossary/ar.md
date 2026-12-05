@@ -216,8 +216,8 @@ Numbers reach the messages as digits from the runtime, a unit follows the number
 | token, credential (never said) | تسجيل الدخول | "رموز" appears only for counted model tokens in Usage. |
 | unsafe data reader | قارئ البيانات غير الآمنة | A crewmate that reads words anyone can write. |
 | Usage | الاستخدام | |
-| Use on (an account's setting) | الاستخدام في | Which projects an account may serve; «كل المشاريع» or «مشاريع مختارة». |
 | Use current approvals (Program access choice) | استخدام الموافقات الحالية | Keeps this secret under the existing approval rules. |
+| Use on (an account's setting) | الاستخدام في | Which projects an account may serve; «كل المشاريع» or «مشاريع مختارة». |
 | Use this client for an AI-powered agent (Google Cloud's checkbox) | «Use this client for an AI-powered agent» | Google's console shows its own translation, which the app cannot check, so the label stays English in quotes. |
 | user (another user account on this computer) | مستخدم | "as {user}" is "باسم {user}", as in "التشغيل باسم مستخدم آخر". |
 | version | نسخة | Said in place of SHA or head. |
