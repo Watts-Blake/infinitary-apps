@@ -78,12 +78,6 @@ export function hostSecretsInstall(app: HostCapabilities["app"]): SecretsInstall
   );
 }
 
-/**
- * Secrets and the brings beside it (docs/secrets.md), opened over the data
- * folder where the host offers native Secrets and absent elsewhere. Both
- * owners share one card decision; an ask, a bring or a use that waited
- * through a restart is picked up here.
- */
 /** The computers Allow any program can cover: the paired devices that run work, never a view. */
 export function workComputerRoster(devices: {
   list(): readonly { id: string; name: string; kind: DeviceKind }[];
@@ -95,6 +89,12 @@ export function workComputerRoster(devices: {
       .map((device) => ({ id: device.id, label: device.name }));
 }
 
+/**
+ * Secrets and the brings beside it (docs/secrets.md), opened over the data
+ * folder where the host offers native Secrets and absent elsewhere. Both
+ * owners share one card decision; an ask, a bring or a use that waited
+ * through a restart is picked up here.
+ */
 export function startSecrets(options: {
   host: HostCapabilities["secrets"];
   install?: SecretsInstall;
