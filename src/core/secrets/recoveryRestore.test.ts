@@ -265,8 +265,7 @@ describe("protected recovery restore", () => {
     expect((await restored.metadata())[0]?.label).toBe("Calendar");
   });
 
-  // Intent: INA-3's approved plan, "clear broad access on ... restore": a
-  // program that ran under Allow any program before a restore asks after it.
+  // Intent: Restoring a backup does not restore unattended Program access.
   // Each scope of Allow any program is proved alone, beside a setting-marked Ask
   // on another secret the backup holds. The local scope runs a real program
   // before the restore; the every-computer and chosen-computer scopes hand the

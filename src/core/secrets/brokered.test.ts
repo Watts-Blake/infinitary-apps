@@ -212,7 +212,7 @@ describe("protected brokered delivery", () => {
     expect(f.backend.history()[0]).toMatchObject({ state: "completed", approval: "local" });
   });
 
-  // Intent: INA-3's approved plan: Ask every time is never covered by a short read.
+  // Intent: Ask every time takes precedence over a short-read allowance.
   it("offers no short read under Ask every time, and saving it ends one already open", async () => {
     const f = await fixture();
     const open = await f.requests.broker(f.request("opened"));

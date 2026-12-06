@@ -151,9 +151,8 @@ describe("protected authority record", () => {
   });
 });
 
-// Intent: the captain's ask for a per-secret setting that makes the app always
-// ask or always allow (INA-3's plan, "Program access"): Never and an explicit
-// Ask still win, every secret in a run must pass, and a grant names one record.
+// Intent: Under per-secret Program access, Never and an explicit Ask still
+// win, every secret in a run must pass, and a grant names one record.
 describe("program access", () => {
   const RECORD = "a".repeat(64);
   const REPLACED = "b".repeat(64);

@@ -190,8 +190,8 @@ function runInput(f: ReturnType<typeof fixture>, id: string) {
   };
 }
 
-// Intent: the captain's ask for "a setting per secret that makes the app always
-// ask or always need approval" (INA-3's approved plan, "Program access").
+// Intent: A secret can require a fresh approval or grant broad Program access
+// without changing the default exact-run approval rules for other secrets.
 describe("Program access", () => {
   const setAccess = async (
     f: ReturnType<typeof fixture>,
@@ -273,8 +273,8 @@ describe("Program access", () => {
     }
   });
 
-  // Intent: INA-19 finding 1: Secrets Settings keeps working on an older paired desktop, which
-  // reads the Secrets view and its replies in the shape it already knows (`secret-program-access.md`).
+  // Intent: Older paired desktops decode Secrets Settings replies strictly,
+  // so the dispatcher keeps the shape they already know (`secret-program-access.md`).
   it("an older paired view reads the Secrets view in the shape it already knows", async () => {
     const f = fixture({ workComputers: () => [{ id: "device-b", label: "Work Mac" }] });
     const { run } = await deployRun(f);
@@ -580,8 +580,7 @@ describe("Program access", () => {
       taskTitle: () => "Deploy the site",
     });
 
-  // Intent: INA-3's approved plan, "Use current approvals is unchanged": a saved
-  // Allow covers its exact run only, and the setting never widens it.
+  // Intent: Use current approvals preserves the exact-run scope of a saved Allow.
   it("Use current approvals lets only the identical saved run pass, whatever else changes one thing at a time", async () => {
     const f = fixture();
     const { run } = await deployRun(f);
@@ -618,7 +617,7 @@ describe("Program access", () => {
     expect(await ran(f)).toBe(2);
   });
 
-  // Intent: INA-3's approved plan: Ask every time is never covered by a task allowance.
+  // Intent: Ask every time takes precedence over an existing task allowance.
   it("Ask every time ignores a live Allow for this task and asks again", async () => {
     const f = fixture();
     const { run } = await deployRun(f);
@@ -635,7 +634,7 @@ describe("Program access", () => {
     ]);
   });
 
-  // Intent: INA-3's approved plan, "tasks and restarts": the choice is saved authority.
+  // Intent: Program access is saved authority, not an in-memory allowance.
   it("keeps Ask every time and Allow any program across a restart, and the program still runs only under the grant", async () => {
     const f = fixture();
     await deployRun(f);
@@ -671,7 +670,7 @@ describe("Program access", () => {
     expect(await ran(f)).toBe(1);
   });
 
-  // Intent: INA-3's approved plan, "changing policy invalidates pending authorizations", for Ask too.
+  // Intent: Returning to the same policy does not revive an intervening approval.
   it("a use waiting across Ask every time and back is invalidated, and its old card runs nothing", async () => {
     const f = fixture();
     const { run } = await deployRun(f);
@@ -713,7 +712,7 @@ describe("Program access", () => {
     expect(await ran(f)).toBe(0);
   });
 
-  // Intent: INA-3's approved plan: replacing a secret ends a grant, never the Ask rule that stays.
+  // Intent: An Ask rule follows the secret’s reference, unlike a grant tied to one revision.
   it("a replaced secret keeps Ask every time, and the next run still asks", async () => {
     const f = fixture();
     const { run } = await deployRun(f);
@@ -737,7 +736,7 @@ describe("Program access", () => {
     expect(await ran(f)).toBe(0);
   });
 
-  // Intent: INA-3's approved plan, "clear broad access on ... forgetting".
+  // Intent: Recreating a reference does not revive the forgotten record’s grant.
   it("a forgotten secret delivers nothing, and the same reference recreated asks on its first use", async () => {
     const f = fixture();
     const { run } = await deployRun(f);

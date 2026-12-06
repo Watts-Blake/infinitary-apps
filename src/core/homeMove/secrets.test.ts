@@ -291,9 +291,8 @@ describe("the post-quantum half in a move", () => {
     taken.dispose();
   });
 
-  // Intent: INA-3's approved plan, "clear broad access on ... home move": a grant
-  // saved here names this home's sealed record, so the moved secret on the new
-  // home starts on Use current approvals and asks.
+  // Intent: A grant names the original home's sealed record. The moved secret
+  // starts on Use current approvals even if its reference stays the same.
   it.each([
     ["this computer only", undefined],
     ["selected computers", [BUILD_MAC]],
