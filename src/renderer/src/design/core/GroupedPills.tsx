@@ -179,7 +179,7 @@ export function GroupedChecks<T extends string>({
         const optionDisabled = option.disabled === true;
         const style: CSSProperties =
           optionDisabled && !disabled
-            ? { ...pillStyle(checked, disabled), opacity: 0.45, cursor: "not-allowed" }
+            ? { ...pillStyle(checked, disabled), opacity: 0.4, cursor: "not-allowed" }
             : pillStyle(checked, disabled);
         return (
           <label key={option.value} data-grouped-pill="" style={style}>

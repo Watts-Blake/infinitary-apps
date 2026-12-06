@@ -14,6 +14,7 @@ export interface GroupedPillsProps<T extends string = string> {
 
 export interface GroupedChecksOption<T extends string = string> extends GroupedPillsOption<T> {
   ariaLabel?: string;
+  disabled?: boolean;
 }
 
 export interface GroupedChecksProps<T extends string = string> {
@@ -22,4 +23,5 @@ export interface GroupedChecksProps<T extends string = string> {
   options: readonly GroupedChecksOption<T>[];
   onChange?: (values: T[]) => void;
   disabled?: boolean;
+  "aria-describedby"?: string;
 }

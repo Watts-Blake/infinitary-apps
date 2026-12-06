@@ -43,12 +43,12 @@ export type SecretConsumer = z.infer<typeof secretConsumerSchema>;
 export const SECRET_ACCESS_MODES = ["current", "ask", "any"] as const;
 export const secretAccessSchema = z.enum(SECRET_ACCESS_MODES);
 export type SecretAccess = z.infer<typeof secretAccessSchema>;
+export const SECRET_COMPUTERS_MAX = 32;
 /**
  * The computers that run work an Allow any program also covers
  * (docs/secrets.md, "Program access"): every one, including any paired later,
  * or these device ids. Absent, this computer alone.
  */
-export const SECRET_COMPUTERS_MAX = 32;
 export const secretComputersSchema = z.union([
   z.literal("all"),
   z

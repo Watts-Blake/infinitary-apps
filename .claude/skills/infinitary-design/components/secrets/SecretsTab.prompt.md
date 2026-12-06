@@ -30,6 +30,8 @@ Opening a row offers Copy value, Replace, Forget, Program access and that secret
 Program access is a three-choice radio group: Use current approvals (the unchanged default), Ask every time, or Allow any program on this computer.
 Choosing a different setting opens the row's confirmation question, and the choice is saved only after fresh confirmation on this computer.
 With Allow any program selected, Also on computers that run work shows All computers and each work computer when any are available; saved scopes stay visible if the list is empty.
+When 32 named computers are selected, each additional named computer is disabled while the saved choices remain checked; All computers stays available.
+A visible note explains the 32-computer limit and is associated with the checkbox group through `aria-describedby`.
 All computers includes work computers added later, and choosing individual computers limits the grant to them.
 End program access asks on the row and saves Use current approvals, then focus returns to that checked choice.
 Where this computer cannot confirm the person, the choices and End program access are disabled with the same crew-off note used for other confirmation-only controls.

@@ -8,3 +8,6 @@ Several at once: `GroupedChecks` draws the same track with a checkbox in each pi
 ```jsx
 <GroupedChecks name="Days" values={["0"]} options={[{value:"1",label:"Mon",ariaLabel:"Monday"},{value:"0",label:"Sun",ariaLabel:"Sunday"}]} onChange={setDays}/>
 ```
+An option can be disabled independently while the rest remain usable.
+The checkbox is disabled, and its pill uses the shared disabled opacity (`0.4`).
+Pass `aria-describedby` on the group to associate an explanation with the whole checkbox set.
