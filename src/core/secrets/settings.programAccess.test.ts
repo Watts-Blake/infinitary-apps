@@ -670,7 +670,7 @@ describe("Program access", () => {
     expect(await ran(f)).toBe(1);
   });
 
-  // Intent: Returning to the same policy does not revive an intervening approval.
+  // Intent: A policy change invalidates a waiting use even if the policy later returns to its original setting.
   it("a use waiting across Ask every time and back is invalidated, and its old card runs nothing", async () => {
     const f = fixture();
     const { run } = await deployRun(f);
