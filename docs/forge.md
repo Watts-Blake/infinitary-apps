@@ -2415,6 +2415,10 @@ The write gateway checks those facts at execution, also when sending a kept writ
 A changed call needs fresh review and consent; a refused validation check sends nothing and returns its reason.
 A new request identity cannot repeat the same host, method, path and body while an earlier declared write on that task is started or unknown; the builder reconciles that outcome first.
 Code clearance, or a diagnostic's own clearance (`docs/delivery-rigor.md`, "Visible validation effects"), and the captain's action-specific approval must both be current; ordinary forge permissions remain separate.
+On a saved-story host, a change-opening POST to the task's own project reaches that execution gate only if it names a recorded effect with `forgeWrite` and `prerequisitePublication: false` and identifies a source branch outside the task's branch, change records and story ledgers.
+The gateway reads GitHub's `head` without an owner prefix, GitLab's `source_branch`, Bitbucket Cloud's `source.branch.name` or Bitbucket Data Center's `fromRef.id`.
+GitLab must name the source in the JSON body alone; a `source_branch` query parameter leaves the opening refused.
+This route does not record the resulting request as a delivery change or allow updates to guarded descriptions.
 An approved prerequisite publication names the task's own project and branch and uses a draft pull request or merge request where supported.
 On a saved-story host it uses the existing publisher and attachment barrier, carrying the draft flag through the same opening rather than bypassing the story.
 The publisher rechecks and consumes that authority after its preflight and before any upload; a failed preflight leaves the permission unused.

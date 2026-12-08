@@ -19,6 +19,10 @@ import { allowIntegrationReads } from "../../../../../tests/helpers/integrationA
 import { scratchDir } from "../../../../../tests/helpers/scratchDirs";
 import { seedDelivery } from "../../../../../tests/helpers/taskDelivery";
 import {
+  OPEN_VALIDATION,
+  seedValidationForgeWrite,
+} from "../../../../../tests/helpers/validationForgeWrite";
+import {
   forgeHostIntegration,
   githubIntegration,
   IntegrationSettingsStore,
@@ -200,6 +204,173 @@ describe("the GitHub gateway through crewmate tools and the app's sign-in", () =
       "no longer approved",
     );
     expect(seen.filter((item) => item.method === "POST")).toHaveLength(2);
+  });
+
+  // The approved validation-only PR plan keeps the disposable branch out of delivery.
+  describe("validation-only pull request opening", () => {
+    const opening = (head: string | undefined) => ({
+      method: "POST" as const,
+      path: "/repos/octo/meter/pulls",
+      body: JSON.stringify({ title: "Meter source check", head, base: "main", draft: true }),
+      validationEffect: OPEN_VALIDATION,
+    });
+
+    it.each(["immediate", "kept"] as const)(
+      "gates the exact %s write before one POST and keeps the saved delivery change",
+      async (route) => {
+        const gate =
+          vi.fn<(task: string, id: string, write: ValidationForgeWrite) => Promise<void>>();
+        const f = await fixture({ beforeValidationWrite: gate });
+        gate.mockImplementation(async () => {
+          expect(f.seen).toEqual([]);
+        });
+        const task = route === "immediate" ? "task-1" : "task-side-effect";
+        const story = { revisions: [], receipts: [] };
+        seedDelivery(f.tasks, task, { prNumber: 1, presentation: story });
+        const input = opening("tmp/meter-source-check");
+        const exact = seedValidationForgeWrite(f.tasks, task, HEAD, "github.com", input);
+        // Keeping and completing the ask can refresh projection timestamps without changing delivery.
+        const changes = () =>
+          f.tasks.changesFor(task).map(({ updatedAt: _updatedAt, ...change }) => change);
+        const originalChanges = changes();
+        const written = await f.writeAs(task).run(input);
+        let answer = written.text;
+        if (route === "kept") {
+          expect(written.text).toContain("Not sent:");
+          expect(gate).not.toHaveBeenCalled();
+          expect(f.seen).toEqual([]);
+          const ask = f.tasks.get(task)?.delivery?.writeAsks?.at(-1);
+          expect(ask).toMatchObject({ validationEffect: OPEN_VALIDATION });
+          if (!ask) throw new Error("The gateway kept no write.");
+          const sent = await f.service.sendAsk(task, ask.id);
+          expect(sent.ok).toBe(true);
+          answer = sent.answer ?? "";
+        }
+        expect(gate).toHaveBeenCalledExactlyOnceWith(task, OPEN_VALIDATION, exact);
+        expect(f.seen).toMatchObject([
+          { method: input.method, path: input.path, body: input.body },
+        ]);
+        const reply = JSON.parse(answer);
+        expect(reply).toMatchObject({ ok: true, status: 201 });
+        const delivery = f.tasks.get(task)?.delivery;
+        expect(delivery).toMatchObject({ prNumber: 1, presentation: story });
+        expect(delivery?.checkTarget).toBeUndefined();
+        expect(changes()).toEqual(originalChanges);
+        console.log(
+          "Validation open",
+          JSON.stringify({
+            route,
+            gate: gate.mock.calls[0],
+            reply,
+            posts: f.seen.length,
+            deliveryNumber: delivery?.prNumber,
+            changeNumbers: f.tasks.changesFor(task).map((change) => change.handle?.number),
+          }),
+        );
+      },
+    );
+
+    it("sends nothing when the exact-action gate refuses an otherwise eligible opening", async () => {
+      const gate = vi.fn(async () => {
+        throw new Error("The validation action is no longer approved.");
+      });
+      const { tasks, write, seen } = await fixture({ beforeValidationWrite: gate });
+      const input = opening("tmp/meter-source-check");
+      seedValidationForgeWrite(tasks, "task-1", HEAD, "github.com", input);
+      const { text } = await write.run(input);
+      expect(text).toContain("no longer approved");
+      expect(gate).toHaveBeenCalledTimes(1);
+      expect(seen).toEqual([]);
+      console.log("Validation gate refused", JSON.stringify({ reply: text, posts: seen.length }));
+    });
+
+    it.each([
+      ["the task's branch", "fm/task-1"],
+      ["the owner-prefixed task branch", "octo:fm/task-1"],
+      ["the task branch as a full ref", "refs/heads/fm/task-1"],
+      ["another recorded change's branch", "fm/previous-meter-fix"],
+      ["the branch of an unpublished story", "fm/meter-story"],
+      ["a missing head", undefined],
+    ] as const)("refuses %s before the gate", async (label, head) => {
+      const gate = vi.fn(async () => {});
+      const { tasks, write, seen } = await fixture({ beforeValidationWrite: gate });
+      seedDelivery(tasks, "task-1", {
+        mergeReviews: [
+          {
+            id: "mr-meter-3",
+            kind: "github",
+            host: "github.com",
+            owner: "octo",
+            name: "meter",
+            number: 3,
+            headSha: HEAD,
+            base: "main",
+            branch: "fm/previous-meter-fix",
+            method: "squash",
+            title: "Fix meter reading",
+            at: 2,
+          },
+        ],
+        presentations: [{ branch: "fm/meter-story", revisions: [], receipts: [] }],
+      });
+      const input = opening(head);
+      seedValidationForgeWrite(tasks, "task-1", HEAD, "github.com", input);
+      const { text } = await write.run(input);
+      expect(text).toContain("prepare_change and open_change");
+      expect(gate).not.toHaveBeenCalled();
+      expect(seen).toEqual([]);
+      console.log(
+        "Protected validation source",
+        JSON.stringify({ label, reply: text, posts: seen.length }),
+      );
+    });
+
+    it.each(["prerequisite publication", "unbound effect", "unrecorded id"] as const)(
+      "refuses an opening naming %s before the gate",
+      async (request) => {
+        const gate = vi.fn(async () => {});
+        const { tasks, write, seen } = await fixture({ beforeValidationWrite: gate });
+        const input = opening("tmp/meter-source-check");
+        seedValidationForgeWrite(tasks, "task-1", HEAD, "github.com", input, {
+          unbound: request === "unbound effect",
+          ...(request === "prerequisite publication"
+            ? { publication: { repoId: "repo-1", branch: "fm/task-1" } }
+            : {}),
+        });
+        const { text } = await write.run({
+          ...input,
+          validationEffect: request === "unrecorded id" ? "not-recorded" : OPEN_VALIDATION,
+        });
+        expect(text).toContain("prepare_change and open_change");
+        expect(gate).not.toHaveBeenCalled();
+        expect(seen).toEqual([]);
+        console.log(
+          "Ineligible validation request",
+          JSON.stringify({ request, reply: text, posts: seen.length }),
+        );
+      },
+    );
+
+    it("does not allow a bound effect to rewrite the delivery description", async () => {
+      const gate = vi.fn(async () => {});
+      const { tasks, write, seen } = await fixture({ beforeValidationWrite: gate });
+      seedDelivery(tasks, "task-1", { prNumber: 1, presentation: { revisions: [], receipts: [] } });
+      const input = {
+        method: "PATCH" as const,
+        path: "/repos/octo/meter/pulls/1",
+        body: JSON.stringify({ body: "Meter source check" }),
+        validationEffect: OPEN_VALIDATION,
+      };
+      seedValidationForgeWrite(tasks, "task-1", HEAD, "github.com", input);
+      const { text } = await write.run(input);
+      expect(text).toContain("saved story with open_change");
+      expect(gate).not.toHaveBeenCalled();
+      expect(seen).toEqual([]);
+      console.log(
+        "Protected delivery description",
+        JSON.stringify({ reply: text, patches: seen.length }),
+      );
+    });
   });
 
   it("reads a project route with the app's token and hands back status, request id and a next page", async () => {

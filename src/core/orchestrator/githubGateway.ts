@@ -43,6 +43,7 @@ import type { StandingDirections } from "../knowledge/directions";
 import { ANSWER_WHOLE_MAX_CHARACTERS } from "../session/answerFiles";
 import { progressCounter } from "../session/requestLimit";
 import { storyLedgers } from "../storage/changeProjection";
+import type { TaskRecord } from "../storage/taskRecords";
 import type { TaskService } from "../tasks/taskService";
 import type { RepoRegistry } from "../workspace/repoRegistry";
 import { render, rendered } from "./gatewayAnswer";
@@ -588,7 +589,7 @@ export class GithubGatewayService {
             routeWorkingBranches(this.options.repos, route.path),
           );
         }
-        this.guardPresentationWrite(taskId, forge, route, parsed);
+        this.guardPresentationWrite(taskId, forge, route, parsed, input.validationEffect);
         const keep =
           integrationAllowed && target.integration && !reader
             ? undefined
@@ -837,6 +838,7 @@ export class GithubGatewayService {
         forge,
         route,
         ask.body === undefined ? undefined : JSON.parse(ask.body),
+        ask.validationEffect,
       );
       this.spend(taskId, target.api);
       await this.beforeValidationWrite(
@@ -877,6 +879,7 @@ export class GithubGatewayService {
     forge: Forge,
     route: ApiRoute,
     body: unknown,
+    validationEffect: string | undefined,
   ): void {
     // Every description host uses the story owner, including servers without native uploads.
     if (!route.own || (!forge.storyDestination && !forge.attachments)) return;
@@ -888,11 +891,16 @@ export class GithubGatewayService {
       .join("/")
       .replace(/\/+$/, "");
     const kind = apiDialectAt(forge.kind, forge.host) ?? "github";
-    if (route.method === "POST" && rest === KIND_REST[kind].opensChange)
+    const { opensChange, opensFrom, description } = KIND_REST[kind];
+    const query = new URLSearchParams(route.path.split("?")[1]);
+    if (route.method === "POST" && rest === opensChange) {
+      if (this.validationOnlyOpening(record, validationEffect, opensFrom(objectOf(body), query)))
+        return;
       throw new ForgeError(
         "refused",
         `Use ${appTool("prepare_change")} and ${appTool("open_change")} to publish this task's saved story with its ${CHANGE_REQUEST_HOSTS[rawApiKind(forge.kind) ?? "github"].changeWord}. Native media hosts confirm every selected attachment first.`,
       );
+    }
     // Every change keeps its own story (INF-2490), so each one's description is guarded.
     const delivery = record?.delivery;
     const changes = record ? this.options.tasks.changesFor(taskId) : [];
@@ -906,10 +914,8 @@ export class GithubGatewayService {
               ?.handle?.number),
     );
     // Compare by value: GitHub reads pulls/036 as pull request 36 (INF-285 G1).
-    const description = KIND_REST[kind].description;
     const named = description.path.exec(rest);
     // GitLab also reads a field from the query string (INF-290 F1), so either place names it.
-    const query = new URLSearchParams(route.path.split("?")[1] ?? "");
     if (
       route.method === description.method &&
       named &&
@@ -922,6 +928,33 @@ export class GithubGatewayService {
         "refused",
         `Update this task's description through its saved story with ${appTool("open_change")}; raw writes cannot replace its evidence region. To change only the words around the story, pass around to ${appTool("open_change")}.`,
       );
+  }
+
+  /** Eligibility is not authorization: beforeValidationWrite still consumes the exact effect. */
+  private validationOnlyOpening(
+    record: TaskRecord | undefined,
+    validationEffect: string | undefined,
+    source: string | undefined,
+  ): boolean {
+    if (!record || !validationEffect || !source) return false;
+    const request = record.delivery?.liveValidation?.permissions.find(
+      (item) => item.request.id === validationEffect,
+    )?.request;
+    if (
+      request?.kind !== "effect" ||
+      !request.forgeWrite ||
+      request.prerequisitePublication !== false
+    )
+      return false;
+    const branch = source.replace(/^refs\/heads\//, "");
+    if (!branch || branch !== branch.trim()) return false;
+    // Compare the full ref too: a branch name can itself start with refs/heads/.
+    const matches = (name: string | undefined) => name === branch || name === source;
+    return (
+      !matches(record.branch) &&
+      !this.options.tasks.changesFor(record.id).some((change) => matches(change.head.branch)) &&
+      !storyLedgers(record.delivery).some((ledger) => matches(ledger.branch))
+    );
   }
 
   /**
@@ -1608,8 +1641,8 @@ function isPipelineStart(forge: Forge, rest: string): boolean {
 }
 
 /**
- * Each kind's own REST paths the gateway reads: where a change is opened,
- * where a pipeline starts and which field of its answer is the run's number,
+ * Each kind's own REST grammar the gateway reads: where a change is opened
+ * and how it names its source; where a pipeline starts and which field of its answer is the run's number,
  * whether a retry answers with its run, which write sends a comment on a
  * change, and how a project is named by an id rather than its path.
  */
@@ -1617,6 +1650,7 @@ const KIND_REST: Record<
   ApiDialect,
   {
     opensChange: string;
+    opensFrom: (body: Record<string, unknown>, query: URLSearchParams) => string | undefined;
     /** The call that rewrites a change's description: its path, method and the fields that carry it. */
     description: { path: RegExp; method: "PATCH" | "PUT"; fields: string[] };
     startsPipeline?: string;
@@ -1630,6 +1664,9 @@ const KIND_REST: Record<
 > = {
   github: {
     opensChange: "pulls",
+    // Cross-repository heads carry an owner prefix; git branch names cannot contain a colon.
+    opensFrom: (body) =>
+      typeof body.head === "string" ? /^(?:[^:]+:)?([^:]+)$/.exec(body.head)?.[1] : undefined,
     // GitHub's issues route is an alias for a pull request's description.
     description: { path: /^(?:pulls|issues)\/(\d+)$/, method: "PATCH", fields: ["body"] },
     retryNamesRun: false,
@@ -1638,6 +1675,11 @@ const KIND_REST: Record<
   },
   gitlab: {
     opensChange: "merge_requests",
+    // GitLab reads query fields too, so do not assume the JSON source wins.
+    opensFrom: (body, query) =>
+      !query.has("source_branch") && typeof body.source_branch === "string"
+        ? body.source_branch
+        : undefined,
     // GitLab's issues are their own, never a merge request's description.
     description: { path: /^merge_requests\/(\d+)$/, method: "PUT", fields: ["description"] },
     startsPipeline: "pipeline",
@@ -1649,6 +1691,10 @@ const KIND_REST: Record<
   },
   bitbucket: {
     opensChange: "pullrequests",
+    opensFrom: (body) => {
+      const name = objectOf(objectOf(body.source).branch).name;
+      return typeof name === "string" ? name : undefined;
+    },
     // Bitbucket keeps a pull request's description in `description` and its `summary`.
     description: {
       path: /^pullrequests\/(\d+)$/,
@@ -1669,6 +1715,10 @@ const KIND_REST: Record<
   // Data Center runs no pipelines of its own; its paths name their API first.
   "bitbucket-data-center": {
     opensChange: "api/pull-requests",
+    opensFrom: (body) => {
+      const id = objectOf(body.fromRef).id;
+      return typeof id === "string" ? id : undefined;
+    },
     description: { path: /^api\/pull-requests\/(\d+)$/, method: "PUT", fields: ["description"] },
     retryNamesRun: false,
     commentWrite: /^api\/pull-requests\/\d+\/comments$/,

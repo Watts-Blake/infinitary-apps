@@ -455,6 +455,20 @@ export async function fixture(
       json(comparison());
     } else if (url.pathname === "/repos/octo/meter/stats/contributors") {
       json(CONTRIBUTORS);
+    } else if (url.pathname === "/repos/octo/meter/pulls" && req.method === "POST") {
+      const pull = JSON.parse(body);
+      json(
+        {
+          number: 2,
+          state: "open",
+          html_url: "https://github.com/octo/meter/pull/2",
+          title: pull.title,
+          draft: pull.draft ?? false,
+          head: { ref: pull.head },
+          base: { ref: pull.base },
+        },
+        201,
+      );
     } else if (url.pathname === "/repos/octo/meter/pulls") {
       json([{ number: 1 }], 200, {
         link: `<${base}/repos/octo/meter/pulls?page=2>; rel="next"`,

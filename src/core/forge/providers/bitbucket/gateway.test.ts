@@ -9,6 +9,10 @@ import { allowIntegrationReads } from "../../../../../tests/helpers/integrationA
 import { scratchDir } from "../../../../../tests/helpers/scratchDirs";
 import { seedDelivery } from "../../../../../tests/helpers/taskDelivery";
 import {
+  OPEN_VALIDATION,
+  seedValidationForgeWrite,
+} from "../../../../../tests/helpers/validationForgeWrite";
+import {
   forgeHostIntegration,
   IntegrationSettingsStore,
   IntegrationsService,
@@ -57,7 +61,14 @@ function pullRequest(id: number) {
   };
 }
 
-async function fixture(options: { watchRun?: (taskId: string, runId: number) => string } = {}) {
+async function fixture(
+  options: {
+    watchRun?: (taskId: string, runId: number) => string;
+    beforeValidationWrite?: ConstructorParameters<
+      typeof GithubGatewayService
+    >[0]["beforeValidationWrite"];
+  } = {},
+) {
   const seen: Seen[] = [];
   let base = "";
   const server = createServer(async (req: IncomingMessage, res) => {
@@ -89,6 +100,9 @@ async function fixture(options: { watchRun?: (taskId: string, runId: number) => 
         values: Array.from({ length: pagelen }, (_, index) => pullRequest(page * 100 + index)),
         next: `${base}/2.0${OWN}/pullrequests?${next}`,
       });
+    } else if (path === `${OWN}/pullrequests` && req.method === "POST") {
+      const { title, description, source, destination } = JSON.parse(body);
+      json({ ...pullRequest(1), title, description: description ?? "", source, destination }, 201);
     } else if (path === "/repositories/acme/site/issues" || path === "/user") {
       json({ values: [{ id: 5 }] });
     } else if (path === `${OWN}/pullrequests/1/comments` && req.method === "POST") {
@@ -161,6 +175,7 @@ async function fixture(options: { watchRun?: (taskId: string, runId: number) => 
         { apiBaseUrl: `${base}/2.0`, token: async () => KEY },
       ),
     readChecks: async () => "checks pending",
+    beforeValidationWrite: options.beforeValidationWrite,
     ...(options.watchRun ? { watchRun: options.watchRun } : {}),
     now: () => 1234,
     sleep: async () => {},
@@ -171,6 +186,48 @@ async function fixture(options: { watchRun?: (taskId: string, runId: number) => 
 }
 
 describe("the gateway on a Bitbucket Cloud repository, through crewmate tools", () => {
+  // The approved validation-only PR plan reads Bitbucket Cloud's source.branch.name.
+  it.each(["tmp/notes-source-check", "inf/fix-notes"])(
+    "checks a validation opening from %s",
+    async (branch) => {
+      const gate = vi.fn(async () => {});
+      const { tasks, write, seen } = await fixture({ beforeValidationWrite: gate });
+      const input = {
+        method: "POST" as const,
+        path: `${OWN}/pullrequests`,
+        body: JSON.stringify({
+          title: "Field note source check",
+          source: { branch: { name: branch } },
+          destination: { branch: { name: "main" } },
+        }),
+        validationEffect: OPEN_VALIDATION,
+      };
+      const exact = seedValidationForgeWrite(
+        tasks,
+        "task-1",
+        "a".repeat(40),
+        "bitbucket.org",
+        input,
+      );
+      const { text } = await write.run(input);
+      if (branch === "tmp/notes-source-check") {
+        expect(gate).toHaveBeenCalledExactlyOnceWith("task-1", OPEN_VALIDATION, exact);
+        expect(seen).toMatchObject([
+          { method: "POST", path: `/2.0${input.path}`, body: input.body },
+        ]);
+        expect(JSON.parse(text)).toMatchObject({ ok: true, status: 201 });
+      } else {
+        expect(text).toContain("prepare_change and open_change");
+        expect(gate).not.toHaveBeenCalled();
+        expect(seen).toEqual([]);
+      }
+      console.log(
+        "Bitbucket Cloud validation source",
+        JSON.stringify({ branch, reply: text, posts: seen.map(({ path }) => path) }),
+      );
+    },
+  );
+
   it("reads with the key, and its nextPath goes on from Bitbucket's next page", async () => {
     const { read, seen } = await fixture();
     const answer = JSON.parse((await read.run({ path: `${OWN}/pullrequests?pagelen=2` })).text);

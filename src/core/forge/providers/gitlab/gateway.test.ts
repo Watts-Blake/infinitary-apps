@@ -11,6 +11,10 @@ import { allowIntegrationReads } from "../../../../../tests/helpers/integrationA
 import { scratchDir } from "../../../../../tests/helpers/scratchDirs";
 import { seedDelivery } from "../../../../../tests/helpers/taskDelivery";
 import {
+  OPEN_VALIDATION,
+  seedValidationForgeWrite,
+} from "../../../../../tests/helpers/validationForgeWrite";
+import {
   forgeHostIntegration,
   IntegrationSettingsStore,
   IntegrationsService,
@@ -135,6 +139,9 @@ async function fixture(
     /** What the package registry answers a release file. */
     registryStatus?: number;
     watchRun?: (taskId: string, runId: number) => string;
+    beforeValidationWrite?: ConstructorParameters<
+      typeof GithubGatewayService
+    >[0]["beforeValidationWrite"];
   } = {},
 ) {
   const seen: Seen[] = [];
@@ -177,6 +184,9 @@ async function fixture(
           ? { link: `<${base}/api/v4${OWN}/merge_requests?${next}>; rel="next"` }
           : {},
       );
+    } else if (path === `${OWN}/merge_requests` && req.method === "POST") {
+      const { title, source_branch, target_branch } = JSON.parse(body);
+      json({ iid: 2, title, source_branch, target_branch, state: "opened" }, 201);
     } else if (path === `${OWN}/merge_requests`) {
       json([{ iid: 1 }], 200, {
         link: `<${base}/api/v4${OWN}/merge_requests?id=group%2Fsub%2Ffield-notes&page=2&per_page=1>; rel="next"`,
@@ -279,6 +289,7 @@ async function fixture(
         },
       ),
     readChecks,
+    beforeValidationWrite: options.beforeValidationWrite,
     ...(options.watchRun ? { watchRun: options.watchRun } : {}),
     now: () => 1234,
     sleep: async () => {},
@@ -313,6 +324,42 @@ async function fixture(
 }
 
 describe("the gateway on a GitLab project, through crewmate tools and the key made there", () => {
+  // The approved validation-only PR plan requires an unambiguous GitLab source in the body.
+  it.each(["separate JSON source", "own JSON source", "query source"] as const)(
+    "checks a validation opening with %s",
+    async (source) => {
+      const gate = vi.fn(async () => {});
+      const { tasks, write, seen } = await fixture({ beforeValidationWrite: gate });
+      const input = {
+        method: "POST" as const,
+        path: `${OWN}/merge_requests${source === "query source" ? "?source_branch=fm%2Ftask-1" : ""}`,
+        body: JSON.stringify({
+          title: "Field note source check",
+          source_branch: source === "own JSON source" ? "fm/task-1" : "tmp/notes-source-check",
+          target_branch: "main",
+        }),
+        validationEffect: OPEN_VALIDATION,
+      };
+      const exact = seedValidationForgeWrite(tasks, "task-1", HEAD, "gitlab.com", input);
+      const { text } = await write.run(input);
+      if (source === "separate JSON source") {
+        expect(gate).toHaveBeenCalledExactlyOnceWith("task-1", OPEN_VALIDATION, exact);
+        expect(seen).toMatchObject([
+          { method: "POST", path: `/api/v4${input.path}`, body: input.body },
+        ]);
+        expect(JSON.parse(text)).toMatchObject({ ok: true, status: 201 });
+      } else {
+        expect(text).toContain("prepare_change and open_change");
+        expect(gate).not.toHaveBeenCalled();
+        expect(seen).toEqual([]);
+      }
+      console.log(
+        "GitLab validation source",
+        JSON.stringify({ source, reply: text, posts: seen.map(({ path }) => path) }),
+      );
+    },
+  );
+
   // INF-1965: description ownership is independent of native uploads.
   describe.each(["gitlab.com", "gitlab.example.com"])("saved descriptions on %s", (host) => {
     // INF-223 / accepted INF-132: on gitlab.com every planned attachment is confirmed before

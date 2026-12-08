@@ -9,6 +9,10 @@ import { allowIntegrationReads } from "../../../../../tests/helpers/integrationA
 import { scratchDir } from "../../../../../tests/helpers/scratchDirs";
 import { seedDelivery } from "../../../../../tests/helpers/taskDelivery";
 import {
+  OPEN_VALIDATION,
+  seedValidationForgeWrite,
+} from "../../../../../tests/helpers/validationForgeWrite";
+import {
   forgeHostIntegration,
   IntegrationSettingsStore,
   IntegrationsService,
@@ -64,7 +68,11 @@ function pullRequest(id: number) {
   };
 }
 
-async function fixture() {
+async function fixture(
+  beforeValidationWrite?: ConstructorParameters<
+    typeof GithubGatewayService
+  >[0]["beforeValidationWrite"],
+) {
   const seen: Seen[] = [];
   let base = "";
   const server = createServer(async (req: IncomingMessage, res) => {
@@ -93,6 +101,9 @@ async function fixture() {
         nextPageStart: start + limit,
         values: Array.from({ length: limit }, (_, index) => pullRequest(start + index + 1)),
       });
+    } else if (url.pathname === `${OWN}/pull-requests` && req.method === "POST") {
+      const { title, fromRef, toRef } = JSON.parse(body);
+      json({ ...pullRequest(1), title, fromRef, toRef }, 201);
     } else if (url.pathname === "/rest/api/latest/projects/ACME/repos/site/pull-requests") {
       json({ size: 0, limit: 25, start: 0, isLastPage: true, values: [] });
     } else if (url.pathname === `${OWN}/pull-requests/1/comments` && req.method === "POST") {
@@ -145,6 +156,7 @@ async function fixture() {
     forgeFor: () => forge,
     accountForge: () => dataCenter(),
     readChecks: async () => "checks pending",
+    beforeValidationWrite,
     now: () => 1234,
     sleep: async () => {},
   });
@@ -165,6 +177,40 @@ async function fixture() {
 }
 
 describe("the gateway on a Bitbucket Data Center repository, through crewmate tools", () => {
+  // The approved validation-only PR plan compares Data Center's full source ref to branch names.
+  it.each(["refs/heads/tmp/notes-source-check", "refs/heads/inf/fix-notes"])(
+    "checks a validation opening from %s",
+    async (id) => {
+      const gate = vi.fn(async () => {});
+      const { tasks, write, seen } = await fixture(gate);
+      const input = {
+        method: "POST" as const,
+        path: `${OWN}/pull-requests`,
+        body: JSON.stringify({
+          title: "Field note source check",
+          fromRef: { id, repository: { slug: "app", project: { key: "PRJ" } } },
+          toRef: { id: "refs/heads/main", repository: { slug: "app", project: { key: "PRJ" } } },
+        }),
+        validationEffect: OPEN_VALIDATION,
+      };
+      const exact = seedValidationForgeWrite(tasks, "task-1", "a".repeat(40), HOST, input);
+      const { text } = await write.run(input);
+      if (id === "refs/heads/tmp/notes-source-check") {
+        expect(gate).toHaveBeenCalledExactlyOnceWith("task-1", OPEN_VALIDATION, exact);
+        expect(seen).toMatchObject([{ method: "POST", path: input.path, body: input.body }]);
+        expect(JSON.parse(text)).toMatchObject({ ok: true, status: 201 });
+      } else {
+        expect(text).toContain("prepare_change and open_change");
+        expect(gate).not.toHaveBeenCalled();
+        expect(seen).toEqual([]);
+      }
+      console.log(
+        "Bitbucket Data Center validation source",
+        JSON.stringify({ id, reply: text, posts: seen.map(({ path }) => path) }),
+      );
+    },
+  );
+
   it("reads with the token, and its nextPath goes on from the server's next page start", async () => {
     const { read, seen } = await fixture();
     const answer = JSON.parse((await read.run({ path: `${OWN}/pull-requests?limit=2` })).text);

@@ -1,0 +1,13 @@
+{
+  "entries": [
+    {
+      "id": "validation-only-pull-requests",
+      "kind": "fix",
+      "title": "Approved test pull requests open separately",
+      "body": "A crewmate can now open a separately approved pull request to run checks from another branch. The pull request that delivers your work and its description stay unchanged.",
+      "area": "projects",
+      "noPicture": "The fix changes the result of a tool call, not an Infinitary view.",
+      "provenance": { "origin": "change" }
+    }
+  ]
+}

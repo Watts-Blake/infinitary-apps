@@ -993,6 +993,8 @@ Other actions record `effect-state: started` before execution and an evidenced o
 An uncertain result stays unknown and is reconciled, never repeated.
 Existing write-approval and browser-handoff boundaries still apply.
 The task's own pull request, ordinary checks and attachments are delivery rather than validation.
+A separately approved and cleared pull request for validation can open through `github_write` from a branch the task does not use for delivery (`docs/forge.md`, "Declared validation writes").
+Read its runs with `github_read` and `read_workflow`, not `check_change` with `pull`, which would make it the task's current change.
 A prerequisite publication uses its own exact-action card, not an `allowance`, and names this task's project and branch; the opening guard consumes its permission and opens a draft where supported, without granting final proof or merge.
 After proof a review accepted at the current head and a passed review cover it, the host marks that draft ready through the forge owner: GitHub's private GraphQL mutation or GitLab's removal of the `Draft: ` title prefix, never `github_write`.
 The prerequisite publication permission remains tied to the task's project and branch; later commits need their proof accepted at their own version, not another publication permission.
