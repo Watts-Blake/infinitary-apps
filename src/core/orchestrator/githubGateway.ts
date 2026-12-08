@@ -36,7 +36,7 @@ import {
   smallerPage,
 } from "../forge";
 import { fieldsRefusal } from "../forge/answerFields";
-import { type ApiDialect, apiDialectAt, rawApiKind } from "../forge/api";
+import { apiDialectAt, rawApiKind } from "../forge/api";
 import { guardApiWrite } from "../forge/apiWriteGuard";
 import { IntegrationOutcomeUnknown } from "../integrations";
 import type { StandingDirections } from "../knowledge/directions";
@@ -47,6 +47,7 @@ import type { TaskRecord } from "../storage/taskRecords";
 import type { TaskService } from "../tasks/taskService";
 import type { RepoRegistry } from "../workspace/repoRegistry";
 import { render, rendered } from "./gatewayAnswer";
+import { KIND_REST, type OpeningSource } from "./githubGatewayRest";
 import {
   type KeepReason,
   notStandingWords,
@@ -955,14 +956,18 @@ export class GithubGatewayService {
 
     const faults: string[] = [];
     if (request?.kind !== "effect") {
+      // i18n-exempt: a tool refusal served to the crewmate's model
       faults.push("validationEffect does not name an effect recorded on this task.");
     } else {
+      // i18n-exempt: a tool refusal served to the crewmate's model
       if (!request.forgeWrite) faults.push("validationEffect names an effect without forgeWrite.");
+      // i18n-exempt: a tool refusal served to the crewmate's model
       if (request.prerequisitePublication !== false)
         faults.push(
           "validationEffect's recorded effect does not set prerequisitePublication: false.",
         );
     }
+    // i18n-exempt: a tool refusal served to the crewmate's model
     if (path.includes("?"))
       faults.push(
         `path includes a query string. Use the opening path without a query string and name the source in body.${opensFrom.field}.`,
@@ -974,8 +979,10 @@ export class GithubGatewayService {
     let source = typeof value === "string" ? value : undefined;
     if (source !== undefined && opensFrom.parseBranch) source = opensFrom.parseBranch(source);
     const branch = source?.replace(/^refs\/heads\//, "");
+    // i18n-exempt: a tool refusal served to the crewmate's model
     const sourceHint = `Use a separate source branch, for example "${opensFrom.example ?? "tmp/source-check"}", not this task's branch or a branch in its changes or story ledgers.`;
     if (!branch || branch !== branch.trim()) {
+      // i18n-exempt: a tool refusal served to the crewmate's model
       faults.push(`body.${opensFrom.field} does not name a readable source branch. ${sourceHint}`);
     } else {
       // Compare the full ref too: a branch name can itself start with refs/heads/.
@@ -986,8 +993,10 @@ export class GithubGatewayService {
           this.options.tasks.changesFor(record.id).some((change) => matches(change.head.branch))) ||
         storyLedgers(record?.delivery).some((ledger) => matches(ledger.branch))
       )
+        // i18n-exempt: a tool refusal served to the crewmate's model
         faults.push(`body.${opensFrom.field} names a protected delivery branch. ${sourceHint}`);
     }
+    // i18n-exempt: a tool refusal served to the crewmate's model
     if (faults.length > 0)
       faults.push(
         "Use the id of a recorded effect with forgeWrite for this exact write and prerequisitePublication: false.",
@@ -1677,89 +1686,6 @@ function isPipelineStart(forge: Forge, rest: string): boolean {
   const kind = apiDialectAt(forge.kind, forge.host);
   return kind !== undefined && KIND_REST[kind].startsPipeline === rest.replace(/\/+$/, "");
 }
-
-type OpeningSource = {
-  field: string;
-  example?: string;
-  parseBranch?: (value: string) => string | undefined;
-};
-
-/**
- * Each kind's own REST grammar the gateway reads: where a change is opened
- * and how it names its source; where a pipeline starts and which field of its answer is the run's number,
- * whether a retry answers with its run, which write sends a comment on a
- * change, and how a project is named by an id rather than its path.
- */
-const KIND_REST: Record<
-  ApiDialect,
-  {
-    opensChange: string;
-    opensFrom: OpeningSource;
-    /** The call that rewrites a change's description: its path, method and the fields that carry it. */
-    description: { path: RegExp; method: "PATCH" | "PUT"; fields: string[] };
-    startsPipeline?: string;
-    /** The field of a pipeline start's answer that is the run's number; `id` when absent. */
-    startedRun?: string;
-    retryNamesRun: boolean;
-    /** A write that sends a comment, a reply or a review on a change, kept so its own words never wake it. */
-    commentWrite?: RegExp;
-    numberedProject?: { path: RegExp; hint: string };
-  }
-> = {
-  github: {
-    opensChange: "pulls",
-    opensFrom: {
-      field: "head",
-      // Cross-repository heads carry an owner prefix; git branch names cannot contain a colon.
-      parseBranch: (value) => /^(?:[^:]+:)?([^:]+)$/.exec(value)?.[1],
-    },
-    // GitHub's issues route is an alias for a pull request's description.
-    description: { path: /^(?:pulls|issues)\/(\d+)$/, method: "PATCH", fields: ["body"] },
-    retryNamesRun: false,
-    commentWrite:
-      /^(?:issues\/\d+\/comments|pulls\/\d+\/comments(?:\/\d+\/replies)?|pulls\/\d+\/reviews)$/,
-  },
-  gitlab: {
-    opensChange: "merge_requests",
-    opensFrom: { field: "source_branch" },
-    // GitLab's issues are their own, never a merge request's description.
-    description: { path: /^merge_requests\/(\d+)$/, method: "PUT", fields: ["description"] },
-    startsPipeline: "pipeline",
-    retryNamesRun: true,
-    numberedProject: {
-      path: /^\/projects\/\d+(?:\/|$)/,
-      hint: "name it by its URL-encoded path instead",
-    },
-  },
-  bitbucket: {
-    opensChange: "pullrequests",
-    opensFrom: { field: "source.branch.name" },
-    // Bitbucket keeps a pull request's description in `description` and its `summary`.
-    description: {
-      path: /^pullrequests\/(\d+)$/,
-      method: "PUT",
-      fields: ["description", "summary"],
-    },
-    // Bitbucket offers no rerun: a run is a new pipeline, numbered by its build number.
-    startsPipeline: "pipelines",
-    startedRun: "build_number",
-    retryNamesRun: false,
-    commentWrite: /^pullrequests\/\d+\/comments$/,
-    numberedProject: {
-      path: /^\/repositories\/(?:%7B|\{)/i,
-      // i18n-exempt: served to the crewmate in the kept ask's answer
-      hint: "name it by its workspace and repository slugs instead of an id in braces",
-    },
-  },
-  // Data Center runs no pipelines of its own; its paths name their API first.
-  "bitbucket-data-center": {
-    opensChange: "api/pull-requests",
-    opensFrom: { field: "fromRef.id", example: "refs/heads/tmp/source-check" },
-    description: { path: /^api\/pull-requests\/(\d+)$/, method: "PUT", fields: ["description"] },
-    retryNamesRun: false,
-    commentWrite: /^api\/pull-requests\/\d+\/comments$/,
-  },
-};
 
 /** The integration a write through the captain's sign-in goes through, as the person names it. */
 function integrationName(forge: Forge): string {
