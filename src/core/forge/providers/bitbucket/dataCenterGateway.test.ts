@@ -178,38 +178,47 @@ async function fixture(
 
 describe("the gateway on a Bitbucket Data Center repository, through crewmate tools", () => {
   // The approved validation-only PR plan compares Data Center's full source ref to branch names.
-  it.each(["refs/heads/tmp/notes-source-check", "refs/heads/inf/fix-notes"])(
-    "checks a validation opening from %s",
-    async (id) => {
-      const gate = vi.fn(async () => {});
-      const { tasks, write, seen } = await fixture(gate);
-      const input = {
-        method: "POST" as const,
-        path: `${OWN}/pull-requests`,
-        body: JSON.stringify({
-          title: "Field note source check",
-          fromRef: { id, repository: { slug: "app", project: { key: "PRJ" } } },
-          toRef: { id: "refs/heads/main", repository: { slug: "app", project: { key: "PRJ" } } },
-        }),
-        validationEffect: OPEN_VALIDATION,
-      };
-      const exact = seedValidationForgeWrite(tasks, "task-1", "a".repeat(40), HOST, input);
-      const { text } = await write.run(input);
-      if (id === "refs/heads/tmp/notes-source-check") {
-        expect(gate).toHaveBeenCalledExactlyOnceWith("task-1", OPEN_VALIDATION, exact);
-        expect(seen).toMatchObject([{ method: "POST", path: input.path, body: input.body }]);
-        expect(JSON.parse(text)).toMatchObject({ ok: true, status: 201 });
-      } else {
-        expect(text).toContain("prepare_change and open_change");
-        expect(gate).not.toHaveBeenCalled();
-        expect(seen).toEqual([]);
-      }
-      console.log(
-        "Bitbucket Data Center validation source",
-        JSON.stringify({ id, reply: text, posts: seen.map(({ path }) => path) }),
-      );
+  it.each([
+    { id: "refs/heads/tmp/notes-source-check", query: "", refusal: null },
+    {
+      id: "refs/heads/inf/fix-notes",
+      query: "",
+      refusal: "body.fromRef.id names a protected delivery branch",
     },
-  );
+    {
+      id: "refs/heads/tmp/notes-source-check",
+      query: "?limit=2",
+      refusal: "path includes a query string",
+    },
+  ])("checks a validation opening from $id (query: [$query])", async ({ id, query, refusal }) => {
+    const gate = vi.fn(async () => {});
+    const { tasks, write, seen } = await fixture(gate);
+    const input = {
+      method: "POST" as const,
+      path: `${OWN}/pull-requests${query}`,
+      body: JSON.stringify({
+        title: "Field note source check",
+        fromRef: { id, repository: { slug: "app", project: { key: "PRJ" } } },
+        toRef: { id: "refs/heads/main", repository: { slug: "app", project: { key: "PRJ" } } },
+      }),
+      validationEffect: OPEN_VALIDATION,
+    };
+    const exact = seedValidationForgeWrite(tasks, "task-1", "a".repeat(40), HOST, input);
+    const { text } = await write.run(input);
+    if (refusal === null) {
+      expect(gate).toHaveBeenCalledExactlyOnceWith("task-1", OPEN_VALIDATION, exact);
+      expect(seen).toMatchObject([{ method: "POST", path: input.path, body: input.body }]);
+      expect(JSON.parse(text)).toMatchObject({ ok: true, status: 201 });
+    } else {
+      expect(text).toContain(refusal);
+      expect(gate).not.toHaveBeenCalled();
+      expect(seen).toEqual([]);
+    }
+    console.log(
+      "Bitbucket Data Center validation source",
+      JSON.stringify({ id, query, reply: text, posts: seen.map(({ path }) => path) }),
+    );
+  });
 
   it("reads with the token, and its nextPath goes on from the server's next page start", async () => {
     const { read, seen } = await fixture();

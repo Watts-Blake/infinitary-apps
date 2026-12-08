@@ -349,7 +349,11 @@ describe("the gateway on a GitLab project, through crewmate tools and the key ma
         ]);
         expect(JSON.parse(text)).toMatchObject({ ok: true, status: 201 });
       } else {
-        expect(text).toContain("prepare_change and open_change");
+        expect(text).toContain(
+          source === "query source"
+            ? "path includes a query string"
+            : "body.source_branch names a protected delivery branch",
+        );
         expect(gate).not.toHaveBeenCalled();
         expect(seen).toEqual([]);
       }

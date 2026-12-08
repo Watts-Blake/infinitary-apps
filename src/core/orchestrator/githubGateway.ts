@@ -892,10 +892,18 @@ export class GithubGatewayService {
       .replace(/\/+$/, "");
     const kind = apiDialectAt(forge.kind, forge.host) ?? "github";
     const { opensChange, opensFrom, description } = KIND_REST[kind];
-    const query = new URLSearchParams(route.path.split("?")[1]);
     if (route.method === "POST" && rest === opensChange) {
-      if (this.validationOnlyOpening(record, validationEffect, opensFrom(objectOf(body), query)))
-        return;
+      const faults = this.validationOpeningFaults(
+        record,
+        validationEffect,
+        route.path,
+        body,
+        opensFrom,
+      );
+      if (faults !== "publish") {
+        if (faults.length === 0) return;
+        throw new ForgeError("refused", faults.join(" "));
+      }
       throw new ForgeError(
         "refused",
         `Use ${appTool("prepare_change")} and ${appTool("open_change")} to publish this task's saved story with its ${CHANGE_REQUEST_HOSTS[rawApiKind(forge.kind) ?? "github"].changeWord}. Native media hosts confirm every selected attachment first.`,
@@ -916,6 +924,7 @@ export class GithubGatewayService {
     // Compare by value: GitHub reads pulls/036 as pull request 36 (INF-285 G1).
     const named = description.path.exec(rest);
     // GitLab also reads a field from the query string (INF-290 F1), so either place names it.
+    const query = new URLSearchParams(route.path.split("?")[1]);
     if (
       route.method === description.method &&
       named &&
@@ -930,31 +939,60 @@ export class GithubGatewayService {
       );
   }
 
-  /** Eligibility is not authorization: beforeValidationWrite still consumes the exact effect. */
-  private validationOnlyOpening(
+  /** An empty list admits the call to beforeValidationWrite, which still authorizes the exact effect. */
+  private validationOpeningFaults(
     record: TaskRecord | undefined,
     validationEffect: string | undefined,
-    source: string | undefined,
-  ): boolean {
-    if (!record || !validationEffect || !source) return false;
-    const request = record.delivery?.liveValidation?.permissions.find(
+    path: string,
+    body: unknown,
+    opensFrom: OpeningSource,
+  ): string[] | "publish" {
+    if (validationEffect === undefined) return "publish";
+    const request = record?.delivery?.liveValidation?.permissions.find(
       (item) => item.request.id === validationEffect,
     )?.request;
-    if (
-      request?.kind !== "effect" ||
-      !request.forgeWrite ||
-      request.prerequisitePublication !== false
-    )
-      return false;
-    const branch = source.replace(/^refs\/heads\//, "");
-    if (!branch || branch !== branch.trim()) return false;
-    // Compare the full ref too: a branch name can itself start with refs/heads/.
-    const matches = (name: string | undefined) => name === branch || name === source;
-    return (
-      !matches(record.branch) &&
-      !this.options.tasks.changesFor(record.id).some((change) => matches(change.head.branch)) &&
-      !storyLedgers(record.delivery).some((ledger) => matches(ledger.branch))
-    );
+    if (request?.kind === "effect" && request.prerequisitePublication === true) return "publish";
+
+    const faults: string[] = [];
+    if (request?.kind !== "effect") {
+      faults.push("validationEffect does not name an effect recorded on this task.");
+    } else {
+      if (!request.forgeWrite) faults.push("validationEffect names an effect without forgeWrite.");
+      if (request.prerequisitePublication !== false)
+        faults.push(
+          "validationEffect's recorded effect does not set prerequisitePublication: false.",
+        );
+    }
+    if (path.includes("?"))
+      faults.push(
+        `path includes a query string. Use the opening path without a query string and name the source in body.${opensFrom.field}.`,
+      );
+
+    const value = opensFrom.field
+      .split(".")
+      .reduce<unknown>((at, field) => objectOf(at)[field], body);
+    let source = typeof value === "string" ? value : undefined;
+    if (source !== undefined && opensFrom.parseBranch) source = opensFrom.parseBranch(source);
+    const branch = source?.replace(/^refs\/heads\//, "");
+    const sourceHint = `Use a separate source branch, for example "${opensFrom.example ?? "tmp/source-check"}", not this task's branch or a branch in its changes or story ledgers.`;
+    if (!branch || branch !== branch.trim()) {
+      faults.push(`body.${opensFrom.field} does not name a readable source branch. ${sourceHint}`);
+    } else {
+      // Compare the full ref too: a branch name can itself start with refs/heads/.
+      const matches = (name: string | undefined) => name === branch || name === source;
+      if (
+        matches(record?.branch) ||
+        (record &&
+          this.options.tasks.changesFor(record.id).some((change) => matches(change.head.branch))) ||
+        storyLedgers(record?.delivery).some((ledger) => matches(ledger.branch))
+      )
+        faults.push(`body.${opensFrom.field} names a protected delivery branch. ${sourceHint}`);
+    }
+    if (faults.length > 0)
+      faults.push(
+        "Use the id of a recorded effect with forgeWrite for this exact write and prerequisitePublication: false.",
+      );
+    return faults;
   }
 
   /**
@@ -1640,6 +1678,12 @@ function isPipelineStart(forge: Forge, rest: string): boolean {
   return kind !== undefined && KIND_REST[kind].startsPipeline === rest.replace(/\/+$/, "");
 }
 
+type OpeningSource = {
+  field: string;
+  example?: string;
+  parseBranch?: (value: string) => string | undefined;
+};
+
 /**
  * Each kind's own REST grammar the gateway reads: where a change is opened
  * and how it names its source; where a pipeline starts and which field of its answer is the run's number,
@@ -1650,7 +1694,7 @@ const KIND_REST: Record<
   ApiDialect,
   {
     opensChange: string;
-    opensFrom: (body: Record<string, unknown>, query: URLSearchParams) => string | undefined;
+    opensFrom: OpeningSource;
     /** The call that rewrites a change's description: its path, method and the fields that carry it. */
     description: { path: RegExp; method: "PATCH" | "PUT"; fields: string[] };
     startsPipeline?: string;
@@ -1664,9 +1708,11 @@ const KIND_REST: Record<
 > = {
   github: {
     opensChange: "pulls",
-    // Cross-repository heads carry an owner prefix; git branch names cannot contain a colon.
-    opensFrom: (body) =>
-      typeof body.head === "string" ? /^(?:[^:]+:)?([^:]+)$/.exec(body.head)?.[1] : undefined,
+    opensFrom: {
+      field: "head",
+      // Cross-repository heads carry an owner prefix; git branch names cannot contain a colon.
+      parseBranch: (value) => /^(?:[^:]+:)?([^:]+)$/.exec(value)?.[1],
+    },
     // GitHub's issues route is an alias for a pull request's description.
     description: { path: /^(?:pulls|issues)\/(\d+)$/, method: "PATCH", fields: ["body"] },
     retryNamesRun: false,
@@ -1675,11 +1721,7 @@ const KIND_REST: Record<
   },
   gitlab: {
     opensChange: "merge_requests",
-    // GitLab reads query fields too, so do not assume the JSON source wins.
-    opensFrom: (body, query) =>
-      !query.has("source_branch") && typeof body.source_branch === "string"
-        ? body.source_branch
-        : undefined,
+    opensFrom: { field: "source_branch" },
     // GitLab's issues are their own, never a merge request's description.
     description: { path: /^merge_requests\/(\d+)$/, method: "PUT", fields: ["description"] },
     startsPipeline: "pipeline",
@@ -1691,10 +1733,7 @@ const KIND_REST: Record<
   },
   bitbucket: {
     opensChange: "pullrequests",
-    opensFrom: (body) => {
-      const name = objectOf(objectOf(body.source).branch).name;
-      return typeof name === "string" ? name : undefined;
-    },
+    opensFrom: { field: "source.branch.name" },
     // Bitbucket keeps a pull request's description in `description` and its `summary`.
     description: {
       path: /^pullrequests\/(\d+)$/,
@@ -1715,10 +1754,7 @@ const KIND_REST: Record<
   // Data Center runs no pipelines of its own; its paths name their API first.
   "bitbucket-data-center": {
     opensChange: "api/pull-requests",
-    opensFrom: (body) => {
-      const id = objectOf(body.fromRef).id;
-      return typeof id === "string" ? id : undefined;
-    },
+    opensFrom: { field: "fromRef.id", example: "refs/heads/tmp/source-check" },
     description: { path: /^api\/pull-requests\/(\d+)$/, method: "PUT", fields: ["description"] },
     retryNamesRun: false,
     commentWrite: /^api\/pull-requests\/\d+\/comments$/,

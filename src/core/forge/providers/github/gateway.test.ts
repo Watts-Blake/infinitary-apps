@@ -316,11 +316,43 @@ describe("the GitHub gateway through crewmate tools and the app's sign-in", () =
       const input = opening(head);
       seedValidationForgeWrite(tasks, "task-1", HEAD, "github.com", input);
       const { text } = await write.run(input);
-      expect(text).toContain("prepare_change and open_change");
+      expect(text).toContain(
+        head === undefined
+          ? "body.head does not name a readable source branch"
+          : "body.head names a protected delivery branch",
+      );
+      expect(text).toContain("Use a separate source branch");
       expect(gate).not.toHaveBeenCalled();
       expect(seen).toEqual([]);
       console.log(
         "Protected validation source",
+        JSON.stringify({ label, reply: text, posts: seen.length }),
+      );
+    });
+
+    it.each([
+      ["a bound opening", "tmp/meter-source-check", OPEN_VALIDATION],
+      ["an opening with other faults", undefined, "not-recorded"],
+    ] as const)("refuses a query on %s and names every fault", async (label, head, effect) => {
+      const gate = vi.fn(async () => {});
+      const { tasks, write, seen } = await fixture({ beforeValidationWrite: gate });
+      const input = {
+        ...opening(head),
+        path: "/repos/octo/meter/pulls?head=fm%2Ftask-1",
+        validationEffect: effect,
+      };
+      seedValidationForgeWrite(tasks, "task-1", HEAD, "github.com", input);
+      const { text } = await write.run(input);
+      expect(text).toContain("path includes a query string");
+      expect(text).toContain("Use the opening path without a query string");
+      if (head === undefined) {
+        expect(text).toContain("body.head does not name a readable source branch");
+        expect(text).toContain("validationEffect does not name an effect recorded on this task");
+      }
+      expect(gate).not.toHaveBeenCalled();
+      expect(seen).toEqual([]);
+      console.log(
+        "GitHub validation query",
         JSON.stringify({ label, reply: text, posts: seen.length }),
       );
     });
@@ -341,7 +373,18 @@ describe("the GitHub gateway through crewmate tools and the app's sign-in", () =
           ...input,
           validationEffect: request === "unrecorded id" ? "not-recorded" : OPEN_VALIDATION,
         });
-        expect(text).toContain("prepare_change and open_change");
+        if (request === "prerequisite publication") {
+          expect(text).toContain("prepare_change and open_change");
+        } else {
+          expect(text).toContain(
+            request === "unbound effect"
+              ? "validationEffect names an effect without forgeWrite"
+              : "validationEffect does not name an effect recorded on this task",
+          );
+          expect(text).toContain(
+            "with forgeWrite for this exact write and prerequisitePublication: false",
+          );
+        }
         expect(gate).not.toHaveBeenCalled();
         expect(seen).toEqual([]);
         console.log(

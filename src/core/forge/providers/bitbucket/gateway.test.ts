@@ -187,14 +187,26 @@ async function fixture(
 
 describe("the gateway on a Bitbucket Cloud repository, through crewmate tools", () => {
   // The approved validation-only PR plan reads Bitbucket Cloud's source.branch.name.
-  it.each(["tmp/notes-source-check", "inf/fix-notes"])(
-    "checks a validation opening from %s",
-    async (branch) => {
+  it.each([
+    { branch: "tmp/notes-source-check", query: "", refusal: null },
+    {
+      branch: "inf/fix-notes",
+      query: "",
+      refusal: "body.source.branch.name names a protected delivery branch",
+    },
+    {
+      branch: "tmp/notes-source-check",
+      query: "?pagelen=2",
+      refusal: "path includes a query string",
+    },
+  ])(
+    "checks a validation opening from $branch (query: [$query])",
+    async ({ branch, query, refusal }) => {
       const gate = vi.fn(async () => {});
       const { tasks, write, seen } = await fixture({ beforeValidationWrite: gate });
       const input = {
         method: "POST" as const,
-        path: `${OWN}/pullrequests`,
+        path: `${OWN}/pullrequests${query}`,
         body: JSON.stringify({
           title: "Field note source check",
           source: { branch: { name: branch } },
@@ -210,20 +222,20 @@ describe("the gateway on a Bitbucket Cloud repository, through crewmate tools", 
         input,
       );
       const { text } = await write.run(input);
-      if (branch === "tmp/notes-source-check") {
+      if (refusal === null) {
         expect(gate).toHaveBeenCalledExactlyOnceWith("task-1", OPEN_VALIDATION, exact);
         expect(seen).toMatchObject([
           { method: "POST", path: `/2.0${input.path}`, body: input.body },
         ]);
         expect(JSON.parse(text)).toMatchObject({ ok: true, status: 201 });
       } else {
-        expect(text).toContain("prepare_change and open_change");
+        expect(text).toContain(refusal);
         expect(gate).not.toHaveBeenCalled();
         expect(seen).toEqual([]);
       }
       console.log(
         "Bitbucket Cloud validation source",
-        JSON.stringify({ branch, reply: text, posts: seen.map(({ path }) => path) }),
+        JSON.stringify({ branch, query, reply: text, posts: seen.map(({ path }) => path) }),
       );
     },
   );

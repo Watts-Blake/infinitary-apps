@@ -2264,7 +2264,8 @@ On a native-media host, every selected file must have a confirmed receipt before
 Before uploading, the complete rendered description must fit the host's limit - GitHub's 65,536-character body, GitLab's 1,048,576-character description - including escaped prose, attachment links, project text and preserved human words.
 Sizing uses an address of each native receipt's own length without treating it as a receipt or publishing it.
 The publication barrier rereads the committed and pushed head, destination and retained hashes after uploading, and rechecks the final body size in case a person added text during the uploads.
-Raw JSON gateway writes cannot create an own-project PR or replace this task's saved description around that barrier, including percent-encoded paths, trailing slashes and the issues alias.
+Raw JSON gateway writes cannot open the delivery PR or replace this task's saved description around that barrier, including percent-encoded paths, trailing slashes and the issues alias.
+A [declared validation-only opening](#declared-validation-writes) can open a separate PR from a branch outside delivery.
 No setting, repeated publication approval, evidence commit, public-storage fallback or Infinitary-hosted fallback exists.
 An access or validation failure before sending is a failed upload, not an uncertain write.
 An upload's 401 is a sign-in only when the host also refuses the key itself (GitHub's `GET /user`, GitLab's own 401 check); a key it still answers for makes the refusal a permission.
@@ -2417,7 +2418,7 @@ A new request identity cannot repeat the same host, method, path and body while 
 Code clearance, or a diagnostic's own clearance (`docs/delivery-rigor.md`, "Visible validation effects"), and the captain's action-specific approval must both be current; ordinary forge permissions remain separate.
 On a saved-story host, a change-opening POST to the task's own project reaches that execution gate only if it names a recorded effect with `forgeWrite` and `prerequisitePublication: false` and identifies a source branch outside the task's branch, change records and story ledgers.
 The gateway reads GitHub's `head` without an owner prefix, GitLab's `source_branch`, Bitbucket Cloud's `source.branch.name` or Bitbucket Data Center's `fromRef.id`.
-GitLab must name the source in the JSON body alone; a `source_branch` query parameter leaves the opening refused.
+Every host requires the source in the JSON body and an opening path without a query string.
 This route does not record the resulting request as a delivery change or allow updates to guarded descriptions.
 An approved prerequisite publication names the task's own project and branch and uses a draft pull request or merge request where supported.
 On a saved-story host it uses the existing publisher and attachment barrier, carrying the draft flag through the same opening rather than bypassing the story.
