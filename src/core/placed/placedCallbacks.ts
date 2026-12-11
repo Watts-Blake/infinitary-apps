@@ -1,5 +1,6 @@
 import { mkdirSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import { setTimeout as wait } from "node:timers/promises";
 import { HERE } from "@shared/deviceNames";
 import type { InvokeRequest, WorkInvokeChannel } from "@shared/ipc";
 import { withAppToolWords } from "../axi/appToolWords";
@@ -7,14 +8,15 @@ import { type FilePiece, writePiece } from "../files/pieces";
 import { isIntegrationAnswer } from "../integrations";
 import { cardMutationText } from "../orchestrator/cardMutationText";
 import { type AppPaths, crewmateCardPicturesDir, crewmateHandoverDir } from "../paths";
+import { errorText } from "../personal/errorText";
 import { keepContentFile } from "../pi/cardImages";
 import { answersInWords, argumentsOf, isToolChannel, slotOf } from "../session/toolCrossing";
 import { CardRefusedError, type DeclaredCardInput } from "../session/tools";
 import { sha256OfFile } from "../tasks/handoverFiles";
 import type { PlacedBrowserSink, PlacedHost } from "./crewMachines";
-import type { PlacedLedger, ReportReplay } from "./placedLedger";
+import type { CallLine, PlacedLedger } from "./placedLedger";
 import type { PlacedSession } from "./placedSession";
-import type { Placed } from "./placedState";
+import { type Device, heldSession, type Placed } from "./placedState";
 
 /**
  * The callbacks a crewmate's conversation on a computer that runs work asks
@@ -259,43 +261,102 @@ async function answerInWords(
   return answersInWords(channel) ? { text: answer } : answer;
 }
 
+/** Failed discovery leaves the reports unknown, not absent. */
+export function discoverReports(placed: Placed): Promise<void> | undefined {
+  if (placed.replays) return undefined;
+  return placed.ledger.reports(placed.ended).then((reports) => {
+    placed.replays ??= reports;
+  });
+}
+
 /** A turn's reports go to its listener before later events or an idle roster can end it. */
-export function replayReports(session: PlacedSession, placed: Placed): Promise<void> | undefined {
-  if (placed.replaying) return placed.replaying;
-  const pending = placed.replays;
-  const through = placed.through;
-  if (!pending?.some((report) => report.after <= through)) return undefined;
-  placed.replaying = (async () => {
-    if (!(await session.whenHeard())) throw reportSessionGone();
+export function replayReports(
+  session: PlacedSession,
+  placed: Placed,
+  device: Device,
+  log: (line: string) => void,
+  discover = false,
+): Promise<void> | undefined {
+  const contact = device.contact;
+  const current = () =>
+    device.contact === contact && !placed.closed && heldSession(placed) === session;
+  const underway = placed.replaying;
+  if (underway) {
+    if (underway.current()) return underway.done;
+    // A new contact must not inherit the old connection's refusal.
+    const again = () => {
+      if (!current()) throw reportSessionGone();
+      return replayReports(session, placed, device, log, discover);
+    };
+    return underway.done.then(again, again);
+  }
+  const due = (report: { after: number }) => report.after <= placed.through;
+  if (placed.replays ? !placed.replays.some(due) : !discover) return undefined;
+  const retry = <T>(read: () => Promise<T> | T) =>
+    retryReportRead(read, current, (caught) => {
+      // i18n-exempt: a log diagnostic for an unreadable report index or payload
+      log(`could not read ${placed.task}'s kept reports: ${errorText(caught)}`);
+    });
+  const done = (async () => {
+    if (!placed.replays) {
+      await retry(() => discoverReports(placed));
+      if (!current()) throw reportSessionGone();
+    }
+    const pending = placed.replays;
+    if (!pending?.some(due)) return;
+    if (!(await session.whenHeard()) || !current()) throw reportSessionGone();
     let i = 0;
     for (;;) {
-      const report = pending[i];
-      if (!report) return;
-      if (report.after > through) {
+      const replay = pending[i];
+      if (!replay) return;
+      if (!due(replay)) {
         i++;
         continue;
       }
-      // A failed seek leaves this report pending at the same event boundary.
-      await replayReport(session, placed, report);
+      const report = await retry(async () => {
+        const line = await placed.ledger.answered(replay.callId);
+        if (!line?.report) throw new Error("A kept report is missing from its callback log.");
+        return line.report;
+      });
+      if (!current()) throw reportSessionGone();
+      await replayReport(session, report);
       pending.splice(i, 1);
     }
   })().finally(() => {
     placed.replaying = undefined;
   });
-  return placed.replaying;
+  placed.replaying = { done, current };
+  return done;
+}
+
+/** Keep the event request pending; a refusal would stop the worker's outbox until another contact. */
+async function retryReportRead<T>(
+  read: () => Promise<T> | T,
+  current: () => boolean,
+  failed: (error: unknown) => void,
+): Promise<T> {
+  const firstMs = 100;
+  for (let ms = firstMs; current(); ms = Math.min(ms * 2, 5_000)) {
+    try {
+      return await read();
+    } catch (caught) {
+      if (ms === firstMs) failed(caught);
+      await wait(ms, undefined, { ref: false });
+    }
+  }
+  throw reportSessionGone();
 }
 
 function reportSessionGone(): NotHeldHere {
-  // i18n-exempt: a refusal logged by the worker when the home lets go of the session
-  return new NotHeldHere("The placed conversation let go before its report was replayed.");
+  // i18n-exempt: a refusal logged when a session or its connection goes away
+  return new NotHeldHere("The placed conversation or its connection ended before report replay.");
 }
 
-async function replayReport(session: PlacedSession, placed: Placed, replay: ReportReplay) {
-  const line = await placed.ledger.answered(replay.callId);
-  if (!line?.report) throw new Error("A kept report is missing from its callback log.");
-  if (session.letGo) throw reportSessionGone();
+async function replayReport(
+  session: PlacedSession,
+  { text, summary, declared }: NonNullable<CallLine["report"]>,
+) {
   session.followReport();
-  const { text, summary, declared } = line.report;
   try {
     await session.callbacks?.onReport?.(
       text,

@@ -1094,10 +1094,17 @@ export class PlacedSessions implements PlacedWork, CrewMachines {
       placed.said = undefined;
       return false;
     }
-    const replay = replayReports(session, placed);
+    const device = this.device(placed.deviceId);
+    const contact = device.contact;
+    const replay = replayReports(session, placed, device, this.log, true);
     if (replay) {
       await replay;
-      if (placed.said !== said || placed.through !== said.seq || heldSession(placed) !== session)
+      if (
+        device.contact !== contact ||
+        placed.said !== said ||
+        placed.through !== said.seq ||
+        heldSession(placed) !== session
+      )
         return false;
     }
     placed.said = undefined;

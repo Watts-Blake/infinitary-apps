@@ -82,10 +82,10 @@ export type Placed = {
   calling: Map<string, Promise<unknown>>;
   /** One events request at a time, in order. */
   chain: Promise<unknown>;
-  /** Pending reports for an unfinished turn; the home finds them only when it opens a session. */
+  /** Pending reports for an unfinished turn, unknown until the home can read their index. */
   replays?: ReportReplay[];
-  /** The listener, the event lane and a roster's idle answer share one replay attempt. */
-  replaying?: Promise<void>;
+  /** The listener, the event lane and a roster's idle answer share one replay per contact. */
+  replaying?: { done: Promise<void>; current: () => boolean };
   /** It was caught up the last time the lane was let go. */
   released: boolean;
   /** Close was asked of the computer, and answered. */

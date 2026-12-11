@@ -168,79 +168,103 @@ describe("recovery after a work computer quits mid-turn", () => {
     },
   );
 
-  // INA-62: the worker must not hear its turn's end was taken if its report
-  // could not be read. A retry on the same home delivers the report first.
-  it("retries an unreadable report before acknowledging the interrupted turn", async () => {
-    const at = await world();
-    const held = gate();
-    const resumed = gate();
-    const task = "t-retry-report";
-    const text = "The footer contrast check passed.";
-    const requests = api.requests.length;
-    model([
-      { tools: [{ name: "report", args: { text } }] },
-      { held: held.held, text: "Never finished." },
-      { held: resumed.held, text: "The footer is fixed." },
-    ]);
-    let restoreRead = () => {};
-    try {
-      await at.start(task);
-      await expect.poll(() => api.requests.length).toBe(requests + 2);
-      const ledger = new PlacedLedger(crewmatePlacedDir(at.home().paths, task));
-      const ended = ledger.place().ended;
-      await expect.poll(() => ledger.place().kept).toBeGreaterThan(ended);
-      const [report] = await ledger.reports(ended);
-      if (!report) throw new Error("The worker's report was not kept before its restart.");
-      await at.home().drop();
-      await at.stopComputer();
+  // INA-62: an unreadable report neither lets the worker's turn end early
+  // nor strands it waiting for a new connection once the file is readable.
+  it.each(["index", "payload"] as const)(
+    "retries a failed report %s read on the same connection before acknowledging the turn",
+    async (part) => {
+      const at = await world();
+      const held = gate();
+      const resumed = gate();
+      const task = "t-retry-report";
+      const text = "The footer contrast check passed.";
+      const requests = api.requests.length;
+      model([
+        { tools: [{ name: "report", args: { text } }] },
+        { held: held.held, text: "Never finished." },
+        { held: resumed.held, text: "The footer is fixed." },
+      ]);
+      let restoreRead = () => {};
+      let stopWatching = () => {};
+      try {
+        await at.start(task);
+        await expect.poll(() => api.requests.length).toBe(requests + 2);
+        const ledger = new PlacedLedger(crewmatePlacedDir(at.home().paths, task));
+        const ended = ledger.place().ended;
+        await expect.poll(() => ledger.place().kept).toBeGreaterThan(ended);
+        const [report] = await ledger.reports(ended);
+        if (!report) throw new Error("The worker's report was not kept before its restart.");
+        await at.home().drop();
+        await at.stopComputer();
 
-      const fault = new Error("The saved report could not be read from disk.");
-      let endReply: () => Promise<unknown> | undefined = () => undefined;
-      let delivered: () => string[] = () => [];
-      await at.restartHome(undefined, (home) => {
-        const read = PlacedLedger.prototype.answered;
-        const failing = vi.spyOn(PlacedLedger.prototype, "answered").mockImplementation(function (
-          this: PlacedLedger,
-          id,
-        ) {
-          if (this.callsFile === ledger.callsFile && id === report.callId)
-            return Promise.reject(fault);
-          return read.call(this, id);
+        const fault = new Error("The saved report could not be read from disk.");
+        let failures = 0;
+        let contacts = 0;
+        let endReply: () => { seq: number; answer: Promise<unknown> } | undefined = () => undefined;
+        let delivered: () => string[] = () => [];
+        await at.restartHome(undefined, (home) => {
+          stopWatching = home.devices.onWorkDevice(({ deviceId, contact }) => {
+            if (deviceId === at.deviceId && contact === "in-reach") contacts++;
+          });
+          if (part === "index") {
+            const scan = PlacedLedger.prototype.reports;
+            const failing = vi
+              .spyOn(PlacedLedger.prototype, "reports")
+              .mockImplementation(function (this: PlacedLedger, boundary) {
+                if (this.callsFile !== ledger.callsFile) return scan.call(this, boundary);
+                failures++;
+                return Promise.reject(fault);
+              });
+            restoreRead = () => failing.mockRestore();
+          } else {
+            const read = PlacedLedger.prototype.answered;
+            const failing = vi
+              .spyOn(PlacedLedger.prototype, "answered")
+              .mockImplementation(function (this: PlacedLedger, id) {
+                if (this.callsFile !== ledger.callsFile || id !== report.callId)
+                  return read.call(this, id);
+                failures++;
+                return Promise.reject(fault);
+              });
+            restoreRead = () => failing.mockRestore();
+          }
+          const replies = vi.spyOn(home.placed, "answer");
+          endReply = () => {
+            for (const [index, [, channel, body]] of replies.mock.calls.entries()) {
+              if (channel !== "inf:work:events" || !("events" in body) || body.task !== task)
+                continue;
+              const end = body.events.find(({ event }) => event.type === "turn_ended");
+              const result = replies.mock.results[index];
+              if (end && result?.type === "return") return { seq: end.seq, answer: result.value };
+            }
+          };
+          const reports = vi.spyOn(home.supervisor.turns, "recordReportFromSession");
+          delivered = () => reports.mock.calls.map(([, words]) => words);
         });
-        restoreRead = () => failing.mockRestore();
-        const replies = vi.spyOn(home.placed, "answer");
-        endReply = () => {
-          const index = replies.mock.calls.findIndex(
-            ([, channel, body]) =>
-              channel === "inf:work:events" &&
-              "events" in body &&
-              body.task === task &&
-              body.events.some(({ event }) => event.type === "turn_ended"),
-          );
-          const result = replies.mock.results[index];
-          return result?.type === "return" ? result.value : undefined;
-        };
-        const reports = vi.spyOn(home.supervisor.turns, "recordReportFromSession");
-        delivered = () => reports.mock.calls.map(([, words]) => words);
-      });
-      await at.restartComputer();
-      await expect.poll(() => endReply() !== undefined).toBe(true);
-      await expect(endReply()).rejects.toThrow(fault.message);
-      expect(ledger.place().ended).toBe(ended);
-      expect(delivered()).toEqual([]);
+        await at.restartComputer();
+        await expect.poll(() => endReply() !== undefined).toBe(true);
+        // For a failed index, witness a read at the boundary as well as the one before open.
+        await expect.poll(() => failures).toBeGreaterThan(part === "index" ? 1 : 0);
+        expect(ledger.place().ended).toBe(ended);
+        expect(delivered()).toEqual([]);
 
-      restoreRead();
-      await at.restartComputer();
-      await expect.poll(() => ledger.place().ended).toBeGreaterThan(ended);
-      expect(delivered()).toEqual([text]);
-      await expect.poll(() => api.requests.length).toBe(requests + 3);
-      expect(said(api.requests.at(-1))).toContain("Fix the footer.");
-    } finally {
-      restoreRead();
-      held.open();
-      resumed.open();
-    }
-  });
+        restoreRead();
+        const end = endReply();
+        if (!end) throw new Error("The worker did not send its interrupted turn's end.");
+        await expect(end.answer).resolves.toMatchObject({ kept: end.seq });
+        expect(ledger.place().ended).toBe(end.seq);
+        expect(delivered()).toEqual([text]);
+        await expect.poll(() => api.requests.length).toBe(requests + 3);
+        expect(said(api.requests.at(-1))).toContain("Fix the footer.");
+        expect(contacts).toBe(1);
+      } finally {
+        stopWatching();
+        restoreRead();
+        held.open();
+        resumed.open();
+      }
+    },
+  );
 });
 
 // A model that left every level (docs/helper.md, "A model that left every

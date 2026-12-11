@@ -1,11 +1,18 @@
 import { HERE } from "@shared/deviceNames";
 import type { InvokeRequest, InvokeResponse, WorkInvokeChannel } from "@shared/ipc";
 import type { PlacedEventRecord } from "@shared/work";
+import { DeviceOutOfReachError } from "../connection/connection";
 import { errorText } from "../personal/errorText";
 import type { SecretUsesElsewhere } from "../session/tools";
 import { TaskService } from "../tasks/taskService";
 import type { PlacedHost } from "./crewMachines";
-import { answerCall, type CallbackReach, NotHeldHere, replayReports } from "./placedCallbacks";
+import {
+  answerCall,
+  type CallbackReach,
+  discoverReports,
+  NotHeldHere,
+  replayReports,
+} from "./placedCallbacks";
 import { keepsCallAnswer, reportOf } from "./placedLedger";
 import { metCutOff, type PlacedSession } from "./placedSession";
 import type { PlacedSessionsOptions } from "./placedSessions";
@@ -157,7 +164,9 @@ export class PlacedRequests {
     const placed = this.reach.load(asked.task, deviceId);
     if (channel === "inf:work:events") {
       const { events } = request as InvokeRequest<"inf:work:events">[0];
-      const run = placed.chain.then(() => this.events(placed, events));
+      const device = this.reach.device(deviceId);
+      const contact = device.contact;
+      const run = placed.chain.then(() => this.events(placed, events, device, contact));
       placed.chain = run.catch(() => undefined);
       return run as Promise<InvokeResponse<C>>;
     }
@@ -196,6 +205,11 @@ export class PlacedRequests {
       if (kept) {
         if (kept.error !== undefined) throw new Error(kept.error);
         return kept.answer;
+      }
+      // Discover old reports before taking a new one, or a late scan could replay it too.
+      if (channel === "inf:work:report" && !placed.replays) {
+        await discoverReports(placed);
+        checkTask();
       }
     }
     let answer: unknown;
@@ -269,15 +283,22 @@ export class PlacedRequests {
   private async events(
     placed: Placed,
     records: readonly PlacedEventRecord[],
+    device: Device,
+    contact: number,
   ): Promise<{ through: number; kept: number }> {
+    if (device.contact !== contact) throw new DeviceOutOfReachError();
     if (
       !records.some((record) => record.seq > placed.through) &&
       !placed.replays?.some((report) => report.after <= placed.through)
     )
       return { through: placed.through, kept: placed.kept };
     const session = await this.live(placed);
+    const replay = (discover?: boolean) => {
+      if (device.contact !== contact) throw new DeviceOutOfReachError();
+      return replayReports(session, placed, device, this.reach.log, discover);
+    };
     // A repeated batch can have no new events but still owe the report at `through`.
-    const pending = replayReports(session, placed);
+    const pending = replay();
     if (pending) {
       await pending;
       await this.reach.settleSaid(placed);
@@ -288,7 +309,7 @@ export class PlacedRequests {
         if (record.seq <= placed.through) continue;
         // A gap: the computer sends on from the number after `through`.
         if (record.seq !== placed.through + 1) break;
-        await this.take(placed, session, record);
+        await this.take(placed, session, record, replay);
       }
       if (!placed.released) this.reach.release(placed.deviceId);
     } finally {
@@ -299,11 +320,22 @@ export class PlacedRequests {
     return { through: placed.through, kept: placed.kept };
   }
 
-  private async take(placed: Placed, session: PlacedSession, { event, seq }: PlacedEventRecord) {
+  private async take(
+    placed: Placed,
+    session: PlacedSession,
+    { event, seq }: PlacedEventRecord,
+    replay: (discover?: boolean) => Promise<void> | undefined,
+  ) {
+    const type = event.type;
+    // A log read must not stop a worker catching up on a running turn, but
+    // its end cannot pass a report the home has not been able to discover.
+    if (type === "turn_end" || type === "turn_ended" || type === "continuation_ended") {
+      const pending = replay(true);
+      if (pending) await pending;
+    }
     // The computer's sign-ins must be current before the cut-off holds the turn here.
     if (metCutOff(event))
       await this.options.refreshSignIns?.(placed.deviceId).catch(() => undefined);
-    const type = event.type;
     if (type === "tool_start") placed.openCalls.add(event.callId);
     else if (type === "tool_end") {
       placed.openCalls.delete(event.callId);
@@ -335,8 +367,8 @@ export class PlacedRequests {
       type === "continuation_ended"
     )
       placed.record.duringTurn();
-    const replay = replayReports(session, placed);
-    if (replay) await replay;
+    const pending = replay();
+    if (pending) await pending;
     await this.reach.settleSaid(placed);
   }
 

@@ -24,7 +24,7 @@ import {
   REATTACH_ONLY_OPEN,
 } from "./crewMachines";
 import type { PersonalSync } from "./personalSync";
-import { replayReports } from "./placedCallbacks";
+import { discoverReports, replayReports } from "./placedCallbacks";
 import type { PlacedCopies } from "./placedCopies";
 import { PlacedSession } from "./placedSession";
 import type { PlacedSessionsOptions } from "./placedSessions";
@@ -161,10 +161,10 @@ export class PlacedOpens {
       );
     // Once that computer answers, retention must find an open still guarded
     // or a session held here. Scan before sending the order so no scan waits in between.
-    if (!placed.replays) {
-      const reports = await placed.ledger.reports(placed.ended);
-      placed.replays ??= reports;
-    }
+    await discoverReports(placed)?.catch((caught: unknown) => {
+      // i18n-exempt: log failed report discovery without refusing a worker's open
+      this.reach.log(`could not find ${task}'s kept reports: ${errorText(caught)}`);
+    });
     const outcome = await this.askOpen(
       deviceId,
       task,
@@ -294,7 +294,7 @@ export class PlacedOpens {
     if (there?.state?.sessionId === state.sessionId)
       session.adopt({ ...there, state }, there.seq >= placed.through);
     // An unreadable report stays pending for the next catch-up rather than belonging to no turn.
-    void replayReports(session, placed)?.catch((caught: unknown) => {
+    void replayReports(session, placed, device, this.reach.log)?.catch((caught: unknown) => {
       // i18n-exempt: a diagnostic log line, never shown in the window
       this.reach.log(`could not replay ${task}'s kept reports: ${errorText(caught)}`);
     });
