@@ -198,22 +198,31 @@ describe("recovery after a work computer quits mid-turn", () => {
         await at.stopComputer();
 
         const fault = new Error("The saved report could not be read from disk.");
-        let failures = 0;
+        let recoveryReadFailed = false;
         let contacts = 0;
-        let endReply: () => { seq: number; answer: Promise<unknown> } | undefined = () => undefined;
+        let endReply: () =>
+          | { seq: number; answer: Promise<unknown>; settled: boolean }
+          | undefined = () => undefined;
         let delivered: () => string[] = () => [];
         await at.restartHome(undefined, (home) => {
           stopWatching = home.devices.onWorkDevice(({ deviceId, contact }) => {
             if (deviceId === at.deviceId && contact === "in-reach") contacts++;
           });
+          const openings = vi.spyOn(home.supervisor.sessions, "resumeTask");
+          const failRead = () => {
+            // A reattach probe and its fallback open can both scan before recovery starts.
+            recoveryReadFailed ||=
+              endReply() !== undefined &&
+              openings.mock.settledResults.some(({ type }) => type === "fulfilled");
+            return Promise.reject(fault);
+          };
           if (part === "index") {
             const scan = PlacedLedger.prototype.reports;
             const failing = vi
               .spyOn(PlacedLedger.prototype, "reports")
               .mockImplementation(function (this: PlacedLedger, boundary) {
                 if (this.callsFile !== ledger.callsFile) return scan.call(this, boundary);
-                failures++;
-                return Promise.reject(fault);
+                return failRead();
               });
             restoreRead = () => failing.mockRestore();
           } else {
@@ -223,8 +232,7 @@ describe("recovery after a work computer quits mid-turn", () => {
               .mockImplementation(function (this: PlacedLedger, id) {
                 if (this.callsFile !== ledger.callsFile || id !== report.callId)
                   return read.call(this, id);
-                failures++;
-                return Promise.reject(fault);
+                return failRead();
               });
             restoreRead = () => failing.mockRestore();
           }
@@ -235,28 +243,50 @@ describe("recovery after a work computer quits mid-turn", () => {
                 continue;
               const end = body.events.find(({ event }) => event.type === "turn_ended");
               const result = replies.mock.results[index];
-              if (end && result?.type === "return") return { seq: end.seq, answer: result.value };
+              const settlement = replies.mock.settledResults[index]?.type;
+              if (end && result?.type === "return")
+                return {
+                  seq: end.seq,
+                  answer: result.value,
+                  settled: settlement === "fulfilled" || settlement === "rejected",
+                };
             }
           };
           const reports = vi.spyOn(home.supervisor.turns, "recordReportFromSession");
           delivered = () => reports.mock.calls.map(([, words]) => words);
         });
         await at.restartComputer();
-        await expect.poll(() => endReply() !== undefined).toBe(true);
-        // For a failed index, witness a read at the boundary as well as the one before open.
-        await expect.poll(() => failures).toBeGreaterThan(part === "index" ? 1 : 0);
-        expect(ledger.place().ended).toBe(ended);
+        // If the request ends early, read its actual reply instead of waiting for another scan.
+        await expect
+          .poll(
+            () => {
+              const end = endReply();
+              return end !== undefined && (recoveryReadFailed || end.settled);
+            },
+            { timeout: 5_000, message: "The interrupted turn reaches report recovery" },
+          )
+          .toBe(true);
+        const end = endReply();
+        if (!end) throw new Error("The worker did not send its interrupted turn's end.");
+        const before = ledger.place();
+        expect(before.ended).toBe(ended);
         expect(delivered()).toEqual([]);
 
         restoreRead();
-        const end = endReply();
-        if (!end) throw new Error("The worker did not send its interrupted turn's end.");
         await expect(end.answer).resolves.toMatchObject({ kept: end.seq });
-        expect(ledger.place().ended).toBe(end.seq);
-        expect(delivered()).toEqual([text]);
+        expect(end.settled).toBe(false);
+        expect(recoveryReadFailed).toBe(true);
+        const checkpoint = ledger.place();
+        expect(checkpoint.ended).toBe(end.seq);
+        const reports = delivered();
+        expect(reports).toEqual([text]);
         await expect.poll(() => api.requests.length).toBe(requests + 3);
         expect(said(api.requests.at(-1))).toContain("Fix the footer.");
         expect(contacts).toBe(1);
+        console.info(
+          "Same-connection report recovery",
+          JSON.stringify({ part, before, checkpoint, reportCount: reports.length, contacts }),
+        );
       } finally {
         stopWatching();
         restoreRead();
