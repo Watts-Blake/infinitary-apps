@@ -164,8 +164,7 @@ export class PlacedSession implements ModelSession {
   private unreadPrompt = false;
   /** Orders the computer could not be reached for, asked again in order once it is back. */
   private waiting: Waiting[] = [];
-  /** What runs once its first listener heard what it said before. */
-  private afterHeard: (() => void)[] = [];
+  private readonly afterHeard: ((heard: boolean) => void)[] = [];
   /** Steers asked and not answered yet: a turn's end waits for them. */
   private readonly steering = new Set<Promise<unknown>>();
 
@@ -237,8 +236,7 @@ export class PlacedSession implements ModelSession {
     const unheard = this.unheard;
     this.unheard = [];
     for (const event of unheard) listener(event);
-    const after = this.afterHeard.splice(0);
-    for (const run of after) run();
+    for (const resolve of this.afterHeard.splice(0)) resolve(true);
     return () => {
       this.listeners.delete(listener);
     };
@@ -428,6 +426,7 @@ export class PlacedSession implements ModelSession {
     this.listeners.clear();
     this.unheard = [];
     this.link.released(this);
+    for (const resolve of this.afterHeard.splice(0)) resolve(false);
     // Whoever waits on a turn here stops waiting; the turn goes on there.
     for (const asked of this.prompts.values()) asked.resolve(undefined);
     this.prompts.clear();
@@ -529,10 +528,11 @@ export class PlacedSession implements ModelSession {
     this.renewal = state.renewal;
   }
 
-  /** Runs once someone listens and has heard what it said before: now, if someone does. */
-  onceHeard(run: () => void): void {
-    if (this.listeners.size > 0) run();
-    else this.afterHeard.push(run);
+  /** Reports wait for earlier events to reach the listener, or leave with this session. */
+  async whenHeard(): Promise<boolean> {
+    if (this.disposed) return false;
+    if (this.listeners.size > 0) return true;
+    return new Promise((resolve) => this.afterHeard.push(resolve));
   }
 
   /**

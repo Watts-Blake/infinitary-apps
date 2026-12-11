@@ -49,7 +49,7 @@ import {
 } from "./crewMachines";
 import { type HomePersonal, PersonalSync } from "./personalSync";
 import { accountKey, PlacedAccounts, type PlacedAccountsOptions } from "./placedAccounts";
-import type { CallbackReach } from "./placedCallbacks";
+import { type CallbackReach, replayReports } from "./placedCallbacks";
 import { PlacedCloses } from "./placedCloses";
 import { PlacedCopies, type PlacedCopiesOptions, type PlacedCopy } from "./placedCopies";
 import { PlacedLedger } from "./placedLedger";
@@ -81,9 +81,9 @@ import type { WorkDevices } from "./workDevices";
  *   runs there, with the crewmate's tools, and this Mac drives it by orders.
  * - **Work requests.** What the computer asks about a task it holds for this
  *   home (`answer`): each tool callback is done here exactly as for a
- *   crewmate of this Mac, by the callbacks its session was opened with, and
- *   its answer is kept in `crewmates/<task>/placed/calls.jsonl` before it is
- *   returned, so a callback asked again after a drop is answered from there.
+ *   crewmate of this Mac, by the callbacks its session was opened with. A
+ *   durable answer is kept in `crewmates/<task>/placed/calls.jsonl` before
+ *   it is returned; repeatable task queries read the current record instead.
  *   The numbered events are taken in order once each, and the newest the
  *   home keeps for good is saved in `crewmates/<task>/placed/state.json` at
  *   every model turn's end. A request about a task this Mac does not record
@@ -1089,10 +1089,18 @@ export class PlacedSessions implements PlacedWork, CrewMachines {
   private async settleSaid(placed: Placed): Promise<boolean> {
     const said = placed.said;
     if (!said || placed.through < said.seq) return false;
-    placed.said = undefined;
-    if (said.working || placed.through > said.seq) return false;
     const session = heldSession(placed);
-    if (!session) return false;
+    if (said.working || placed.through > said.seq || !session) {
+      placed.said = undefined;
+      return false;
+    }
+    const replay = replayReports(session, placed);
+    if (replay) {
+      await replay;
+      if (placed.said !== said || placed.through !== said.seq || heldSession(placed) !== session)
+        return false;
+    }
+    placed.said = undefined;
     const following = session.isStreaming();
     if (following) await session.endedThere();
     // Nothing runs there with every event in: an open owed goes now.

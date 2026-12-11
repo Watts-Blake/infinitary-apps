@@ -167,6 +167,80 @@ describe("recovery after a work computer quits mid-turn", () => {
       }
     },
   );
+
+  // INA-62: the worker must not hear its turn's end was taken if its report
+  // could not be read. A retry on the same home delivers the report first.
+  it("retries an unreadable report before acknowledging the interrupted turn", async () => {
+    const at = await world();
+    const held = gate();
+    const resumed = gate();
+    const task = "t-retry-report";
+    const text = "The footer contrast check passed.";
+    const requests = api.requests.length;
+    model([
+      { tools: [{ name: "report", args: { text } }] },
+      { held: held.held, text: "Never finished." },
+      { held: resumed.held, text: "The footer is fixed." },
+    ]);
+    let restoreRead = () => {};
+    try {
+      await at.start(task);
+      await expect.poll(() => api.requests.length).toBe(requests + 2);
+      const ledger = new PlacedLedger(crewmatePlacedDir(at.home().paths, task));
+      const ended = ledger.place().ended;
+      await expect.poll(() => ledger.place().kept).toBeGreaterThan(ended);
+      const [report] = await ledger.reports(ended);
+      if (!report) throw new Error("The worker's report was not kept before its restart.");
+      await at.home().drop();
+      await at.stopComputer();
+
+      const fault = new Error("The saved report could not be read from disk.");
+      let endReply: () => Promise<unknown> | undefined = () => undefined;
+      let delivered: () => string[] = () => [];
+      await at.restartHome(undefined, (home) => {
+        const read = PlacedLedger.prototype.answered;
+        const failing = vi.spyOn(PlacedLedger.prototype, "answered").mockImplementation(function (
+          this: PlacedLedger,
+          id,
+        ) {
+          if (this.callsFile === ledger.callsFile && id === report.callId)
+            return Promise.reject(fault);
+          return read.call(this, id);
+        });
+        restoreRead = () => failing.mockRestore();
+        const replies = vi.spyOn(home.placed, "answer");
+        endReply = () => {
+          const index = replies.mock.calls.findIndex(
+            ([, channel, body]) =>
+              channel === "inf:work:events" &&
+              body.task === task &&
+              "events" in body &&
+              body.events.some(({ event }) => event.type === "turn_ended"),
+          );
+          const result = replies.mock.results[index];
+          return result?.type === "return" ? result.value : undefined;
+        };
+        const reports = vi.spyOn(home.supervisor.turns, "recordReportFromSession");
+        delivered = () => reports.mock.calls.map(([, words]) => words);
+      });
+      await at.restartComputer();
+      await expect.poll(() => endReply() !== undefined).toBe(true);
+      await expect(endReply()).rejects.toThrow(fault.message);
+      expect(ledger.place().ended).toBe(ended);
+      expect(delivered()).toEqual([]);
+
+      restoreRead();
+      await at.restartComputer();
+      await expect.poll(() => ledger.place().ended).toBeGreaterThan(ended);
+      expect(delivered()).toEqual([text]);
+      await expect.poll(() => api.requests.length).toBe(requests + 3);
+      expect(said(api.requests.at(-1))).toContain("Fix the footer.");
+    } finally {
+      restoreRead();
+      held.open();
+      resumed.open();
+    }
+  });
 });
 
 // A model that left every level (docs/helper.md, "A model that left every
@@ -1503,6 +1577,45 @@ describe("reopening after a work computer restarts, when the task's model left e
     expect(sent.map((request) => said(request).includes("Carry on."))).toEqual([true]);
     expect(said(sent[0])).not.toContain(SECRET);
     expect(filesHolding(here, SECRET)).toEqual([]);
+  });
+
+  // INA-62: scanning the saved reports must not leave an answered open
+  // unprotected from an older computer's close-and-clean pass.
+  it("reads reports before asking an older computer to open its conversation", async () => {
+    const older = CONTRACT_CHANGES.names.filter((name) => name !== "reattach-only-open");
+    const at = await world(undefined, { changes: older });
+    const task = "t-scanning-open";
+    model([{ text: `Read: ${fenced(SECRET, OLD_READ)}` }, { text: "Carried on." }]);
+    await at.start(task);
+    await expect.poll(() => at.home().tasks.get(task)?.activity).toBe("idle");
+    await at.restartHome();
+    await at.inReach(task);
+    const home = at.home();
+    const read = PlacedLedger.prototype.reports;
+    const held = gate();
+    const reads = vi.spyOn(PlacedLedger.prototype, "reports").mockImplementation(async function (
+      this: PlacedLedger,
+      ended,
+    ) {
+      if (this.callsFile === join(crewmatePlacedDir(home.paths, task), "calls.jsonl"))
+        await held.held;
+      return read.call(this, ended);
+    });
+    const asked = recordAsks(home);
+    const record = home.tasks.get(task);
+    if (!record) throw new Error("no task record");
+    const steering = home.supervisor.steer.steerCrewmate(task, "Carry on.", "captain");
+    try {
+      await expect.poll(() => reads.mock.calls.length).toBe(1);
+      expect(asked.map(({ channel }) => channel)).not.toContain("inf:session:open");
+      expect(await home.placed.deleteOutside(record, DUE)).toBe("changed");
+    } finally {
+      held.open();
+      reads.mockRestore();
+      await steering;
+    }
+    await expect.poll(() => home.tasks.get(task)?.outcome).toBe("Carried on.");
+    expect(said(api.requests.at(-1))).not.toContain(SECRET);
   });
 
   // INF-5438 round 19 and 20 findings: that computer answered the open of a

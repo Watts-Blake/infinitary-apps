@@ -7,13 +7,12 @@ import { type FilePiece, writePiece } from "../files/pieces";
 import { isIntegrationAnswer } from "../integrations";
 import { cardMutationText } from "../orchestrator/cardMutationText";
 import { type AppPaths, crewmateCardPicturesDir, crewmateHandoverDir } from "../paths";
-import { errorText } from "../personal/errorText";
 import { keepContentFile } from "../pi/cardImages";
 import { answersInWords, argumentsOf, isToolChannel, slotOf } from "../session/toolCrossing";
 import { CardRefusedError, type DeclaredCardInput } from "../session/tools";
 import { sha256OfFile } from "../tasks/handoverFiles";
 import type { PlacedBrowserSink, PlacedHost } from "./crewMachines";
-import type { CallLine, PlacedLedger, ReportReplay } from "./placedLedger";
+import type { PlacedLedger, ReportReplay } from "./placedLedger";
 import type { PlacedSession } from "./placedSession";
 import type { Placed } from "./placedState";
 
@@ -260,22 +259,40 @@ async function answerInWords(
   return answersInWords(channel) ? { text: answer } : answer;
 }
 
-/** A report a turn gave before this Mac restarted, given to the turn this Mac follows now. */
-export async function replayReport(
-  session: PlacedSession,
-  placed: Placed,
-  replay: ReportReplay,
-  log: (line: string) => void,
-): Promise<void> {
-  let line: CallLine | undefined;
-  try {
-    line = await placed.ledger.answered(replay.callId);
-  } catch (caught) {
-    // i18n-exempt: a diagnostic log line, never shown in the window
-    log(`could not read ${placed.task}'s kept answers: ${errorText(caught)}`);
-    return;
-  }
-  if (!line?.report) return;
+/** A turn's reports go to its listener before later events or an idle roster can end it. */
+export function replayReports(session: PlacedSession, placed: Placed): Promise<void> | undefined {
+  if (placed.replaying) return placed.replaying;
+  const pending = placed.replays;
+  const through = placed.through;
+  if (!pending?.some((report) => report.after <= through)) return undefined;
+  placed.replaying = (async () => {
+    if (!(await session.whenHeard())) throw reportSessionGone();
+    let i = 0;
+    for (;;) {
+      const report = pending[i];
+      if (!report) return;
+      if (report.after > through) {
+        i++;
+        continue;
+      }
+      // A failed seek leaves this report pending at the same event boundary.
+      await replayReport(session, placed, report);
+      pending.splice(i, 1);
+    }
+  })().finally(() => {
+    placed.replaying = undefined;
+  });
+  return placed.replaying;
+}
+
+function reportSessionGone(): NotHeldHere {
+  return new NotHeldHere("The placed conversation let go before its report was replayed.");
+}
+
+async function replayReport(session: PlacedSession, placed: Placed, replay: ReportReplay) {
+  const line = await placed.ledger.answered(replay.callId);
+  if (!line?.report) throw new Error("A kept report is missing from its callback log.");
+  if (session.letGo) throw reportSessionGone();
   session.followReport();
   const { text, summary, declared } = line.report;
   try {

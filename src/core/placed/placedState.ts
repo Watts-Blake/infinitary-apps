@@ -77,14 +77,14 @@ export type Placed = {
    * for: true once that computer confirmed the conversation open.
    */
   reopening: Promise<boolean> | undefined;
-  /** What the home keeps of it: each callback's answer, each change begun, its place. */
+  /** The task's place, changes begun and durable answers; a task query is answered afresh. */
   readonly ledger: PlacedLedger;
   calling: Map<string, Promise<unknown>>;
   /** One events request at a time, in order. */
   chain: Promise<unknown>;
-  /** Reports to give back to an unfinished turn; not looked up until a session opens. */
+  /** Pending reports for an unfinished turn; the home finds them only when it opens a session. */
   replays?: ReportReplay[];
-  /** The existing event lane waits for adopting report callbacks to commit. */
+  /** The listener, the event lane and a roster's idle answer share one replay attempt. */
   replaying?: Promise<void>;
   /** It was caught up the last time the lane was let go. */
   released: boolean;

@@ -24,7 +24,7 @@ import {
   REATTACH_ONLY_OPEN,
 } from "./crewMachines";
 import type { PersonalSync } from "./personalSync";
-import { replayReport } from "./placedCallbacks";
+import { replayReports } from "./placedCallbacks";
 import type { PlacedCopies } from "./placedCopies";
 import { PlacedSession } from "./placedSession";
 import type { PlacedSessionsOptions } from "./placedSessions";
@@ -159,6 +159,12 @@ export class PlacedOpens {
         this.reach.nameOf(deviceId),
         this.reach.listsChange(deviceId, FRESH_OPEN),
       );
+    // Once that computer answers, retention must find an open still guarded
+    // or a session held here. Scan before sending the order so no scan waits in between.
+    if (!placed.replays) {
+      const reports = await placed.ledger.reports(placed.ended);
+      placed.replays ??= reports;
+    }
     const outcome = await this.askOpen(
       deviceId,
       task,
@@ -166,14 +172,6 @@ export class PlacedOpens {
     );
     if ("notOpened" in outcome) throw new NothingOpenedThere(outcome.notOpened, outcome.leftOut);
     if (!("state" in outcome)) throw new NeedsNewConversation(task);
-    if (!placed.replays) {
-      const replays = await placed.ledger.reports(placed.ended).catch((caught: unknown) => {
-        // i18n-exempt: a diagnostic log line, never shown in the window
-        this.reach.log(`could not read ${task}'s kept answers: ${errorText(caught)}`);
-        return [];
-      });
-      placed.replays ??= replays;
-    }
     const { state } = outcome;
     placed.reopening = undefined;
     const recordDir = spec.shape.record.dir;
@@ -295,15 +293,11 @@ export class PlacedOpens {
     const there = device.roster?.tasks.get(task);
     if (there?.state?.sessionId === state.sessionId)
       session.adopt({ ...there, state }, there.seq >= placed.through);
-    // A report its turn already gave before this Mac restarted, once its owner listens.
-    const replays = placed.replays.filter((replay) => replay.after <= placed.through);
-    placed.replays = placed.replays.filter((replay) => replay.after > placed.through);
-    if (replays.length > 0)
-      session.onceHeard(() => {
-        placed.replaying = (async () => {
-          for (const replay of replays) await replayReport(session, placed, replay, this.reach.log);
-        })();
-      });
+    // An unreadable report stays pending for the next catch-up rather than belonging to no turn.
+    void replayReports(session, placed)?.catch((caught: unknown) => {
+      // i18n-exempt: a diagnostic log line, never shown in the window
+      this.reach.log(`could not replay ${task}'s kept reports: ${errorText(caught)}`);
+    });
     return session;
   }
 

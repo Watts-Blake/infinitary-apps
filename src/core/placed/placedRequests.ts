@@ -5,7 +5,7 @@ import { errorText } from "../personal/errorText";
 import type { SecretUsesElsewhere } from "../session/tools";
 import { TaskService } from "../tasks/taskService";
 import type { PlacedHost } from "./crewMachines";
-import { answerCall, type CallbackReach, NotHeldHere, replayReport } from "./placedCallbacks";
+import { answerCall, type CallbackReach, NotHeldHere, replayReports } from "./placedCallbacks";
 import { keepsCallAnswer, reportOf } from "./placedLedger";
 import { metCutOff, type PlacedSession } from "./placedSession";
 import type { PlacedSessionsOptions } from "./placedSessions";
@@ -270,64 +270,74 @@ export class PlacedRequests {
     placed: Placed,
     records: readonly PlacedEventRecord[],
   ): Promise<{ through: number; kept: number }> {
-    if (!records.some((record) => record.seq > placed.through))
+    if (
+      !records.some((record) => record.seq > placed.through) &&
+      !placed.replays?.some((report) => report.after <= placed.through)
+    )
       return { through: placed.through, kept: placed.kept };
     const session = await this.live(placed);
-    await placed.replaying;
-    const keptBefore = placed.kept;
-    for (const record of records) {
-      if (record.seq <= placed.through) continue;
-      // A gap: the computer sends on from the number after `through`.
-      if (record.seq !== placed.through + 1) break;
-      // A cut-off the turn met there is that computer's own to record, and it
-      // says so with its sign-ins: heard first, so the turn ends here held.
-      if (metCutOff(record.event))
-        await this.options.refreshSignIns?.(placed.deviceId).catch(() => undefined);
-      const event = record.event;
-      const type = event.type;
-      if (type === "tool_start") placed.openCalls.add(event.callId);
-      else if (type === "tool_end") {
-        placed.openCalls.delete(event.callId);
-        placed.endedCalls.add(event.callId);
-      } else if (
-        type === "turn_end" ||
-        type === "turn_ended" ||
-        type === "turn_failed" ||
-        type === "continuation_ended"
-      ) {
-        placed.openCalls.clear();
-        placed.endedCalls.clear();
-        // A continuation still needs its final tail, even when its client exited.
-        if (type !== "continuation_ended") placed.record.cancelLive();
-      }
-      await session.take(event);
-      placed.through = record.seq;
+    // A repeated batch can have no new events but still owe the report at `through`.
+    const pending = replayReports(session, placed);
+    if (pending) {
+      await pending;
       await this.reach.settleSaid(placed);
-      if (type === "turn_ended" || type === "continuation_ended") this.reach.reopenIfOwed(placed);
-      if (
-        type === "request_started" ||
-        type === "tool_start" ||
-        type === "tool_end" ||
-        type === "turn_end" ||
-        type === "continuation_ended"
-      )
-        placed.record.duringTurn();
-      if (type === "turn_end" || type === "turn_ended") {
-        placed.kept = placed.through;
-        if (type === "turn_ended") {
-          placed.ended = placed.through;
-          placed.replays = [];
-        }
-        this.writeKept(placed);
-      }
-      for (const replay of placed.replays ?? [])
-        if (replay.after === placed.through)
-          await replayReport(session, placed, replay, this.reach.log);
     }
-    if (!placed.released) this.reach.release(placed.deviceId);
-    // What the computer forgets once told it was kept is in every copy in reach first.
-    if (placed.kept > keptBefore) await this.options.beforeKept?.();
+    const keptBefore = placed.kept;
+    try {
+      for (const record of records) {
+        if (record.seq <= placed.through) continue;
+        // A gap: the computer sends on from the number after `through`.
+        if (record.seq !== placed.through + 1) break;
+        await this.take(placed, session, record);
+      }
+      if (!placed.released) this.reach.release(placed.deviceId);
+    } finally {
+      // Even if a later report cannot be read, a checkpoint the next batch can
+      // acknowledge must be in every copy in reach before we leave this batch.
+      if (placed.kept > keptBefore) await this.options.beforeKept?.();
+    }
     return { through: placed.through, kept: placed.kept };
+  }
+
+  private async take(placed: Placed, session: PlacedSession, { event, seq }: PlacedEventRecord) {
+    // The computer's sign-ins must be current before the cut-off holds the turn here.
+    if (metCutOff(event))
+      await this.options.refreshSignIns?.(placed.deviceId).catch(() => undefined);
+    const type = event.type;
+    if (type === "tool_start") placed.openCalls.add(event.callId);
+    else if (type === "tool_end") {
+      placed.openCalls.delete(event.callId);
+      placed.endedCalls.add(event.callId);
+    } else if (
+      type === "turn_end" ||
+      type === "turn_ended" ||
+      type === "turn_failed" ||
+      type === "continuation_ended"
+    ) {
+      placed.openCalls.clear();
+      placed.endedCalls.clear();
+      // A continuation still needs its final tail, even when its client exited.
+      if (type !== "continuation_ended") placed.record.cancelLive();
+    }
+    await session.take(event);
+    placed.through = seq;
+    if (type === "turn_end" || type === "turn_ended") {
+      placed.kept = seq;
+      if (type === "turn_ended") placed.ended = seq;
+      this.writeKept(placed);
+    }
+    if (type === "turn_ended" || type === "continuation_ended") this.reach.reopenIfOwed(placed);
+    if (
+      type === "request_started" ||
+      type === "tool_start" ||
+      type === "tool_end" ||
+      type === "turn_end" ||
+      type === "continuation_ended"
+    )
+      placed.record.duringTurn();
+    const replay = replayReports(session, placed);
+    if (replay) await replay;
+    await this.reach.settleSaid(placed);
   }
 
   /**

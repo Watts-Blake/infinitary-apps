@@ -897,7 +897,9 @@ Its parts sit beside it in `src/core/placed/`: what the crew reads of the comput
   The home does not open that log to read a task's place or reconcile a closed task.
   When an open conversation needs durable answers or unfinished reports, the home reads the log in chunks, keeps only byte offsets and report positions, and reads each referenced answer or report on demand.
   A `tasks` read does not add to or look up answers in the log, including task reads saved by older versions; concurrent copies of a call still share one in-flight answer.
+  A retry syncs any bytes a failed append may have written before returning an answer from them.
   An unreadable durable log refuses callbacks that need it, so nothing is done again or kept over the answers it holds.
+  The home waits to acknowledge the end of a turn until it has replayed that turn's saved reports. If a report cannot be read, the next catch-up tries it again.
   A computer that runs work sends a project font only to a home on protocol 8.9 or later (`CARD_TYPEFACES_SINCE`); to an older home it refuses the card itself, in words saying to draw the preview in the app's own typefaces until the home is updated.
   It sends a card's data file home before the card that names it (`docs/card-authoring.md`, "Data by reference").
   A card picture's bytes are kept where this Mac's cards show their pictures from, and so is a project font's, only under the task's own id; a demo recording's pieces are written into a partial file there that becomes the recording only with its last piece, and a job's end reaches the task's lane as a local job's does.

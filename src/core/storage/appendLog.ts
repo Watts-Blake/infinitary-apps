@@ -28,6 +28,8 @@ export type LogSpan = { offset: number; length: number };
  *   is one a power loss keeps too.
  */
 export class AppendLog {
+  private needsSync = false;
+
   constructor(
     readonly file: string,
     /** The file's permissions when this log creates it. */
@@ -58,6 +60,7 @@ export class AppendLog {
     parse: (value: unknown) => T | undefined,
     visit: (value: T, span: LogSpan) => void,
   ): Promise<void> {
+    this.syncFailedAppend();
     const file = await open(this.file, "r").catch((error: NodeJS.ErrnoException) => {
       if (error.code === "ENOENT") return undefined;
       throw error;
@@ -118,9 +121,23 @@ export class AppendLog {
       const size = fstatSync(fd).size;
       const prefix = endsCut(fd, size) ? "\n" : "";
       const line = JSON.stringify(value);
+      this.needsSync = true;
       writeFileSync(fd, `${prefix}${line}\n`);
       fsyncSync(fd);
+      this.needsSync = false;
       return { offset: size + prefix.length, length: Buffer.byteLength(line) };
+    } finally {
+      closeSync(fd);
+    }
+  }
+
+  /** A failed append can leave a complete line in the kernel's cache. */
+  private syncFailedAppend(): void {
+    if (!this.needsSync) return;
+    const fd = openSync(this.file, "r+");
+    try {
+      fsyncSync(fd);
+      this.needsSync = false;
     } finally {
       closeSync(fd);
     }

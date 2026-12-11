@@ -1,11 +1,21 @@
-import { chmodSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
+import {
+  chmodSync,
+  fsyncSync,
+  mkdirSync,
+  readFileSync,
+  renameSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import { join } from "node:path";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { scratchDir } from "../../../tests/helpers/scratchDirs";
 import { appPathsFor, crewmatePlacedDir } from "../paths";
 import { type CallLine, PlacedLedger } from "./placedLedger";
 import { loadPlaced } from "./placedState";
 import { WorkDevices } from "./workDevices";
+
+vi.mock("node:fs", { spy: true });
 
 const progress: CallLine = {
   callId: "progress-kept",
@@ -35,6 +45,30 @@ describe("a placed task's kept answers", () => {
     await ledger.keep(progress);
     await expect(ledger.answered(progress.callId)).resolves.toEqual(progress);
     await expect(new PlacedLedger(dir).answered(progress.callId)).resolves.toEqual(progress);
+  });
+
+  // INA-62: a readable but unsynced answer must not stand for a durable one.
+  it("syncs a failed append before serving its answer, but does not sync ordinary reads", async () => {
+    const dir = scratchDir("placed-ledger-");
+    const ledger = new PlacedLedger(dir);
+    const sync = vi.mocked(fsyncSync);
+    const failed = new Error("The placed callback's disk did not sync.");
+    const failSync = () => {
+      throw failed;
+    };
+    try {
+      sync.mockImplementationOnce(failSync);
+      await expect(ledger.keep(progress)).rejects.toBe(failed);
+      expect(readFileSync(ledger.callsFile, "utf8")).toBe(line(progress));
+      sync.mockImplementationOnce(failSync);
+      await expect(ledger.answered(progress.callId)).rejects.toBe(failed);
+      await expect(ledger.answered(progress.callId)).resolves.toEqual(progress);
+      sync.mockClear();
+      await expect(new PlacedLedger(dir).answered(progress.callId)).resolves.toEqual(progress);
+      expect(sync).not.toHaveBeenCalled();
+    } finally {
+      sync.mockReset();
+    }
   });
 
   it("fails to answer or keep while its file cannot be read, and answers once it can", async () => {
@@ -134,7 +168,7 @@ describe("a placed task's kept answers", () => {
       channel: "inf:work:use-integration",
       answer: { data: { subject: "Invoice for the footer work" } },
     };
-    const after = { ...before, answer: { data: { text: "The saved message was removed." } } };
+    const after = { ...before, answer: { data: { subject: "[removed after 30 days]" } } };
     await ledger.keep(before);
     await ledger.keep(progress);
     const pending = ledger.answered(progress.callId);
