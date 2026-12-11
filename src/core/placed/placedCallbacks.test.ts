@@ -45,6 +45,7 @@ import {
   crewmateSessionsDir,
 } from "../paths";
 import { crewmateComputersNote } from "../pi/piResources";
+import { parseTasksFieldPage, parseTasksQueryText } from "../pi/taskTools";
 import { Runbooks } from "../runbooks/runbooks";
 import { forkChildProcess } from "../sql/forkChildProcess";
 import { CrewTranscripts } from "../tasks/crewTranscript";
@@ -215,7 +216,12 @@ describe("a task that runs on a computer that runs work", () => {
           total: 0,
         },
       );
-      seedTask(home.tasks, { id: "t-color-review", title, status: "backlog" });
+      seedTask(home.tasks, {
+        id: "t-color-review",
+        title,
+        status: "queued",
+        startPolicy: "on-request",
+      });
       await expect(home.placed.answer(at.deviceId, "inf:work:tasks", query)).resolves.toMatchObject(
         {
           rows: [{ task_id: "t-color-review", title }],
@@ -671,6 +677,7 @@ describe("a task that runs on a computer that runs work", () => {
     const expected = new TaskTimeline({ tasks: home.tasks }).sources(target.id);
     expect(expected.length).toBeGreaterThan(0);
     const outcome = "The placed history read is complete.";
+    const first = api.requests.length;
     model([
       { tools: [{ name: "tasks", args: { key: target.key } }] },
       { tools: [{ name: "tasks", args: { key: target.key, field: "timeline" } }] },
@@ -679,23 +686,23 @@ describe("a task that runs on a computer that runs work", () => {
     ]);
     await at.start("t-first");
     await expect.poll(() => home.tasks.get("t-first")?.outcome).toBe(outcome);
-    const calls = readFileSync(
-      join(crewmatePlacedDir(home.paths, "t-first"), "calls.jsonl"),
-      "utf8",
-    )
-      .trim()
-      .split("\n")
-      .map(
-        (line) =>
-          JSON.parse(line) as { channel: string; answer?: { rows: Record<string, unknown>[] } },
-      );
-    const replies = calls
-      .filter((call) => call.channel === "inf:work:tasks")
-      .map((call) => call.answer);
-    expect(replies).toHaveLength(2);
-    expect(replies[0]?.rows[0]).toMatchObject({ task_id: target.id, key: target.key });
-    expect(replies[0]?.rows[0]).not.toHaveProperty("timeline");
-    expect(replies[1]?.rows[0]?.timeline).toEqual(expected);
+    const replies = api.requests.slice(first + 1, first + 3).map(({ body }) => {
+      const blocks = body.messages?.at(-1)?.content;
+      if (!Array.isArray(blocks)) throw new Error("Expected a placed tool result");
+      const reply = blocks.find((block) => block.type === "tool_result")?.content as
+        | string
+        | { text: string }[]
+        | undefined;
+      return typeof reply === "string" ? reply : (reply ?? []).map(({ text }) => text).join("");
+    });
+    const [overview = "", history = ""] = replies;
+    const parsed = parseTasksQueryText(overview);
+    expect(parsed.rows[0]).toMatchObject({ task_id: target.id, key: target.key });
+    expect(parsed.rows[0]).not.toHaveProperty("timeline");
+    expect(parsed.omitted.map(({ field }) => field)).not.toContain("timeline");
+    const page = parseTasksFieldPage(history);
+    expect(page).toMatchObject({ field: "timeline", as: "json", nextOffset: null });
+    expect(JSON.parse(page?.text ?? "null")).toEqual(expected);
     console.info("Placed on-ask history replies", JSON.stringify({ task: target.key, replies }));
   });
 
