@@ -168,6 +168,7 @@ export class PlacedOpens {
     if (!("state" in outcome)) throw new NeedsNewConversation(task);
     if (!placed.replays) {
       const replays = await placed.ledger.reports(placed.ended).catch((caught: unknown) => {
+        // i18n-exempt: a diagnostic log line, never shown in the window
         this.reach.log(`could not read ${task}'s kept answers: ${errorText(caught)}`);
         return [];
       });

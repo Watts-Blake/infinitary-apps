@@ -271,6 +271,7 @@ export async function replayReport(
   try {
     line = await placed.ledger.answered(replay.callId);
   } catch (caught) {
+    // i18n-exempt: a diagnostic log line, never shown in the window
     log(`could not read ${placed.task}'s kept answers: ${errorText(caught)}`);
     return;
   }
