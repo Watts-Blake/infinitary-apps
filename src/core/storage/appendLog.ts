@@ -6,12 +6,14 @@ import {
   openSync,
   readFileSync,
   readSync,
+  type Stats,
   writeFileSync,
 } from "node:fs";
 import { open } from "node:fs/promises";
 import { dirname } from "node:path";
 
 export type LogSpan = { offset: number; length: number };
+type CompleteTail = Pick<Stats, "dev" | "ino" | "size">;
 
 /**
  * One append-only JSON-lines file that a quit or crash may cut mid-line:
@@ -28,6 +30,8 @@ export type LogSpan = { offset: number; length: number };
  *   is one a power loss keeps too.
  */
 export class AppendLog {
+  // A replacement can have the same size without ending at a line boundary.
+  private completeTail: CompleteTail | undefined;
   private needsSync = false;
 
   constructor(
@@ -115,20 +119,28 @@ export class AppendLog {
 
   /** Appends one line and returns its byte range only once it has been synced. */
   append(value: unknown): LogSpan {
+    const known = this.completeTail;
+    this.completeTail = undefined;
     mkdirSync(dirname(this.file), { recursive: true });
     const fd = openSync(this.file, "a+", this.mode);
+    let tail: CompleteTail;
+    let span: LogSpan;
     try {
-      const size = fstatSync(fd).size;
-      const prefix = endsCut(fd, size) ? "\n" : "";
+      const { dev, ino, size } = fstatSync(fd);
+      const complete = known?.dev === dev && known.ino === ino && known.size === size;
+      const prefix = !complete && endsCut(fd, size) ? "\n" : "";
       const line = JSON.stringify(value);
+      span = { offset: size + prefix.length, length: Buffer.byteLength(line) };
       this.needsSync = true;
       writeFileSync(fd, `${prefix}${line}\n`);
       fsyncSync(fd);
       this.needsSync = false;
-      return { offset: size + prefix.length, length: Buffer.byteLength(line) };
+      tail = { dev, ino, size: span.offset + span.length + 1 };
     } finally {
       closeSync(fd);
     }
+    this.completeTail = tail;
+    return span;
   }
 
   /** A failed append can leave a complete line in the kernel's cache. */

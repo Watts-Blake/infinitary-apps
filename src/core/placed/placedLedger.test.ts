@@ -56,10 +56,12 @@ describe("a placed task's kept answers", () => {
     const failSync = () => {
       throw failed;
     };
+    const earlier = { ...progress, callId: "earlier-progress" };
+    await ledger.keep(earlier);
     try {
       sync.mockImplementationOnce(failSync);
       await expect(ledger.keep(progress)).rejects.toBe(failed);
-      expect(readFileSync(ledger.callsFile, "utf8")).toBe(line(progress));
+      expect(readFileSync(ledger.callsFile, "utf8")).toBe(line(earlier) + line(progress));
       sync.mockImplementationOnce(failSync);
       await expect(ledger.answered(progress.callId)).rejects.toBe(failed);
       await expect(ledger.answered(progress.callId)).resolves.toEqual(progress);
@@ -178,5 +180,26 @@ describe("a placed task's kept answers", () => {
     ledger.reread();
     await expect(pending).resolves.toEqual(progress);
     await expect(ledger.answered(before.callId)).resolves.toEqual(after);
+  });
+
+  // INA-62: a replaced log of the same size does not inherit a known-complete tail.
+  it("starts a fresh line in a same-size replacement missing its final newline", async () => {
+    const dir = scratchDir("placed-ledger-");
+    const ledger = new PlacedLedger(dir);
+    await ledger.keep(progress);
+    const moved = { ...progress, callId: "progress-moved" };
+    const replacement = join(dir, "calls.replacement");
+    const withoutNewline = JSON.stringify(moved);
+    expect(Buffer.byteLength(withoutNewline)).toBe(Buffer.byteLength(line(progress)));
+    writeFileSync(replacement, withoutNewline);
+    renameSync(replacement, ledger.callsFile);
+    ledger.reread();
+
+    const next = { ...progress, callId: "next-progress" };
+    await ledger.keep(next);
+    await expect(ledger.answered(next.callId)).resolves.toEqual(next);
+    const reopened = new PlacedLedger(dir);
+    await expect(reopened.answered(moved.callId)).resolves.toEqual(moved);
+    await expect(reopened.answered(next.callId)).resolves.toEqual(next);
   });
 });
