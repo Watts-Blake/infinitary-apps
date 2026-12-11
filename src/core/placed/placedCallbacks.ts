@@ -286,6 +286,7 @@ export function replayReports(session: PlacedSession, placed: Placed): Promise<v
 }
 
 function reportSessionGone(): NotHeldHere {
+  // i18n-exempt: a refusal logged by the worker when the home lets go of the session
   return new NotHeldHere("The placed conversation let go before its report was replayed.");
 }
 

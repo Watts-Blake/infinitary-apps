@@ -213,8 +213,8 @@ describe("recovery after a work computer quits mid-turn", () => {
           const index = replies.mock.calls.findIndex(
             ([, channel, body]) =>
               channel === "inf:work:events" &&
-              body.task === task &&
               "events" in body &&
+              body.task === task &&
               body.events.some(({ event }) => event.type === "turn_ended"),
           );
           const result = replies.mock.results[index];
