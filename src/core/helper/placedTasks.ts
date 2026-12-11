@@ -505,7 +505,7 @@ export class PlacedTasks {
 
   applied(task: string, orderId: string, answer: unknown): void {
     this.root(task);
-    this.log(task, "orders.jsonl").append([{ orderId, answer }]);
+    this.log(task, "orders.jsonl").append({ orderId, answer });
   }
 
   private log(task: string, name: "outbox.jsonl" | "orders.jsonl"): AppendLog {

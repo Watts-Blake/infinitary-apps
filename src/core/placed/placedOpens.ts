@@ -166,6 +166,13 @@ export class PlacedOpens {
     );
     if ("notOpened" in outcome) throw new NothingOpenedThere(outcome.notOpened, outcome.leftOut);
     if (!("state" in outcome)) throw new NeedsNewConversation(task);
+    if (!placed.replays) {
+      const replays = await placed.ledger.reports(placed.ended).catch((caught: unknown) => {
+        this.reach.log(`could not read ${task}'s kept answers: ${errorText(caught)}`);
+        return [];
+      });
+      placed.replays ??= replays;
+    }
     const { state } = outcome;
     placed.reopening = undefined;
     const recordDir = spec.shape.record.dir;
@@ -293,7 +300,7 @@ export class PlacedOpens {
     if (replays.length > 0)
       session.onceHeard(() => {
         placed.replaying = (async () => {
-          for (const line of replays) await replayReport(session, line);
+          for (const replay of replays) await replayReport(session, placed, replay, this.reach.log);
         })();
       });
     return session;

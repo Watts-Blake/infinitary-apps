@@ -1,9 +1,8 @@
 import type { PlacedRosterTask, PlacedSpec } from "@shared/work";
 import { type AppPaths, crewmatePlacedDir, crewmateSessionsDir } from "../paths";
-import { errorText } from "../personal/errorText";
 import type { TaskRetentionFields } from "../storage/taskRecords";
 import type { TaskService } from "../tasks/taskService";
-import { type CallLine, PlacedLedger } from "./placedLedger";
+import { PlacedLedger, type ReportReplay } from "./placedLedger";
 import type { PlacedSession } from "./placedSession";
 import { RecordCopy, type RecordCopyOptions } from "./recordCopy";
 
@@ -83,8 +82,8 @@ export type Placed = {
   calling: Map<string, Promise<unknown>>;
   /** One events request at a time, in order. */
   chain: Promise<unknown>;
-  /** Reports answered since the last kept turn's end, given again to an adopting turn. */
-  replays: CallLine[];
+  /** Reports to give back to an unfinished turn; not looked up until a session opens. */
+  replays?: ReportReplay[];
   /** The existing event lane waits for adopting report callbacks to commit. */
   replaying?: Promise<void>;
   /** It was caught up the last time the lane was let go. */
@@ -207,7 +206,6 @@ export function loadPlaced(
     ledger,
     calling: new Map(),
     chain: Promise.resolve(),
-    replays: [],
     released: false,
     closed: false,
     openCalls: new Set(),
@@ -230,17 +228,6 @@ export function loadPlaced(
     spec: undefined,
   };
   known.set(task, placed);
-  // The reports a turn this Mac had not finished gave: a restart here replays them.
-  try {
-    placed.replays = ledger
-      .lines()
-      .filter((line) => line.report !== undefined && line.after >= placed.ended);
-  } catch (caught) {
-    // A task loads wherever its computer is heard, its roster included: answers
-    // that cannot be read fail each call that needs them, not that computer.
-    // i18n-exempt: a log line for reading later, never shown in the window
-    log(`could not read ${task}'s kept answers: ${errorText(caught)}`);
-  }
   return placed;
 }
 

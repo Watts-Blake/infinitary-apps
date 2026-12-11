@@ -5,14 +5,14 @@ import { type InvokeRequest, invokeContract, type WorkInvokeChannel } from "@sha
 import { requestRepeatsSafely } from "@shared/work";
 import { z } from "zod";
 import { CHANGE_RECOVERY, changeRecoveryCheck } from "../session/workRecovery";
-import { AppendLog } from "../storage/appendLog";
+import { AppendLog, type LogSpan } from "../storage/appendLog";
 
 /**
  * What the home keeps of one task's conversation on a computer that runs
  * work, in `crewmates/<task>/placed/` (docs/helper.md, "Work requests"):
  *
- * - `calls.jsonl`, each callback's answer or refusal, kept before it is
- *   returned, so a callback asked again after a drop is answered from here;
+ * - `calls.jsonl`, durable callback answers and refusals, kept before they
+ *   are returned, so a callback asked again after a drop is answered from here;
  * - `begun.jsonl`, each non-repeatable change's call id, synced to disk
  *   before the change, so a cut answer never repeats its effect;
  * - `state.json`, the newest event kept for good and the newest turn's end,
@@ -51,10 +51,17 @@ const callLineSchema = z.object({
 });
 
 export type BrowserRevocation = { device: string; token: string; pageUnknown?: true };
+export type ReportReplay = Pick<CallLine, "callId" | "after">;
+
+type CallEntry = { span: LogSpan; reportAfter?: number };
+
+// Task queries can be answered afresh, unlike reads that spend an allowance or start a watch.
+export function keepsCallAnswer(channel: string): boolean {
+  return channel !== "inf:work:tasks";
+}
 
 export class PlacedLedger {
-  /** `calls.jsonl` by call id, read once at first use. */
-  private calls: Map<string, CallLine> | undefined;
+  private calls: Promise<Map<string, CallEntry>> | undefined;
   /** `begun.jsonl`, read once at the first change. */
   private begun: Set<string> | undefined;
   private readonly callLog: AppendLog;
@@ -150,23 +157,43 @@ export class PlacedLedger {
       : undefined;
   }
 
-  answered(callId: string): CallLine | undefined {
-    return this.read().get(callId);
+  answered(callId: string): Promise<CallLine | undefined> {
+    return this.withCalls((calls) => {
+      const entry = calls.get(callId);
+      if (!entry) return undefined;
+      const answer = this.callLog.readAt(entry.span, parseCall);
+      if (answer?.callId !== callId)
+        throw new Error("The kept callback log changed during a read.");
+      return answer;
+    });
   }
 
-  /** Every answer kept, in the order they were first kept. */
-  lines(): CallLine[] {
-    return [...this.read().values()];
+  /** Reports from the unfinished turn, in the order they were first kept. */
+  reports(ended: number): Promise<ReportReplay[]> {
+    return this.withCalls((calls) => {
+      const replays: ReportReplay[] = [];
+      for (const [callId, { reportAfter }] of calls)
+        if (reportAfter !== undefined && reportAfter >= ended)
+          replays.push({ callId, after: reportAfter });
+      return replays;
+    });
   }
 
   /** Kept before it is returned, so a callback asked again is answered from here. */
-  keep(line: CallLine): void {
-    const calls = this.read();
-    this.callLog.append([line]);
-    calls.set(line.callId, line);
+  keep(line: CallLine): Promise<void> {
+    return this.withCalls((calls) => {
+      try {
+        const span = this.callLog.append(line);
+        calls.set(line.callId, callEntry(line, span));
+      } catch (error) {
+        // A failed sync can leave a new line on disk even though no answer went out.
+        this.reread();
+        throw error;
+      }
+    });
   }
 
-  /** `calls.jsonl` was rewritten in place: it is read again at its next use. */
+  /** `calls.jsonl` was replaced by retention: its byte offsets no longer refer to that file. */
   reread(): void {
     this.calls = undefined;
   }
@@ -191,21 +218,46 @@ export class PlacedLedger {
       );
     }
     // Synced before the change: a mark a crash cut short was never synced, so no effect followed it.
-    this.begunLog.append([callId]);
+    this.begunLog.append(callId);
     this.begun.add(callId);
   }
 
-  private read(): Map<string, CallLine> {
-    if (this.calls) return this.calls;
-    const calls = new Map<string, CallLine>();
-    for (const call of this.callLog.read((value) => {
-      const parsed = callLineSchema.safeParse(value);
-      return parsed.success ? (parsed.data as CallLine) : undefined;
-    }))
-      calls.set(call.callId, call);
-    this.calls = calls;
+  private async withCalls<T>(use: (calls: Map<string, CallEntry>) => T): Promise<T> {
+    for (;;) {
+      this.calls ??= this.indexCalls();
+      const indexed = this.calls;
+      let calls: Map<string, CallEntry>;
+      try {
+        calls = await indexed;
+      } catch (error) {
+        if (this.calls !== indexed) continue;
+        this.reread();
+        throw error;
+      }
+      // A scan can finish on the old file after retention renames its replacement into place.
+      if (this.calls === indexed) return use(calls);
+    }
+  }
+
+  private async indexCalls(): Promise<Map<string, CallEntry>> {
+    const calls = new Map<string, CallEntry>();
+    await this.callLog.scan(parseCall, (line, span) => {
+      if (!keepsCallAnswer(line.channel)) return;
+      // Copy the short id: a V8 string slice can otherwise keep the whole decoded line alive.
+      const id = Buffer.from(line.callId, "utf16le").toString("utf16le");
+      calls.set(id, callEntry(line, span));
+    });
     return calls;
   }
+}
+
+function parseCall(value: unknown): CallLine | undefined {
+  const parsed = callLineSchema.safeParse(value);
+  return parsed.success ? parsed.data : undefined;
+}
+
+function callEntry(line: CallLine, span: LogSpan): CallEntry {
+  return { span, ...(line.report === undefined ? {} : { reportAfter: line.after }) };
 }
 
 /** The words of a report, kept with its answer so a restart here gives its turn them again. */

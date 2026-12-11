@@ -1263,8 +1263,7 @@ export class PlacedSessions implements PlacedWork, CrewMachines {
   private closeIfClosed(taskId: string): void {
     const record = this.options.tasks.get(taskId);
     if (!record?.deviceId || !TaskService.isClosed(record)) return;
-    const placed = this.load(taskId, record.deviceId);
-    if (placed.closed || !this.options.devices.inReach(record.deviceId)) return;
+    if (!this.options.devices.inReach(record.deviceId) || this.placed.get(taskId)?.closed) return;
     this.close(taskId, record.deviceId);
   }
 

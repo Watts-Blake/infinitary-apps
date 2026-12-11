@@ -1,79 +1,148 @@
-import { chmodSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { chmodSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { scratchDir } from "../../../tests/helpers/scratchDirs";
+import { appPathsFor, crewmatePlacedDir } from "../paths";
 import { type CallLine, PlacedLedger } from "./placedLedger";
+import { loadPlaced } from "./placedState";
+import { WorkDevices } from "./workDevices";
 
-/**
- * The answers the home keeps for a task on a computer that runs work
- * (`calls.jsonl`): only a missing file holds none. One that cannot be read
- * fails whatever reads it, rather than reading as no answer yet (INF-6032).
- */
-
-const answered: CallLine = {
+const progress: CallLine = {
   callId: "progress-kept",
   channel: "inf:work:progress",
   after: 3,
   answer: { ok: true },
 };
 const refused: CallLine = {
-  callId: answered.callId,
-  channel: answered.channel,
+  callId: progress.callId,
+  channel: progress.channel,
   after: 4,
-  error: "Refused.",
+  error: "The task has closed.",
 };
 
-function failure(read: () => unknown): string | undefined {
-  try {
-    read();
-  } catch (error) {
-    return (error as NodeJS.ErrnoException).code;
-  }
-  return undefined;
+/** A legacy row as an earlier home wrote it, before reads stopped going to the log. */
+function line(call: CallLine): string {
+  return `${JSON.stringify(call)}\n`;
 }
 
 describe("a placed task's kept answers", () => {
-  it("holds none before its first answer, and keeps that answer for the next read", () => {
+  // INF-6032: a missing log is the only no-history case that permits a new write.
+  it("holds none before its first answer, and keeps that answer for the next read", async () => {
     const dir = join(scratchDir("placed-ledger-"), "placed");
     const ledger = new PlacedLedger(dir);
-    expect(ledger.answered(answered.callId)).toBeUndefined();
-    expect(ledger.lines()).toEqual([]);
-    ledger.keep(answered);
-    expect(new PlacedLedger(dir).answered(answered.callId)).toEqual(answered);
+    await expect(ledger.answered(progress.callId)).resolves.toBeUndefined();
+    await expect(ledger.reports(0)).resolves.toEqual([]);
+    await ledger.keep(progress);
+    await expect(ledger.answered(progress.callId)).resolves.toEqual(progress);
+    await expect(new PlacedLedger(dir).answered(progress.callId)).resolves.toEqual(progress);
   });
 
-  it("fails to answer or keep while its file cannot be read, and answers once it can", () => {
+  it("fails to answer or keep while its file cannot be read, and answers once it can", async () => {
     const dir = scratchDir("placed-ledger-");
-    const calls = join(dir, "calls.jsonl");
-    // A folder where the file belongs cannot be read on macOS, Linux or Windows.
-    mkdirSync(calls);
     const ledger = new PlacedLedger(dir);
-    expect(failure(() => ledger.answered(answered.callId))).toBe("EISDIR");
-    expect(failure(() => ledger.lines())).toBe("EISDIR");
-    expect(failure(() => ledger.keep(refused))).toBe("EISDIR");
-    rmSync(calls, { recursive: true });
-    writeFileSync(calls, `${JSON.stringify(answered)}\n`);
-    expect(ledger.answered(answered.callId)).toEqual(answered);
-    expect(ledger.lines()).toEqual([answered]);
+    // A directory where the file belongs cannot be read as a log.
+    mkdirSync(ledger.callsFile);
+    await expect(ledger.answered(progress.callId)).rejects.toMatchObject({ code: "EISDIR" });
+    await expect(ledger.reports(0)).rejects.toMatchObject({ code: "EISDIR" });
+    await expect(ledger.keep(refused)).rejects.toMatchObject({ code: "EISDIR" });
+    rmSync(ledger.callsFile, { recursive: true });
+    writeFileSync(ledger.callsFile, line(progress));
+    await expect(ledger.answered(progress.callId)).resolves.toEqual(progress);
+    await expect(ledger.reports(0)).resolves.toEqual([]);
   });
 
   // Windows has no write-only file, and root reads any file.
   it.skipIf(process.platform === "win32" || process.getuid?.() === 0)(
     "keeps no refusal over an answer it could not read",
-    () => {
-      const dir = scratchDir("placed-ledger-");
-      const calls = join(dir, "calls.jsonl");
-      writeFileSync(calls, `${JSON.stringify(answered)}\n`);
-      chmodSync(calls, 0o200);
-      const ledger = new PlacedLedger(dir);
+    async () => {
+      const ledger = new PlacedLedger(scratchDir("placed-ledger-"));
+      writeFileSync(ledger.callsFile, line(progress));
+      chmodSync(ledger.callsFile, 0o200);
       try {
-        expect(failure(() => ledger.answered(answered.callId))).toBe("EACCES");
-        expect(failure(() => ledger.keep(refused))).toBe("EACCES");
+        await expect(ledger.answered(progress.callId)).rejects.toMatchObject({ code: "EACCES" });
+        await expect(ledger.keep(refused)).rejects.toMatchObject({ code: "EACCES" });
       } finally {
-        chmodSync(calls, 0o600);
+        chmodSync(ledger.callsFile, 0o600);
       }
-      expect(readFileSync(calls, "utf8")).toBe(`${JSON.stringify(answered)}\n`);
-      expect(ledger.answered(answered.callId)).toEqual(answered);
+      expect(readFileSync(ledger.callsFile, "utf8")).toBe(line(progress));
+      await expect(ledger.answered(progress.callId)).resolves.toEqual(progress);
     },
   );
+
+  // SCR-1599: roster and close checks only need the task's event checkpoint.
+  it("loads a task's saved place without opening its callback history", () => {
+    const paths = appPathsFor(scratchDir("placed-startup-"));
+    const ledger = new PlacedLedger(crewmatePlacedDir(paths, "task-footer"));
+    ledger.keepPlace(17, 14);
+    mkdirSync(ledger.callsFile);
+    const errors: string[] = [];
+    const placed = loadPlaced(
+      new Map(),
+      "task-footer",
+      "work-computer",
+      { paths, devices: new WorkDevices(), now: Date.now },
+      (error) => errors.push(error),
+    );
+    expect(placed).toMatchObject({ through: 17, kept: 17, ended: 14 });
+    expect(errors).toEqual([]);
+  });
+
+  // SCR-1599: old task-query results must not hide durable callbacks or unfinished reports.
+  it("seeks kept answers and unfinished reports across legacy reads and a torn line", async () => {
+    const dir = scratchDir("placed-ledger-");
+    const ledger = new PlacedLedger(dir);
+    const oldReport = {
+      callId: "report-finished",
+      channel: "inf:work:report",
+      after: 7,
+      report: { text: "The earlier footer is done." },
+    };
+    const report = {
+      callId: "report-ongoing",
+      channel: "inf:work:report",
+      after: 8,
+      report: { text: "Vérifié : le pied de page reste lisible. ".repeat(3_000) },
+    };
+    const legacyRead = {
+      callId: "read-task",
+      channel: "inf:work:tasks",
+      after: 8,
+      answer: { rows: [{ title: "Fix the footer", goal: report.report.text }], total: 1 },
+    };
+    const torn = '{"callId":"next-progress","channel":"inf:work:pro';
+    const kept = line(oldReport) + line(legacyRead) + line(report) + line(progress) + torn;
+    writeFileSync(ledger.callsFile, kept);
+
+    await expect(ledger.reports(8)).resolves.toEqual([{ callId: report.callId, after: 8 }]);
+    await expect(ledger.answered(report.callId)).resolves.toEqual(report);
+    await expect(ledger.answered(legacyRead.callId)).resolves.toBeUndefined();
+    await expect(ledger.answered("next-progress")).resolves.toBeUndefined();
+    const next = { ...progress, callId: "next-progress" };
+    await ledger.keep(next);
+    await expect(ledger.answered(next.callId)).resolves.toEqual(next);
+    await expect(new PlacedLedger(dir).answered(next.callId)).resolves.toEqual(next);
+    expect(readFileSync(ledger.callsFile, "utf8")).toBe(`${kept}\n${line(next)}`);
+  });
+
+  // The outside-data retention contract must not return words removed by an atomic replacement.
+  it("uses the replacement offsets even when a lookup is already waiting on the old index", async () => {
+    const dir = scratchDir("placed-ledger-");
+    const ledger = new PlacedLedger(dir);
+    const before = {
+      ...progress,
+      callId: "integration-read",
+      channel: "inf:work:use-integration",
+      answer: { data: { subject: "Invoice for the footer work" } },
+    };
+    const after = { ...before, answer: { data: { text: "The saved message was removed." } } };
+    await ledger.keep(before);
+    await ledger.keep(progress);
+    const pending = ledger.answered(progress.callId);
+    const replacement = join(dir, "calls.replacement");
+    writeFileSync(replacement, line(after) + line(progress));
+    renameSync(replacement, ledger.callsFile);
+    ledger.reread();
+    await expect(pending).resolves.toEqual(progress);
+    await expect(ledger.answered(before.callId)).resolves.toEqual(after);
+  });
 });

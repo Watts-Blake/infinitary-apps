@@ -190,6 +190,44 @@ describe("a task that runs on a computer that runs work", () => {
     console.info("Window 1 recovery:", kept.trim(), "progress count unchanged:", before);
   });
 
+  // SCR-1599: a repeatable query should see the current task record without saving another copy.
+  it("answers the same task query afresh without writing either answer to the callback ledger", async () => {
+    const at = await world();
+    const turn = gate();
+    model([{ held: turn.held, text: "The footer is fixed." }]);
+    try {
+      const task = "t-read-tasks";
+      await at.start(task);
+      await expect.poll(() => api.openRequests()).toBe(1);
+      const home = at.home();
+      await home.placed.answer(at.deviceId, "inf:work:progress", {
+        task,
+        callId: "footer-progress",
+        text: "The footer check has started.",
+      });
+      const calls = join(crewmatePlacedDir(home.paths, task), "calls.jsonl");
+      const before = readFileSync(calls);
+      const title = "Review the footer colors";
+      const query = { task, callId: "read-footer-work", input: { text: title } };
+      await expect(home.placed.answer(at.deviceId, "inf:work:tasks", query)).resolves.toMatchObject(
+        {
+          rows: [],
+          total: 0,
+        },
+      );
+      seedTask(home.tasks, { id: "t-color-review", title, status: "backlog" });
+      await expect(home.placed.answer(at.deviceId, "inf:work:tasks", query)).resolves.toMatchObject(
+        {
+          rows: [{ task_id: "t-color-review", title }],
+          total: 1,
+        },
+      );
+      expect(readFileSync(calls)).toEqual(before);
+    } finally {
+      turn.open();
+    }
+  });
+
   it("leaves no begun mark when the task conversation is not ready (INF-312)", async () => {
     const at = await world();
     const home = at.home();

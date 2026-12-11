@@ -768,7 +768,8 @@ A home opens one for a task whose record names this computer (`task_execution.de
 - **Nothing is done twice.**
   An order that acts carries an `orderId` from what the home saved; one already applied is answered as it was, from `tasks/<task>/orders.jsonl`, without acting again, but for a keep, which reads the working copy again (below, "Its working copies").
   A prompt's answer is kept before its turn starts.
-  A callback asks under one `callId` and asks again under it after every drop until the home answers or the callback's deadline expires (`HomeLink.ask`); the home keeps each answer and answers a repeat from it, but for an audit event, which is answered again each time it is asked and reaches the collector again under the same `infinitary.audit.id`, by which a collector can drop it (`docs/audit-stream.md`).
+  A callback asks under one `callId` and asks again under it after every drop until the home answers or the callback's deadline expires (`HomeLink.ask`).
+  The home keeps durable answers and answers a repeat from them; a `tasks` query is answered afresh, and an audit event reaches the collector again under the same `infinitary.audit.id`, by which a collector can drop it (`docs/audit-stream.md`).
   Before a change, once its conversation or receiving service is ready, the home appends that id to `crewmates/<task>/placed/begun.jsonl` and syncs the file to disk (`PlacedLedger.begin`).
   A repeat with a begun mark but no kept answer does nothing: it keeps and returns a warning that the change may already be done, naming the operation and what to check before trying again, never a raw channel id.
   Reads, and a change whose request declares that it repeats safely, leave no begun mark; a picture, a demo piece, a font and a knowledge write are those changes, and knowledge keeps its own request id.
@@ -892,8 +893,11 @@ Its parts sit beside it in `src/core/placed/`: what the crew reads of the comput
   Disposing lets go here only: a running turn goes on there, and an idle conversation lets its client go (`detach`).
 - **Work requests.**
   The home refuses one about a task its record does not place on the computer that asks, or one closed here.
-  Each callback is done once, by the task's open session's callbacks, and its answer - or its refusal - is kept in `crewmates/<task>/placed/calls.jsonl` before it is returned, so one asked again is answered from there (`PlacedLedger`).
-  Only a missing file holds no answers: while it cannot be read, a callback asked fails with the read's error, so nothing is done again or kept over the answers it holds.
+  A durable callback is done once, by the task's open session's callbacks, and its answer or refusal is synced to `crewmates/<task>/placed/calls.jsonl` before it is returned (`PlacedLedger`).
+  The home does not open that log to read a task's place or reconcile a closed task.
+  When an open conversation needs durable answers or unfinished reports, the home reads the log in chunks, keeps only byte offsets and report positions, and reads each referenced answer or report on demand.
+  A `tasks` read does not add to or look up answers in the log, including task reads saved by older versions; concurrent copies of a call still share one in-flight answer.
+  An unreadable durable log refuses callbacks that need it, so nothing is done again or kept over the answers it holds.
   A computer that runs work sends a project font only to a home on protocol 8.9 or later (`CARD_TYPEFACES_SINCE`); to an older home it refuses the card itself, in words saying to draw the preview in the app's own typefaces until the home is updated.
   It sends a card's data file home before the card that names it (`docs/card-authoring.md`, "Data by reference").
   A card picture's bytes are kept where this Mac's cards show their pictures from, and so is a project font's, only under the task's own id; a demo recording's pieces are written into a partial file there that becomes the recording only with its last piece, and a job's end reaches the task's lane as a local job's does.

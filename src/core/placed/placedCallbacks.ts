@@ -7,13 +7,15 @@ import { type FilePiece, writePiece } from "../files/pieces";
 import { isIntegrationAnswer } from "../integrations";
 import { cardMutationText } from "../orchestrator/cardMutationText";
 import { type AppPaths, crewmateCardPicturesDir, crewmateHandoverDir } from "../paths";
+import { errorText } from "../personal/errorText";
 import { keepContentFile } from "../pi/cardImages";
 import { answersInWords, argumentsOf, isToolChannel, slotOf } from "../session/toolCrossing";
 import { CardRefusedError, type DeclaredCardInput } from "../session/tools";
 import { sha256OfFile } from "../tasks/handoverFiles";
 import type { PlacedBrowserSink, PlacedHost } from "./crewMachines";
-import type { CallLine, PlacedLedger } from "./placedLedger";
+import type { CallLine, PlacedLedger, ReportReplay } from "./placedLedger";
 import type { PlacedSession } from "./placedSession";
+import type { Placed } from "./placedState";
 
 /**
  * The callbacks a crewmate's conversation on a computer that runs work asks
@@ -259,8 +261,20 @@ async function answerInWords(
 }
 
 /** A report a turn gave before this Mac restarted, given to the turn this Mac follows now. */
-export async function replayReport(session: PlacedSession, line: CallLine): Promise<void> {
-  if (!line.report) return;
+export async function replayReport(
+  session: PlacedSession,
+  placed: Placed,
+  replay: ReportReplay,
+  log: (line: string) => void,
+): Promise<void> {
+  let line: CallLine | undefined;
+  try {
+    line = await placed.ledger.answered(replay.callId);
+  } catch (caught) {
+    log(`could not read ${placed.task}'s kept answers: ${errorText(caught)}`);
+    return;
+  }
+  if (!line?.report) return;
   session.followReport();
   const { text, summary, declared } = line.report;
   try {

@@ -6,7 +6,7 @@ import type { SecretUsesElsewhere } from "../session/tools";
 import { TaskService } from "../tasks/taskService";
 import type { PlacedHost } from "./crewMachines";
 import { answerCall, type CallbackReach, NotHeldHere, replayReport } from "./placedCallbacks";
-import { reportOf } from "./placedLedger";
+import { keepsCallAnswer, reportOf } from "./placedLedger";
 import { metCutOff, type PlacedSession } from "./placedSession";
 import type { PlacedSessionsOptions } from "./placedSessions";
 import { type Device, heldSession, type Placed } from "./placedState";
@@ -17,7 +17,7 @@ import { NO_PLACED_TASK } from "./placedWork";
  * for this home, answered for `PlacedSessions` (docs/helper.md, "The home's
  * side", "Work requests"): a browser's fact and pictures, a Secrets use
  * decided here, the numbered events taken once each and in order, and each
- * tool callback done once by the task's open session and kept in its
+ * durable tool callback done once by the task's open session and kept in its
  * `PlacedLedger` before it is returned.
  */
 
@@ -63,8 +63,6 @@ export class PlacedRequests {
     request: InvokeRequest<C>[0],
   ): Promise<InvokeResponse<C>> {
     const asked = request as { task: string; callId?: string };
-    const record = this.options.tasks.get(asked.task);
-    if (record?.deviceId !== deviceId) throw new Error(NO_PLACED_TASK);
     // A browser that stops as its task closes copies a saved sign-in back
     // after the close (docs/task-browser.md, "On another computer").
     const copyBack =
@@ -74,8 +72,8 @@ export class PlacedRequests {
     const secretEnded =
       channel === "inf:work:secret-use" &&
       (request as InvokeRequest<"inf:work:secret-use">[0]).input.op === "ended";
-    if (TaskService.isClosed(record) && !copyBack && !secretEnded)
-      throw new Error(`That task is closed on ${HERE.this}.`);
+    const task = () => this.taskOn(asked.task, deviceId, copyBack || secretEnded);
+    const record = task();
     // A browser's fact and pictures are said once, and the next says it whole.
     if (channel === "inf:work:browser") {
       const { fact, unstarted } = request as InvokeRequest<"inf:work:browser">[0];
@@ -164,49 +162,75 @@ export class PlacedRequests {
       return run as Promise<InvokeResponse<C>>;
     }
     const callId = asked.callId as string;
-    const kept = placed.ledger.answered(callId);
-    if (kept) {
-      if (kept.error !== undefined) throw new Error(kept.error);
-      return kept.answer as InvokeResponse<C>;
-    }
-    // Asked again while the first is still being done: one effect, one answer.
+    // A repeat joins the lookup and the durable write as well as the callback itself.
     const running = placed.calling.get(callId);
     if (running) return running as Promise<InvokeResponse<C>>;
-    const work = answerCall(
-      this.reach.callbackReach,
-      {
-        task: placed.task,
-        deviceId: placed.deviceId,
-        ledger: placed.ledger,
-        live: () => this.live(placed),
-      },
-      channel,
-      request as Record<string, unknown>,
-    );
+    const work = this.answerOnce(placed, callId, channel, request, task);
     placed.calling.set(callId, work);
     try {
-      const answer = await work;
-      placed.ledger.keep({
+      return (await work) as InvokeResponse<C>;
+    } finally {
+      placed.calling.delete(callId);
+    }
+  }
+
+  private taskOn(taskId: string, deviceId: string, canFinishClosed: boolean) {
+    const record = this.options.tasks.get(taskId);
+    if (record?.deviceId !== deviceId) throw new Error(NO_PLACED_TASK);
+    if (!canFinishClosed && TaskService.isClosed(record))
+      throw new Error(`That task is closed on ${HERE.this}.`);
+    return record;
+  }
+
+  private async answerOnce(
+    placed: Placed,
+    callId: string,
+    channel: WorkInvokeChannel,
+    request: unknown,
+    checkTask: () => void,
+  ): Promise<unknown> {
+    const durable = keepsCallAnswer(channel);
+    if (durable) {
+      const kept = await placed.ledger.answered(callId);
+      checkTask(); // The task can close or move while the old file is read.
+      if (kept) {
+        if (kept.error !== undefined) throw new Error(kept.error);
+        return kept.answer;
+      }
+    }
+    let answer: unknown;
+    try {
+      answer = await answerCall(
+        this.reach.callbackReach,
+        {
+          task: placed.task,
+          deviceId: placed.deviceId,
+          ledger: placed.ledger,
+          live: () => this.live(placed),
+        },
+        channel,
+        request as Record<string, unknown>,
+      );
+    } catch (caught) {
+      // Not held here yet is asked again; every other durable refusal is kept as the answer.
+      if (durable && !(caught instanceof NotHeldHere))
+        await placed.ledger.keep({
+          callId,
+          channel,
+          after: placed.through,
+          error: errorText(caught),
+        });
+      throw caught;
+    }
+    if (durable)
+      await placed.ledger.keep({
         callId,
         channel,
         after: placed.through,
         answer,
         ...reportOf(channel, request),
       });
-      return answer as InvokeResponse<C>;
-    } catch (caught) {
-      // Not held here yet is asked again; every other refusal is the callback's answer.
-      if (!(caught instanceof NotHeldHere))
-        placed.ledger.keep({
-          callId,
-          channel,
-          after: placed.through,
-          error: caught instanceof Error ? caught.message : String(caught),
-        });
-      throw caught;
-    } finally {
-      placed.calling.delete(callId);
-    }
+    return answer;
   }
 
   /** The task's conversation, open on this Mac: opened by the supervisor when nothing holds it. */
@@ -296,8 +320,9 @@ export class PlacedRequests {
         }
         this.writeKept(placed);
       }
-      for (const line of placed.replays.filter((replay) => replay.after === placed.through))
-        await replayReport(session, line);
+      for (const replay of placed.replays ?? [])
+        if (replay.after === placed.through)
+          await replayReport(session, placed, replay, this.reach.log);
     }
     if (!placed.released) this.reach.release(placed.deviceId);
     // What the computer forgets once told it was kept is in every copy in reach first.

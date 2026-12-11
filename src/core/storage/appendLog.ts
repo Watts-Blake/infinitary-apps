@@ -8,7 +8,10 @@ import {
   readSync,
   writeFileSync,
 } from "node:fs";
+import { open } from "node:fs/promises";
 import { dirname } from "node:path";
+
+export type LogSpan = { offset: number; length: number };
 
 /**
  * One append-only JSON-lines file that a quit or crash may cut mid-line:
@@ -25,9 +28,6 @@ import { dirname } from "node:path";
  *   is one a power loss keeps too.
  */
 export class AppendLog {
-  /** This log's own last append ended its line, so only a file another run left can end cut. */
-  private ended = false;
-
   constructor(
     readonly file: string,
     /** The file's permissions when this log creates it. */
@@ -47,37 +47,97 @@ export class AppendLog {
     }
     const values: T[] = [];
     for (const line of text.split("\n")) {
-      if (!line) continue;
-      let value: T | undefined;
-      try {
-        value = parse(JSON.parse(line));
-      } catch {
-        value = undefined;
-      }
+      const value = parseLine(line, parse);
       if (value !== undefined) values.push(value);
     }
     return values;
   }
 
-  /** Appends each value as its own line, synced before it returns. */
-  append(values: readonly unknown[]): void {
-    if (values.length === 0) return;
+  /** Visits parsed lines without retaining them or holding the event loop for the whole file. */
+  async scan<T>(
+    parse: (value: unknown) => T | undefined,
+    visit: (value: T, span: LogSpan) => void,
+  ): Promise<void> {
+    const file = await open(this.file, "r").catch((error: NodeJS.ErrnoException) => {
+      if (error.code === "ENOENT") return undefined;
+      throw error;
+    });
+    if (!file) return;
+    try {
+      const buffer = Buffer.alloc(64 * 1024);
+      let offset = 0;
+      let start = 0;
+      const carried: Buffer[] = [];
+      const take = (tail: Buffer, end: number) => {
+        const bytes = carried.length ? Buffer.concat([...carried, tail]) : tail;
+        carried.length = 0;
+        const value = parseLine(bytes.toString("utf8"), parse);
+        if (value !== undefined) visit(value, { offset: start, length: end - start });
+        start = end + 1;
+      };
+      for (;;) {
+        const { bytesRead } = await file.read(buffer, 0, buffer.length, offset);
+        if (bytesRead === 0) break;
+        const bytes = buffer.subarray(0, bytesRead);
+        let from = 0;
+        for (let end = bytes.indexOf(10); end !== -1; end = bytes.indexOf(10, from)) {
+          take(bytes.subarray(from, end), offset + end);
+          from = end + 1;
+        }
+        if (from < bytesRead) carried.push(Buffer.from(bytes.subarray(from)));
+        offset += bytesRead;
+      }
+      if (start < offset) take(Buffer.alloc(0), offset);
+    } finally {
+      await file.close();
+    }
+  }
+
+  /** Reads one indexed line; a short read cannot stand for a missing answer. */
+  readAt<T>({ offset, length }: LogSpan, parse: (value: unknown) => T | undefined): T | undefined {
+    const fd = openSync(this.file, "r");
+    try {
+      const bytes = Buffer.alloc(length);
+      let filled = 0;
+      while (filled < length) {
+        const got = readSync(fd, bytes, filled, length - filled, offset + filled);
+        if (got === 0) throw new Error("The kept callback log ended before its indexed answer.");
+        filled += got;
+      }
+      return parseLine(bytes.toString("utf8"), parse);
+    } finally {
+      closeSync(fd);
+    }
+  }
+
+  /** Appends one line and returns its byte range only once it has been synced. */
+  append(value: unknown): LogSpan {
     mkdirSync(dirname(this.file), { recursive: true });
     const fd = openSync(this.file, "a+", this.mode);
     try {
-      const lines = values.map((value) => `${JSON.stringify(value)}\n`).join("");
-      writeFileSync(fd, `${!this.ended && endsCut(fd) ? "\n" : ""}${lines}`);
+      const size = fstatSync(fd).size;
+      const prefix = endsCut(fd, size) ? "\n" : "";
+      const line = JSON.stringify(value);
+      writeFileSync(fd, `${prefix}${line}\n`);
       fsyncSync(fd);
-      this.ended = true;
+      return { offset: size + prefix.length, length: Buffer.byteLength(line) };
     } finally {
       closeSync(fd);
     }
   }
 }
 
+function parseLine<T>(line: string, parse: (value: unknown) => T | undefined): T | undefined {
+  if (!line) return undefined;
+  try {
+    return parse(JSON.parse(line));
+  } catch {
+    return undefined;
+  }
+}
+
 /** Whether the file's last byte ends a line short of its newline: a stop cut it. */
-function endsCut(fd: number): boolean {
-  const { size } = fstatSync(fd);
+function endsCut(fd: number, size: number): boolean {
   if (size === 0) return false;
   const last = Buffer.alloc(1);
   readSync(fd, last, 0, 1, size - 1);

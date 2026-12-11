@@ -1,0 +1,13 @@
+{
+  "entries": [
+    {
+      "id": "background-placed-callback-memory",
+      "kind": "fix",
+      "area": "devices",
+      "title": "Infinitary starts with large work histories",
+      "body": "Long work histories from paired computers could make Infinitary run out of memory and restart. Infinitary now reads only the answers it needs to resume work, without loading the full history into memory.",
+      "noPicture": "This fixes background startup and does not change any screen.",
+      "provenance": { "origin": "change" }
+    }
+  ]
+}
