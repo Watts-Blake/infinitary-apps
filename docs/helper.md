@@ -899,8 +899,8 @@ Its parts sit beside it in `src/core/placed/`: what the crew reads of the comput
   A `tasks` read does not add to or look up answers in the log, including task reads saved by older versions; concurrent copies of a call still share one in-flight answer.
   A retry syncs any bytes a failed append may have written before returning an answer from them.
   An unreadable durable log refuses callbacks that need it, so nothing is done again or kept over the answers it holds.
-  An unreadable report log does not stop a conversation opening or catching up on a running turn.
-  The home retries failed scans and reads with increasing delays on the same connection, and replays the saved reports before it acknowledges a turn's end or settles an idle roster.
+  When it cannot scan the report log, the home still opens the conversation and accepts its model-message checkpoints.
+  The home retries failed scans and reads with increasing delays on the same connection, and replays the saved reports before it acknowledges completion of the task's turn or settles an idle roster.
   A computer that runs work sends a project font only to a home on protocol 8.9 or later (`CARD_TYPEFACES_SINCE`); to an older home it refuses the card itself, in words saying to draw the preview in the app's own typefaces until the home is updated.
   It sends a card's data file home before the card that names it (`docs/card-authoring.md`, "Data by reference").
   A card picture's bytes are kept where this Mac's cards show their pictures from, and so is a project font's, only under the task's own id; a demo recording's pieces are written into a partial file there that becomes the recording only with its last piece, and a job's end reaches the task's lane as a local job's does.

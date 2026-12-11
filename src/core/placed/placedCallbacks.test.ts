@@ -54,6 +54,7 @@ import { seedTask } from "../tasks/seedTask";
 import { TaskTimeline } from "../tasks/taskTimeline";
 import { git } from "../workspace/git";
 import { keptRefFor } from "../workspace/workspaceService";
+import { PlacedLedger } from "./placedLedger";
 import { NO_PLACED_TASK } from "./placedWork";
 
 /**
@@ -90,6 +91,15 @@ placedWorldHooks({
     ahead = 0;
   },
 });
+
+function toolReplyText(blocks: unknown): string {
+  if (!Array.isArray(blocks)) throw new Error("Expected a placed tool result");
+  const reply = blocks.find((block) => block.type === "tool_result")?.content as
+    | string
+    | { text: string }[]
+    | undefined;
+  return typeof reply === "string" ? reply : (reply ?? []).map(({ text }) => text).join("");
+}
 
 describe("a task that runs on a computer that runs work", () => {
   // Intent: the captain's accepted INF-311 plan, window 1: the effect survives but its answer does not.
@@ -686,15 +696,9 @@ describe("a task that runs on a computer that runs work", () => {
     ]);
     await at.start("t-first");
     await expect.poll(() => home.tasks.get("t-first")?.outcome).toBe(outcome);
-    const replies = api.requests.slice(first + 1, first + 3).map(({ body }) => {
-      const blocks = body.messages?.at(-1)?.content;
-      if (!Array.isArray(blocks)) throw new Error("Expected a placed tool result");
-      const reply = blocks.find((block) => block.type === "tool_result")?.content as
-        | string
-        | { text: string }[]
-        | undefined;
-      return typeof reply === "string" ? reply : (reply ?? []).map(({ text }) => text).join("");
-    });
+    const replies = api.requests
+      .slice(first + 1, first + 3)
+      .map(({ body }) => toolReplyText(body.messages?.at(-1)?.content));
     const [overview = "", history = ""] = replies;
     const parsed = parseTasksQueryText(overview);
     expect(parsed.rows[0]).toMatchObject({ task_id: target.id, key: target.key });
@@ -1265,39 +1269,76 @@ describe("a task that runs on a computer that runs work", () => {
   // over its answer once they could be read again.
   it("fails a call asked again while its kept answers cannot be read, and answers it once they can", async () => {
     const at = await world();
+    const task = "t-unread";
     const slow = gate();
-    model([{ held: slow.held, text: "Finished after the failed read." }]);
-    await at.start("t-unread");
-    await expect.poll(() => api.openRequests()).toBe(1);
-    const calls = join(crewmatePlacedDir(at.home().paths, "t-unread"), "calls.jsonl");
-    const request = { task: "t-unread", callId: "progress-kept", text: "Kept before the quit." };
-    const answered = await at.home().placed.answer(at.deviceId, "inf:work:progress", request);
-    const progress = () =>
-      at
-        .home()
-        .tasks.timeline("t-unread")
-        .filter((event) => event.kind === "progress");
-    expect(progress()).toHaveLength(1);
-    // A folder where the file belongs cannot be read on macOS, Linux or Windows.
-    await at.restartHome(() => {
-      renameSync(calls, `${calls}.aside`);
-      mkdirSync(calls);
-    });
-    await at.inReach("t-unread");
-    const home = at.home();
-    for (let repeat = 0; repeat < 2; repeat++)
-      await expect(home.placed.answer(at.deviceId, "inf:work:progress", request)).rejects.toThrow(
-        "EISDIR: illegal operation on a directory, read",
+    const finish = gate();
+    const ledger = new PlacedLedger(crewmatePlacedDir(at.home().paths, task));
+    const calls = ledger.callsFile;
+    const aside = `${calls}.aside`;
+    const restore = () => {
+      if (!existsSync(aside)) return;
+      rmSync(calls, { force: true, recursive: true });
+      renameSync(aside, calls);
+    };
+    const query = { name: "tasks", args: { key: task } };
+    const requests = api.requests.length;
+    model([
+      { held: slow.held, tools: [query] },
+      { tools: [query] },
+      { held: finish.held, text: "Finished after the failed read." },
+    ]);
+    try {
+      await at.start(task);
+      await expect.poll(() => api.openRequests()).toBe(1);
+      const request = { task, callId: "progress-kept", text: "Kept before the quit." };
+      const answered = await at.home().placed.answer(at.deviceId, "inf:work:progress", request);
+      const progress = () =>
+        at
+          .home()
+          .tasks.timeline(task)
+          .filter((event) => event.kind === "progress");
+      expect(progress()).toHaveLength(1);
+      // A folder where the file belongs cannot be read on macOS, Linux or Windows.
+      await at.restartHome(() => {
+        renameSync(calls, aside);
+        mkdirSync(calls);
+      });
+      await at.inReach(task);
+      const home = at.home();
+      for (let repeat = 0; repeat < 2; repeat++)
+        await expect(home.placed.answer(at.deviceId, "inf:work:progress", request)).rejects.toThrow(
+          "EISDIR: illegal operation on a directory, read",
+        );
+      expect(progress()).toHaveLength(1);
+
+      // INA-62: the second task query follows the first model-message checkpoint.
+      const before = ledger.place();
+      slow.open();
+      // A stuck checkpoint must fail this wait before the case itself times out.
+      await expect
+        .poll(() => api.requests.length, {
+          message: "The next task query reaches the model",
+          timeout: 5_000,
+        })
+        .toBe(requests + 3);
+      const reply = toolReplyText(api.requests.at(-1)?.body.messages?.at(-1)?.content);
+      expect(parseTasksQueryText(reply).rows[0]).toMatchObject({ task_id: task });
+      const checkpoint = ledger.place();
+      expect(checkpoint.kept).toBeGreaterThan(before.kept);
+      expect(checkpoint.ended).toBe(before.ended);
+      console.info("Placed checkpoint with unreadable log", JSON.stringify({ before, checkpoint }));
+
+      restore();
+      await expect(home.placed.answer(at.deviceId, "inf:work:progress", request)).resolves.toEqual(
+        answered,
       );
-    expect(progress()).toHaveLength(1);
-    rmSync(calls, { recursive: true });
-    renameSync(`${calls}.aside`, calls);
-    await expect(home.placed.answer(at.deviceId, "inf:work:progress", request)).resolves.toEqual(
-      answered,
-    );
-    expect(progress()).toHaveLength(1);
-    expect(readFileSync(calls, "utf8").trim().split("\n")).toHaveLength(1);
-    slow.open();
+      expect(progress()).toHaveLength(1);
+      expect(readFileSync(calls, "utf8").trim().split("\n")).toHaveLength(1);
+    } finally {
+      restore();
+      slow.open();
+      finish.open();
+    }
   });
 
   it("refuses what a computer asks about a task this Mac does not run there", async () => {

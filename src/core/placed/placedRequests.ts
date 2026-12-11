@@ -327,9 +327,9 @@ export class PlacedRequests {
     replay: (discover?: boolean) => Promise<void> | undefined,
   ) {
     const type = event.type;
-    // A log read must not stop a worker catching up on a running turn, but
-    // its end cannot pass a report the home has not been able to discover.
-    if (type === "turn_end" || type === "turn_ended" || type === "continuation_ended") {
+    // `turn_end` only checkpoints a model message. It must not make a
+    // later tool wait for a log that only actual completion needs to discover.
+    if (type === "turn_ended" || type === "continuation_ended") {
       const pending = replay(true);
       if (pending) await pending;
     }
