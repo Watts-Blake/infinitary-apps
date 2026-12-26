@@ -1,0 +1,9 @@
+{
+  "entries": [],
+  "exclusions": [
+    {
+      "id": "phone-scene-generator-runtime",
+      "reason": "The phone scene generator names Electron's Node as an unsupported runtime instead of calling current files out of date; only how the project is checked changes."
+    }
+  ]
+}

@@ -1045,6 +1045,7 @@
         "!tests/typecheck.test.ts",
         "!tests/export-tasks.test.ts",
         "!tests/corpus-tools-plain-node.test.ts",
+        "!tests/phone-scene-runtime.test.ts",
         "!tests/generate-self-source.test.ts",
         "!tests/install-clones.test.ts",
         "!tests/mac-app-launcher.test.ts",
