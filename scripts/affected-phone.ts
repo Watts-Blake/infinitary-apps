@@ -28,7 +28,7 @@ const INPUTS = [
   // INF-1645: the one Xcode and iOS simulator every Mac's phone check uses.
   "scripts/phone-pin.json",
   // Writes the phone's generated files, which the chooser compares between two versions.
-  "scripts/phone-files.ts", "scripts/command-scratch.ts", "scripts/clone-or-copy.ts", "scripts/bench/lock.ts",
+  "scripts/phone-files.ts", "scripts/command-scratch.ts", "scripts/clone-or-copy.ts", "scripts/bench/lock.ts", "scripts/github-errors.ts",
   ".github/actions/phone-files/action.yml",
   // INF-1596: the sweep of earlier runs' simulators and scratch folders at the gate's start.
   "scripts/phone-leftovers.ts",
