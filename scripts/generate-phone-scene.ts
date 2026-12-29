@@ -9,7 +9,7 @@ import type { TaskDetail, TaskView } from "../src/shared/tasks.ts";
 import { BATCH_GATE } from "../src/shared/batchGate.ts";
 import { openModuleRunner, REPO_ROOT } from "./moduleRunner.ts";
 import type { PanelFoundTask, PanelTaskAsks, PanelTaskBoard, PanelTaskRow } from "../src/shared/personal/contracts.ts";
-import { errorLine } from "./github-errors.ts";
+import { requirePhoneFileRuntime } from "./phone-files.ts";
 import { ANDROID_APP_FIXTURES, ANDROID_ASSETS, ANDROID_KIT_FIXTURES, keepGenerated } from "./phone-android.ts";
 
 /**
@@ -58,15 +58,7 @@ type BoardAsks = {
 };
 type BoardTiles = { boardLaneOf(task: PanelTaskRow): string | null };
 
-// Electron builds V8 with another math library than Node's, so Math.sin, Math.exp and their kin differ in the last bit.
-// Rounding the readings cannot hide it: the desktop seats a newcomer by comparing gaps that are equal but for that bit
-// (CrewOrbit.openPlaneSlot), so whole orbits land elsewhere. Refused before anything is read or written, since a check
-// would call current files stale and a run would write other ones over them.
-if (process.versions.electron) {
-  const problem = `scripts/generate-phone-scene.ts: unsupported runtime: Electron ${process.versions.electron}'s Node ${process.versions.node} rounds math differently from plain Node, so its readings never match the checked-in files; run this script with plain Node (package.json, "engines")`;
-  console.error(errorLine(problem, { title: "Unsupported runtime" }));
-  throw new Error(problem);
-}
+requirePhoneFileRuntime("generate-phone-scene");
 
 /** INF-1066: native drawing shares desktop geometry and tuning, not a web runtime.
  * The comparison traces are readings of the desktop's executable choreography. */

@@ -20,6 +20,7 @@ import {
   phoneVersion,
   writtenPhoneFiles,
 } from "../scripts/phone-files";
+import { electronBinary } from "./helpers/electronBundle";
 import { readPhoneFiles } from "./helpers/phoneFiles";
 import { loadYamlFile } from "./helpers/releaseWorkflows";
 import { scratchDir } from "./helpers/scratchDirs";
@@ -57,6 +58,7 @@ function project(): string {
     "tests/helpers/removeFolder.ts",
     "scripts/clone-or-copy.ts",
     "scripts/bench/lock.ts",
+    "scripts/github-errors.ts",
   ])
     copyFileSync(join(REPO, script), join(root, script));
   for (const [script] of PHONE_FILE_RUNS) write(root, script!, "");
@@ -155,6 +157,41 @@ describe("the phone's generated files", () => {
     write(root, "scripts/generate-phone-settings.ts", "process.exit(1);\n");
     expect(install()).toMatchObject({ status: 0, stderr: "" });
   });
+
+  // The runtime refusal must precede cleanup but not prevent reuse (docs/testing/phone-files.md).
+  // A missing record represents an interrupted write; a recorded file can disappear later.
+  for (const files of [[], [KOTLIN], [STRINGS], [KOTLIN, STRINGS]]) {
+    for (const recorded of [false, true]) {
+      const kept = recorded ? [...files, PHONE_FILES_RECORD] : files;
+      it.each([
+        { mode: "write", args: [], reuse: false },
+        { mode: "--if-none", args: ["--if-none"], reuse: recorded && files.length === 2 },
+      ])(
+        `protect ${kept.join(" and ") || "an empty set"} under Electron's Node ($mode)`,
+        { timeout: 60_000 },
+        ({ args, reuse }) => {
+          const root = project();
+          expect(run(root).status).toBe(0);
+          for (const path of [KOTLIN, STRINGS, PHONE_FILES_RECORD])
+            if (!kept.includes(path)) rmSync(join(root, path));
+          const before = kept.map((path) => readFileSync(join(root, path)));
+          const result = spawnSync(electronBinary(), ["scripts/phone-files.ts", ...args], {
+            cwd: root,
+            encoding: "utf8",
+            env: { ...process.env, ELECTRON_RUN_AS_NODE: "1" },
+          });
+          expect(result.status).toBe(reuse ? 0 : 1);
+          if (!reuse) {
+            expect(result.stderr).toContain("unsupported runtime: Electron");
+            expect(result.stderr).toContain("node scripts/phone-files.ts with plain Node");
+          }
+          expect(writtenPhoneFiles(root).sort()).toEqual(files);
+          expect(existsSync(join(root, PHONE_FILES_RECORD))).toBe(recorded);
+          expect(kept.map((path) => readFileSync(join(root, path)))).toEqual(before);
+        },
+      );
+    }
+  }
 
   it("are all left unwritten by a generator that fails, which fails the command", {
     timeout: 60_000,

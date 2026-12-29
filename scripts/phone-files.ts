@@ -17,6 +17,7 @@ import { fileURLToPath } from "node:url";
 import { withLockSync } from "./bench/lock.ts";
 import { cloneOrCopy } from "./clone-or-copy.ts";
 import { withCommandScratch } from "./command-scratch.ts";
+import { errorLine } from "./github-errors.ts";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 
@@ -122,7 +123,21 @@ export function writePhoneFiles(
   });
 }
 
+/**
+ * Electron's math library can round a last bit differently from plain Node.
+ * CrewOrbit.openPlaneSlot compares gaps equal but for that bit, so even the
+ * seats in the scene can differ. Check before clearing a usable set of files,
+ * not just when the scene generator runs partway through the build.
+ */
+export function requirePhoneFileRuntime(script: "phone-files" | "generate-phone-scene"): void {
+  if (!process.versions.electron) return;
+  const problem = `scripts/${script}.ts: unsupported runtime: Electron ${process.versions.electron}'s Node ${process.versions.node} rounds math differently and can produce different scene files than a phone build. Run node scripts/${script}.ts with plain Node.`;
+  console.error(errorLine(problem, { title: "Unsupported runtime" }));
+  throw new Error(problem);
+}
+
 function writeSet(root: string, stdio: "inherit" | "pipe"): void {
+  requirePhoneFileRuntime("phone-files");
   const record = join(root, PHONE_FILES_RECORD);
   const clear = () => {
     rmSync(record, { force: true });

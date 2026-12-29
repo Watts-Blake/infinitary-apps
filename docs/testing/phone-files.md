@@ -15,6 +15,10 @@ the record of the hosts' modules the phone chooser reads.
 `node scripts/phone-files.ts` writes them all,
 first removing the ones already there.
 A generator that fails leaves none written and fails the command.
+Use plain Node for this command and for `node scripts/generate-phone-scene.ts`.
+Electron's Node (`ELECTRON_RUN_AS_NODE`) rounds math differently, so a crew member can take a different seat between equally spaced neighbors.
+Both commands refuse to generate under that runtime before removing or writing any files, so the previous set and its record stay intact.
+`--if-none` can still reuse a whole set without running a generator.
 A set stays as it was written:
 after changing a source it is written from, or bringing a branch up to date with `main`, run the command again before building a phone app or running the tests that read it.
 A catalog problem does not stop the write: `node scripts/generate-messages.ts --check` names it.
