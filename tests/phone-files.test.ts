@@ -175,14 +175,18 @@ describe("the phone's generated files", () => {
           for (const path of [KOTLIN, STRINGS, PHONE_FILES_RECORD])
             if (!kept.includes(path)) rmSync(join(root, path));
           const before = kept.map((path) => readFileSync(join(root, path)));
+          // A needless regeneration must be distinguishable from reuse even when both exit successfully.
+          write(root, "words.txt", "send = Send it\n");
           const result = spawnSync(electronBinary(), ["scripts/phone-files.ts", ...args], {
             cwd: root,
             encoding: "utf8",
-            env: { ...process.env, ELECTRON_RUN_AS_NODE: "1" },
+            env: { ...process.env, ELECTRON_RUN_AS_NODE: "1", GITHUB_ACTIONS: "true" },
           });
           expect(result.status).toBe(reuse ? 0 : 1);
-          if (!reuse) {
-            expect(result.stderr).toContain("unsupported runtime: Electron");
+          if (reuse) {
+            expect(result.stderr).not.toMatch(/::error|unsupported runtime/);
+          } else {
+            expect(result.stderr).toMatch(/^::error .*::.*unsupported runtime: Electron/m);
             expect(result.stderr).toContain("node scripts/phone-files.ts with plain Node");
           }
           expect(writtenPhoneFiles(root).sort()).toEqual(files);
