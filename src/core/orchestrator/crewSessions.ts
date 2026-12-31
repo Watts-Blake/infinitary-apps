@@ -26,7 +26,11 @@ import {
 } from "../connection/contractChanges";
 import { containedOpen } from "../environments/containedOpen";
 import { containedFolders, crewmateSessionsDir } from "../paths";
-import { NeedsNewConversation, NothingOpenedThere } from "../placed/crewMachines";
+import {
+  NeedsInlineGuides,
+  NeedsNewConversation,
+  NothingOpenedThere,
+} from "../placed/crewMachines";
 import { parseAccountKey } from "../placed/placedAccounts";
 import { PERSISTENT_REASONING, sameModel } from "../placed/placedSpecs";
 import { runbooksUnder, sessionPolicy } from "../policy/sessionPolicy";
@@ -204,14 +208,17 @@ export class CrewSessions {
       throw new Error(`No backend is registered to serve account "${accountId ?? ""}".`);
     }
     noteOpenedAt(task, crewmate, accountId);
-    return this.openBound(
-      task,
-      withAppCommands(this.core.options, crewmate),
-      binding,
-      factory,
-      movedTo,
-      beforeOpen,
-    );
+    const open = (served: CrewmateSpec) =>
+      this.openBound(task, served, binding, factory, movedTo, beforeOpen);
+    try {
+      return await open(withAppCommands(this.core.options, crewmate));
+    } catch (caught) {
+      if (!(caught instanceof NeedsInlineGuides)) throw caught;
+      // No open was sent. Rebuild both instructions and commands once, keeping
+      // guides inline even if another reconnect restores support meanwhile.
+      const { guides: _guides, ...inline } = withAppCommands(this.core.options, crewmate);
+      return open(inline);
+    }
   }
 
   private async openBound(

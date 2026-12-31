@@ -393,7 +393,7 @@ const RUN_THERE = new Set(Object.keys(RUN_THERE_TOOLS));
  * opened the conversation with them, so a restart does not start it over,
  * and so do the tools the computer runs itself. The supervisor's `toolsNow`
  * does not bind them: refreshing them would strand a prompt that names a
- * guide, and a Claude conversation whose tools changed starts over
+ * guide. Dropping a model-facing tool can also restart a Claude conversation
  * (`renewIfChanged`). The other tools follow the supervisor's current bindings.
  */
 export function withToolsNow(spec: PlacedSpec, names: readonly string[] | undefined): PlacedSpec {

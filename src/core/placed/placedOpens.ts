@@ -21,6 +21,7 @@ import { onConversationTurn } from "../session/conversationTurns";
 import type { ControlProfile, SessionBackend, SessionSpec } from "../session/session";
 import {
   FRESH_OPEN,
+  NeedsInlineGuides,
   NeedsNewConversation,
   NothingOpenedThere,
   NotOpenThere,
@@ -403,14 +404,8 @@ export class PlacedOpens {
       );
     const opened = withReplacementBrowser(previous, refresh);
     if (previous) placed.spec = previous;
-    // Resume anew after a model mismatch, or when the saved instructions
-    // require a command this computer can no longer serve. An ordinary open
-    // supplies the full guides inline in that case.
-    if (
-      !opened ||
-      (opened.tools.includes(CREW_GUIDE_TOOL_NAME) &&
-        !this.reach.listsChange(deviceId, CREW_GUIDES))
-    ) {
+    // Adopted on another model than it asked, it takes no words: the next turn resumes anew.
+    if (!opened) {
       placed.reopening = Promise.resolve(false);
       letGo();
       return Promise.resolve();
@@ -474,6 +469,8 @@ export class PlacedOpens {
         return taking;
       })
       .catch((caught: unknown) => {
+        // The next turn must rebuild the instructions, not reuse this session's pointer.
+        if (caught instanceof NeedsInlineGuides) return letGo();
         this.reach.log(`could not open ${placed.task} there again: ${errorText(caught)}`);
         if (
           refresh &&
@@ -506,11 +503,17 @@ export class PlacedOpens {
         (!held || (held.workingCopy && !held.open && !held.closed && !held.running)) &&
         this.reach.listsChange(deviceId, FRESH_OPEN);
       const asked = freshBrowserless ? { ...spec, fresh: true as const } : spec;
-      return await openWithBrowserPolicy(deviceId, task, asked, browser, () =>
-        this.options.devices.ask(deviceId, "inf:session:open", [
+      return await openWithBrowserPolicy(deviceId, task, asked, browser, () => {
+        // A different build can reconnect during setup or any browser policy wait.
+        if (
+          asked.tools.includes(CREW_GUIDE_TOOL_NAME) &&
+          !this.reach.listsChange(deviceId, CREW_GUIDES)
+        )
+          throw new NeedsInlineGuides();
+        return this.options.devices.ask(deviceId, "inf:session:open", [
           { orderId: `open:${task}:${randomUUID()}`, task, spec: asked },
-        ]),
-      );
+        ]);
+      });
     } finally {
       placed.asking -= 1;
     }

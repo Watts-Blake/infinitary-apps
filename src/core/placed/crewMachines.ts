@@ -83,6 +83,9 @@ export class UseOnRefusal extends Error {
   }
 }
 
+/** Nothing sent: the computer lost guide support while the home was preparing the open. */
+export class NeedsInlineGuides extends Error {}
+
 /**
  * A reattach-only open found no conversation to keep there: nothing opened,
  * and the home routes the new conversation and asks for it

@@ -1349,8 +1349,8 @@ Its parts sit beside it in `src/core/placed/`: what the crew reads of the comput
   The task's local state keeps an optional `continuing` boundary across acknowledged outbox trimming, only as the end it still owes the home, never as whether the conversation works; older state without it is recovered from the typed continuation events still in its outbox.
   Letting go of a conversation for any reason records that owed end first, so a home never waits on a continuation whose client is gone.
   The reopen names the tools that computer's contract allows now, not the ones it allowed when the conversation opened, and keeps the instructions as they were, so a version-gated tool such as `prepare_change` arrives without this Mac restarting.
-  The tools served on that computer (`web_search`, `generate_image`, `generate_video` and `guide`) stay with the instructions that name them,
-  since the supervisor binds none of them and dropping one would start a Claude conversation over (`withToolsNow`,
+  The tools that computer serves itself stay with the instructions that name them: dropping a model-facing tool (`web_search`, `generate_image` or `generate_video`) can start a Claude conversation over,
+  while dropping the `guide` command alone leaves an instruction the crewmate cannot follow (`withToolsNow`,
   `src/core/placed/placedSpecs.ts`; `docs/helper/guides-on-reopen.md`).
   A reopen first asks that computer to reattach to a conversation it still holds, routing nothing; only when it answers that it holds none does the home route again and open a new conversation there, and prompts and steers wait for that reopen (`PlacedOpens.reopen`), and take none from a reopen that computer did not confirm until the crewmate here lets it go.
   A resume from this Mac reattaches the same way before it routes (`CrewSessions.openResumed`), and a cleanup of words from outside asks the computer to hold its reopen for the home.

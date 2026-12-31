@@ -2,7 +2,14 @@ import { writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { expect, it, vi } from "vitest";
 import { bundleAxiProcess } from "../../../tests/helpers/axiProcessBundle";
-import { api, commit, model, placedWorldHooks, world } from "../../../tests/helpers/placedWorld";
+import {
+  api,
+  commit,
+  gate,
+  model,
+  placedWorldHooks,
+  world,
+} from "../../../tests/helpers/placedWorld";
 import { collectEach, keptBy } from "../../../tests/helpers/shellAnswers";
 import { renderAppToolReply } from "../axi/appToolCommands";
 import { TASK_AXI_COMMAND } from "../axi/appToolRegistry";
@@ -18,6 +25,7 @@ vi.mock("../utilityQos", async (importOriginal) =>
 placedWorldHooks({ now: Date.now, reset: () => {} });
 
 const command = crewGuideCommand("cards");
+const withoutGuides = { changes: CONTRACT_CHANGES.names.filter((name) => name !== "crew-guides") };
 const taskReplies = keptBy(TASK_AXI_COMMAND, (verb, reply, help) =>
   renderAppToolReply(TASK_AXI_COMMAND, verb, reply, help),
 );
@@ -29,18 +37,37 @@ function instructions() {
     .join("\n");
 }
 
+function expectInlineGuide() {
+  const prompt = instructions();
+  expect(prompt).not.toContain(command);
+  expect(prompt).toContain(crewGuideText("cards"));
+}
+
 // A reviewer was told to open the cards guide but had no such command. After a restart
 // it must still read the whole guide, inline if the computer no longer supports guides.
-it.each(["shell", "command tool", "inline"] as const)(
+it.each(["shell", "command tool", "inline", "pending open"] as const)(
   "delivers the full cards guide to a reviewer after the work computer restarts (%s)",
   async (route) => {
     // No command can fall back to the test runner's own task channel.
     vi.stubEnv(AXI_ADDRESS_ENV, undefined);
     vi.stubEnv(AXI_KEY_ENV, undefined);
-    const at = await world(
-      undefined,
-      route === "shell" ? { jobs: true, taskChannel: await bundleAxiProcess() } : {},
-    );
+    // A reconnect can change guide support after the prompt is built, even
+    // while the first open waits for browser policy and has no session yet.
+    const pending = route === "pending open" ? { reached: gate(), release: gate() } : undefined;
+    const at = await world(undefined, {
+      ...(route === "shell" ? { jobs: true, taskChannel: await bundleAxiProcess() } : {}),
+      browsers: () =>
+        pending && {
+          heardFact: () => {},
+          heardFrame: () => {},
+          heardEvent: () => {},
+          beforeWork: async (_device, task) => {
+            if (task === "t-list") return;
+            pending.reached.open();
+            await pending.release.held;
+          },
+        },
+    });
     const home = at.home();
     model([{ text: "Writing the shopping list." }]);
     await at.start("t-list", "Write a shopping list with milk.");
@@ -54,17 +81,23 @@ it.each(["shell", "command tool", "inline"] as const)(
       intent: { goal: "Review the list.", userWords: "Write a shopping list with milk." },
       shape: { review_of: "t-list" },
     });
+    if (pending) {
+      try {
+        await pending.reached.held;
+        await at.restartComputer(withoutGuides);
+        await at.inReach();
+      } finally {
+        pending.release.open();
+      }
+    }
     await review.started;
     const id = review.taskId;
     await expect.poll(() => home.tasks.get(id)?.activity).toBe("idle");
     expect(home.tasks.get(id)?.delivery?.headSha).toBe(head);
+    if (pending) return expectInlineGuide();
     expect(instructions()).toContain(command);
 
-    await at.restartComputer(
-      route === "inline"
-        ? { changes: CONTRACT_CHANGES.names.filter((name) => name !== "crew-guides") }
-        : {},
-    );
+    await at.restartComputer(route === "inline" ? withoutGuides : {});
     await at.inReach(id);
     const done = "Finished reading the rules.";
     const answers = route === "shell" ? collectEach([command], taskReplies, done) : undefined;
@@ -74,11 +107,7 @@ it.each(["shell", "command tool", "inline"] as const)(
     await home.supervisor.steer.steerCrewmate(id, "Check the rules for a review card.");
     await expect.poll(() => home.tasks.get(id)?.outcome).toBe(done);
 
-    if (route === "inline") {
-      expect(instructions()).not.toContain(command);
-      expect(instructions()).toContain(crewGuideText("cards"));
-      return;
-    }
+    if (route === "inline") return expectInlineGuide();
     expect(instructions()).toContain(command);
     const guide = crewGuideText("cards", { folders: { evidenceDir: at.folders(id).evidence } });
     if (answers) {
