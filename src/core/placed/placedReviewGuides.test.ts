@@ -17,8 +17,8 @@ import { APP_COMMAND_TOOL_NAME, AXI_ADDRESS_ENV, AXI_KEY_ENV } from "../axi/name
 import { CONTRACT_CHANGES } from "../connection/contractChanges";
 import { crewGuideCommand, crewGuideText } from "../prompts/crewGuides";
 
-// Five times the shell case's fastest 8.22 s on Linux, rounded up (docs/test-cohorts.md).
-vi.setConfig({ testTimeout: 45_000 });
+// The shell case sets the budget (docs/test-cohorts/placed-review-guides.md).
+vi.setConfig({ testTimeout: 40_000 });
 vi.mock("../utilityQos", async (importOriginal) =>
   (await import("../../../tests/helpers/unclampedQos")).unclampedQos(importOriginal),
 );
