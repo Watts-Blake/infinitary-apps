@@ -82,6 +82,9 @@ it.each(["shell", "command tool", "inline", "pending open"] as const)(
       shape: { review_of: "t-list" },
     });
     if (pending) {
+      // An unsupported effort produces one fallback notice per opening, not
+      // a second one when the instructions have to change before dispatch.
+      home.tasks.updateFields(review.taskId, { reasoning: "persistent" }, "firstmate");
       try {
         await pending.reached.held;
         await at.restartComputer(withoutGuides);
@@ -94,7 +97,12 @@ it.each(["shell", "command tool", "inline", "pending open"] as const)(
     const id = review.taskId;
     await expect.poll(() => home.tasks.get(id)?.activity).toBe("idle");
     expect(home.tasks.get(id)?.delivery?.headSha).toBe(head);
-    if (pending) return expectInlineGuide();
+    if (pending) {
+      expectInlineGuide();
+      const notices = home.tasks.timeline(id).filter((entry) => entry.data?.persistent);
+      expect(notices.map((entry) => entry.data?.persistent)).toMatchObject([{ sent: "max" }]);
+      return;
+    }
     expect(instructions()).toContain(command);
 
     await at.restartComputer(route === "inline" ? withoutGuides : {});

@@ -210,15 +210,32 @@ export class CrewSessions {
     noteOpenedAt(task, crewmate, accountId);
     const open = (served: CrewmateSpec) =>
       this.openBound(task, served, binding, factory, movedTo, beforeOpen);
+    const served = withAppCommands(this.core.options, crewmate);
+    if (!served.guides || served.machineId === LOCAL_MACHINE_ID) return open(served);
+    // Speed and Persistent can fall back during setup on either side of the
+    // factory boundary. Only the effective open should publish its notices.
+    let notices: (() => void)[] | undefined = [];
+    const record = (notice: () => void) => {
+      if (notices) notices.push(notice);
+      else notice();
+    };
     try {
-      return await open(withAppCommands(this.core.options, crewmate));
+      return await open({
+        ...served,
+        onSpeed: (...args) => record(() => served.onSpeed?.(...args)),
+        onPersistent: (...args) => record(() => served.onPersistent?.(...args)),
+      });
     } catch (caught) {
       if (!(caught instanceof NeedsInlineGuides)) throw caught;
-      // No open was sent. Rebuild both instructions and commands once, keeping
-      // guides inline even if another reconnect restores support meanwhile.
-      const { guides: _guides, ...inline } = withAppCommands(this.core.options, crewmate);
-      return open(inline);
+      notices.length = 0;
+    } finally {
+      const pending = notices;
+      notices = undefined;
+      for (const notice of pending) notice();
     }
+    // No open was sent. Keep guides inline even if another reconnect restores support.
+    const { guides: _guides, ...inline } = withAppCommands(this.core.options, crewmate);
+    return open(inline);
   }
 
   private async openBound(
