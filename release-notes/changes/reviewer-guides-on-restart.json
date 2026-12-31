@@ -1,0 +1,15 @@
+{
+  "entries": [
+    {
+      "id": "reviewer-guides-on-restart",
+      "kind": "fix",
+      "area": "crewmates",
+      "title": "Reviewers can still read the card rules after a restart",
+      "body": "When another computer restarted during a review, the reviewer could lose access to the instructions for asking you a question. Crewmates now keep access to their guides when work resumes.",
+      "noPicture": "The change affects the instructions a crewmate can read, not a screen.",
+      "provenance": {
+        "origin": "change"
+      }
+    }
+  ]
+}

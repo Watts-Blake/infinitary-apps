@@ -15,6 +15,7 @@ import {
 import { conversationNotOpen } from "../connection/conversationNotOpen";
 import { crewmateResumeToken } from "../orchestrator/crewSession";
 import { errorText } from "../personal/errorText";
+import { CREW_GUIDE_TOOL_NAME } from "../prompts/crewGuides";
 import { compactionNow } from "../session/compaction";
 import { onConversationTurn } from "../session/conversationTurns";
 import type { ControlProfile, SessionBackend, SessionSpec } from "../session/session";
@@ -39,6 +40,7 @@ import {
   askedSpec,
   askReopen,
   CREW_APPROVAL,
+  CREW_GUIDES,
   confirmedSpec,
   FENCED_READER,
   type HeldSpec,
@@ -401,8 +403,14 @@ export class PlacedOpens {
       );
     const opened = withReplacementBrowser(previous, refresh);
     if (previous) placed.spec = previous;
-    // Adopted on another model than it asked, it takes no words: the next turn resumes anew.
-    if (!opened) {
+    // Resume anew after a model mismatch, or when the saved instructions
+    // require a command this computer can no longer serve. An ordinary open
+    // supplies the full guides inline in that case.
+    if (
+      !opened ||
+      (opened.tools.includes(CREW_GUIDE_TOOL_NAME) &&
+        !this.reach.listsChange(deviceId, CREW_GUIDES))
+    ) {
       placed.reopening = Promise.resolve(false);
       letGo();
       return Promise.resolve();

@@ -1,13 +1,9 @@
-import { contractChange } from "../connection/contractChanges";
-import { SERVES_APP_COMMANDS } from "../placed/placedSpecs";
+import { CREW_GUIDES, SERVES_APP_COMMANDS } from "../placed/placedSpecs";
 import { LOCAL_MACHINE_ID } from "../session/session";
 import type { CrewmateSpec } from "./crewSession";
 import type { CrewSupervisorOptions } from "./crewSupervisorOptions";
 
 type Reach = Pick<CrewSupervisorOptions, "taskCommands" | "machines">;
-
-/** A computer that runs work answers the crewmate's guides from its own build (`crew-guides.md`). */
-const CREW_GUIDES = contractChange("crew-guides");
 
 /** Where a crewmate runs the app's commands: its shell, or its command tool. */
 export type AppCommandsCarrier = "shell" | "tool";

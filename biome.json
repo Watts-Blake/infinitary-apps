@@ -680,6 +680,7 @@
         "!src/core/placed/placedOutside.reopen.test.ts",
         "!src/core/placed/placedJobs.test.ts",
         "!src/core/placed/placedPictures.test.ts",
+        "!src/core/placed/placedReviewGuides.test.ts",
         "!src/core/placed/placedWorkingCopies.test.ts",
         "!src/core/placed/placedWorkingCopies.moves.test.ts",
         "!src/core/placed/placedRebuild.test.ts",

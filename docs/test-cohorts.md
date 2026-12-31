@@ -331,6 +331,7 @@ A file whose slowest test fits the 5 s default under the rule carries none.
 | `src/core/placed/placedReach.test.ts` | real git on both sides of a placed task's working copy, at the run's own priority | 10 s |
 | `src/core/placed/placedReach.approval.test.ts` | real git on both sides of a placed task's working copy, at the run's own priority: a computer without the crew's approval held until the approval returns to Full access or it updates | 10 s |
 | `src/core/placed/placedJobs.test.ts` | real git on both sides of a placed task's working copy, at the run's own priority | 10 s |
+| `src/core/placed/placedReviewGuides.test.ts` | real git for the builder and reviewer at the run's own priority, a paired computer restart, Pi and the task command process | 45 s (Linux fastest 8.22 s for the slowest case) |
 | `src/core/placed/placedWorkingCopies.test.ts` | real git on both sides of a placed task's working copy, at the run's own priority | 25 s (Linux check fastest slowest case 4.9 s) |
 | `src/core/placed/placedWorkingCopies.moves.test.ts` | real git on both sides of a placed task's working copy, at the run's own priority | 25 s, as `placedWorkingCopies.test.ts` |
 | `src/core/placed/placedMoveCrossing.test.ts` | real git on both sides of one move of a placed task's working copy, at the run's own priority | 20 s (Mac slowest case 4.0 s: a move that waits for the crewmate's turn) |
